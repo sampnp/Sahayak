@@ -34,6 +34,14 @@ This guide explains every file, follows one request through the system, and ends
 | `sahayak/scoring/judge.py` | LLM-as-judge: prompt, Pydantic validation, retries, quote check, recommendation rule | Turns a transcript into scores with evidence | `llm.py`, `quotes.py` |
 | `sahayak/scoring/service.py` | Groups turns by question, runs the judge, saves the `Report`; background-task entry point | Connects scoring to the database and the API | Judge, models, `api/interview.py` |
 | `tests/test_scoring.py` | Quote checker, recommendation rule, judge retries, unverified scores, report flow | Proves scoring is safe even when the LLM misbehaves | Scoring |
+| `dashboard/app.py` | Streamlit entry point: shows the interview page for `?token=` links, otherwise login or recruiter pages | One app for recruiters and candidates | `views/*`, `navigation.py` |
+| `dashboard/api_client.py` | `call()` sends HTTP requests to the API and turns errors into readable messages | The dashboard only talks to the API, never to the database | FastAPI backend |
+| `dashboard/navigation.py` | Remembers the page objects so one page can open another | `st.switch_page` needs the page object | `app.py`, views |
+| `dashboard/views/login.py` | Log in / create account; stores the JWT in `st.session_state` | Recruiter access | `/auth/*` |
+| `dashboard/views/screenings.py` | List screenings, create one (questions + 1/3/5 rubric, JD, FAQ, language) | Recruiter sets up the interview | `/screenings` |
+| `dashboard/views/candidates.py` | Add candidates, copy links, see status and suggestion | Recruiter's candidate dashboard | `/screenings/{id}/candidates` |
+| `dashboard/views/report.py` | Summary, scores with quotes (unverified badge), transcript, audio, delete | Evidence-based review; final decision stays with the recruiter | `/candidates/{id}/report`, `/recording`, `DELETE` |
+| `dashboard/views/interview.py` | Candidate page: consent notice, then chat | The candidate experience (text) | `/interview/{token}` endpoints |
 | `scripts/check_llm.py` | Makes one tiny LLM call and checks the speech-to-text model exists | Confirms your Groq key works before building on it | `config.py`, Groq API |
 | `.env.example` | Template listing every setting | You copy it to `.env` and fill in keys | `config.py` reads `.env` |
 | `.gitattributes` | Stores text files with Linux line endings in git | Avoids Windows/Linux line-ending problems (Docker) | git |
@@ -72,3 +80,6 @@ This guide explains every file, follows one request through the system, and ends
 4. `scoring/judge.py` sends one prompt with every question, its rubric (1/3/5) and the conversation, and asks for JSON at temperature 0.
 5. Pydantic validates the JSON (retry once if invalid). The code checks every quote against the candidate's turns (retry once if some are missing; otherwise drop them and mark the score unverified).
 6. The code computes the recommendation from the scores, saves the report as `ready`, and sets the candidate to `scored`. The recruiter sees it in the dashboard.
+
+## How Streamlit works (in one paragraph)
+Streamlit re-runs the whole page script from top to bottom every time the user clicks or types. Anything that must survive a re-run (the login token, the chosen candidate) is kept in `st.session_state`, a dictionary per browser tab. After an action that changes data we call `st.rerun()` so the page reloads fresh data from the API. The chat page doesn't keep its own copy of the conversation: it reloads the transcript from the API, so the database is the single source of truth.

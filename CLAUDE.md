@@ -33,3 +33,4 @@ Run from C:\projects\sahayak. The virtual environment is .venv (Python 3.12, cre
 - Check LLM key: `.venv\Scripts\python -m scripts.check_llm`
 - Tests: `.venv\Scripts\python -m pytest`
 - Run the API: `.venv\Scripts\python -m uvicorn sahayak.api.main:app --reload` (docs at http://localhost:8000/docs)
+- Run the dashboard (second terminal): `.venv\Scripts\python -m streamlit run dashboard/app.py` (http://localhost:8501)

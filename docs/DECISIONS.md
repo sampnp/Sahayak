@@ -105,3 +105,9 @@ Each entry: what was chosen, the alternatives, and why.
 
 ## D24. Candidates never see scoring information
 - The candidate API returns only `speaker` and `text` for each turn, and shows status `completed` even after scoring (never `scored`). A test checks that no score or recommendation appears in the candidate's view.
+
+## D25. Streamlit app: one app, function pages, HTTP only
+- **Chosen:** one Streamlit app with `st.navigation`. A link with `?token=` shows only the candidate interview page (hidden menu); otherwise the login page or the recruiter pages. The dashboard talks to FastAPI over HTTP (`dashboard/api_client.py`) and doesn't import backend code.
+- **Alternatives:** two separate Streamlit apps; a React front end.
+- **Why:** one command to run, and the same link format works for every candidate. HTTP-only keeps the backend the single source of truth, so a different front end (or a phone line) could be added without changing the backend.
+- **Testing:** the dashboard was checked end to end with Streamlit's `AppTest` against a running API (login → create screening → add candidate → report page → candidate consent → chat). Business logic lives in the API, where the pytest suite covers it.
