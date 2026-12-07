@@ -30,6 +30,10 @@ This guide explains every file, follows one request through the system, and ends
 | `tests/test_state_machine.py` | Order, follow-up limit, fallbacks, force close | Proves the rules without any LLM | State machine |
 | `tests/test_interview_api.py` | Full interview through the API with the FakeLLM; consent, repeat, off-topic, role questions, leaks, expired links | Proves the whole text flow | API, engine |
 | `tests/test_guard_and_retrieval.py` | Leak detection, spoken-text cleanup, chunking, cosine similarity | Proves the helpers | Guard, retrieval |
+| `sahayak/scoring/quotes.py` | Checks a quote really appears in the candidate's words (ignoring case and spaces) | Evidence must be real, not invented by the LLM | Judge |
+| `sahayak/scoring/judge.py` | LLM-as-judge: prompt, Pydantic validation, retries, quote check, recommendation rule | Turns a transcript into scores with evidence | `llm.py`, `quotes.py` |
+| `sahayak/scoring/service.py` | Groups turns by question, runs the judge, saves the `Report`; background-task entry point | Connects scoring to the database and the API | Judge, models, `api/interview.py` |
+| `tests/test_scoring.py` | Quote checker, recommendation rule, judge retries, unverified scores, report flow | Proves scoring is safe even when the LLM misbehaves | Scoring |
 | `scripts/check_llm.py` | Makes one tiny LLM call and checks the speech-to-text model exists | Confirms your Groq key works before building on it | `config.py`, Groq API |
 | `.env.example` | Template listing every setting | You copy it to `.env` and fill in keys | `config.py` reads `.env` |
 | `.gitattributes` | Stores text files with Linux line endings in git | Avoids Windows/Linux line-ending problems (Docker) | git |
@@ -60,3 +64,11 @@ This guide explains every file, follows one request through the system, and ends
 6. **Retrieve:** the question is embedded locally and compared with the stored chunks; the top 3 are picked.
 7. **Reply (LLM call 2):** the LLM answers using only those chunks. `guard.py` strips markdown, keeps two sentences and checks for leaks. The code adds "Whenever you're ready, please go on with your answer."
 8. Both turns and the new state are saved in one commit, and the reply goes back to the page.
+
+## What happens when an interview ends
+1. The candidate says "No, that's all". The engine moves to `done`, sends the closing message, and sets the candidate's status to `completed`.
+2. `api/interview.py` sees `finished=True` and adds `score_candidate_in_background` as a **background task**: it runs after the response is sent, so the candidate doesn't wait.
+3. `scoring/service.py` creates a `pending` report and groups the turns by question number.
+4. `scoring/judge.py` sends one prompt with every question, its rubric (1/3/5) and the conversation, and asks for JSON at temperature 0.
+5. Pydantic validates the JSON (retry once if invalid). The code checks every quote against the candidate's turns (retry once if some are missing; otherwise drop them and mark the score unverified).
+6. The code computes the recommendation from the scores, saves the report as `ready`, and sets the candidate to `scored`. The recruiter sees it in the dashboard.

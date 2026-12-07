@@ -84,3 +84,24 @@ Each entry: what was chosen, the alternatives, and why.
 - Max messages: `MAX_CANDIDATE_TURNS_PER_QUESTION` × number of questions + 4; after that the interview closes politely, so an endless off-topic chat can't loop forever.
 - If an LLM call fails, the candidate's message is not saved (database rollback) and the API returns 503 "try again", so a retry doesn't create duplicate turns.
 - Refreshing the page resumes the interview by repeating the agent's last message.
+
+## D20. One judge call per interview, JSON validated by Pydantic
+- **Chosen:** a single call (temperature 0, JSON mode) scores every question and writes the summary. The output is validated with Pydantic (score 1 to 5, at most 3 quotes, one entry per question). Invalid output → one retry with the error message → otherwise the report is marked `failed` and the recruiter can press re-score.
+- **Alternatives:** one call per question (more calls, slower on the free tier); a free-text answer parsed with regular expressions.
+- **Why:** fewer calls, consistent scoring across questions, and a strict format the code can trust. A live interview was scored in about 2 seconds.
+
+## D21. Quotes are checked in code
+- **Chosen:** every quote must appear inside one of the candidate's own turns (ignoring case, extra spaces, curly vs straight quotes, and quote marks/dots at the ends). If any quote is missing, the judge is asked once more with the list of bad quotes. Quotes still not found are dropped and that score is marked **unverified**.
+- **Why:** LLMs sometimes paraphrase or invent evidence. Showing only verified, exact quotes makes the report trustworthy, and "unverified" tells the recruiter where to look closely.
+
+## D22. The recommendation is computed by code, not by the LLM
+- **Chosen:** Advance = average at least 3.5 and no score below 3; Not now = average below 2.5; otherwise Review. Any unverified score → Review.
+- **Alternatives:** ask the LLM for the recommendation.
+- **Why:** the same scores always give the same suggestion, the rule is easy to explain and adjust, and weak evidence never produces a firm suggestion. It is only a suggestion: the recruiter decides.
+
+## D23. Scoring runs as a FastAPI background task
+- **Alternatives:** a job queue (Celery/RQ with Redis); scoring inside the request.
+- **Why:** the candidate gets the closing message immediately, and no extra services are needed. If the server stops during scoring, the report stays `pending`/`failed` and can be re-scored with `POST /candidates/{id}/rescore`.
+
+## D24. Candidates never see scoring information
+- The candidate API returns only `speaker` and `text` for each turn, and shows status `completed` even after scoring (never `scored`). A test checks that no score or recommendation appears in the candidate's view.
