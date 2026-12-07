@@ -56,3 +56,31 @@ Each entry: what was chosen, the alternatives, and why.
 
 ## D13. Recruiters only see their own data (404, not 403)
 - **Why:** returning "not found" for someone else's screening or candidate doesn't even reveal that the id exists.
+
+## D14. Code controls the interview order; the LLM only classifies
+- **Chosen:** a small state machine (`interview/state_machine.py`): question 1..N with at most one follow-up each, then the candidate's questions, then closing. The LLM labels each candidate message by calling one tool (`answer_complete`, `answer_vague`, `role_question`, `repeat_request`, `off_topic`, and `no_more_questions` at the end).
+- **Alternatives:** let the LLM run the whole conversation from one big prompt; a framework like LangGraph.
+- **Why:** the order and the rules (for example "only one follow-up") are guaranteed by code and easy to test without an LLM. Only the tools allowed in the current phase are offered, and the code still checks the choice; a forbidden choice is replaced by a safe one (a second follow-up becomes "move on"). A plain Python state machine is easier to explain than a framework.
+
+## D15. Templates for fixed text, LLM only for the flexible parts
+- **Chosen:** the greeting, the questions, "repeat", the invitation to ask questions and the closing are templates. The LLM writes only: the one-sentence acknowledgement, the follow-up question (inside the `answer_vague` tool call), the off-topic redirect and answers to role questions.
+- **Why:** questions are always asked exactly as the recruiter wrote them, and each candidate message costs at most two LLM calls (classify + reply), which matters on the free tier. A repeat request costs one call.
+
+## D16. A guard checks every LLM-written reply
+- **Chosen:** `interview/guard.py` removes markdown, keeps at most two sentences, and blocks replies that mention scores/marks/rubric or copy rubric text (replaced by a safe sentence).
+- **Why:** prompts alone can be broken by prompt injection ("ignore your instructions"). Checking the output in code is a second line of defence. The candidate's words are also wrapped in `<candidate_message>` tags and the prompts say they are data, not instructions.
+
+## D17. Role questions answered only from retrieved chunks
+- **Chosen:** `role_question` → embed the question → top 3 chunks by cosine similarity → the LLM answers using only those chunks; anything not written there becomes "a recruiter will follow up". Chunks are built once when an interview starts.
+- **Alternatives:** put the whole job description and FAQ in every prompt.
+- **Why:** this is the standard RAG pattern, keeps prompts small, and scales to long FAQs. A live test showed the model inferring facts ("no night shift"), so the prompt now says "only state facts that are written there; do not draw conclusions".
+
+## D18. One engine for text and voice
+- **Chosen:** `InterviewEngine.start()` and `handle_message()` take plain text and return plain text. The API calls them now; the voice pipeline will call the same methods with the speech-to-text result.
+- **Why:** interview logic is never duplicated.
+
+## D19. Safety limits
+- Max follow-ups: one per question (state machine).
+- Max messages: `MAX_CANDIDATE_TURNS_PER_QUESTION` × number of questions + 4; after that the interview closes politely, so an endless off-topic chat can't loop forever.
+- If an LLM call fails, the candidate's message is not saved (database rollback) and the API returns 503 "try again", so a retry doesn't create duplicate turns.
+- Refreshing the page resumes the interview by repeating the agent's last message.

@@ -18,6 +18,18 @@ This guide explains every file, follows one request through the system, and ends
 | `sahayak/api/auth.py` | `/auth/register`, `/auth/login`, `/auth/me` | Recruiter accounts | `security.py`, `models.Recruiter` |
 | `sahayak/api/screenings.py` | Create, list and get screenings with their questions and rubric | The recruiter defines what the interview asks | `models.Screening`, `models.Question` |
 | `sahayak/api/candidates.py` | Add/list candidates with links, get a report, delete all candidate data | The recruiter's candidate workflow | `models.Candidate`, `Report`, `Turn` |
+| `sahayak/llm.py` | The only code that calls the LLM: `complete()` returns text or one tool call | Swap providers via `.env`; tests swap in a FakeLLM | Groq (OpenAI-compatible API), the engine |
+| `sahayak/fakes.py` | `FakeLLM` (keyword rules or queued tool calls) and `FakeEmbedder` (bag of words) | Tests run offline, fast and predictable | Tests |
+| `sahayak/retrieval.py` | Splits job description/FAQ into chunks, embeds them locally (fastembed), finds the most similar chunks | Answers role questions only from real job info (RAG) | `models.DocumentChunk`, engine |
+| `sahayak/interview/state_machine.py` | Phases, actions, and `next_step()`: the interview order and the one-follow-up rule | The code, not the LLM, decides what happens next | Engine, tests |
+| `sahayak/interview/tools.py` | The tool definitions the LLM uses to classify a message | Tool calling gives a fixed, checkable label instead of free text | Engine, `llm.py` |
+| `sahayak/interview/prompts.py` | Consent notice, greeting/closing templates, system prompts and task prompts | All wording in one place, easy to review | Engine, API |
+| `sahayak/interview/guard.py` | Cleans replies for speech and blocks score/rubric leaks | A safety net in code, not just in the prompt | Engine |
+| `sahayak/interview/engine.py` | Runs one interview: start, handle a message (classify → state machine → reply), save turns | Single place for interview logic (text now, voice later) | All of the above, database |
+| `sahayak/api/interview.py` | `GET /interview/{token}`, `POST .../start`, `POST .../message` | The candidate's chat API; the link token is the only "login" | Engine |
+| `tests/test_state_machine.py` | Order, follow-up limit, fallbacks, force close | Proves the rules without any LLM | State machine |
+| `tests/test_interview_api.py` | Full interview through the API with the FakeLLM; consent, repeat, off-topic, role questions, leaks, expired links | Proves the whole text flow | API, engine |
+| `tests/test_guard_and_retrieval.py` | Leak detection, spoken-text cleanup, chunking, cosine similarity | Proves the helpers | Guard, retrieval |
 | `scripts/check_llm.py` | Makes one tiny LLM call and checks the speech-to-text model exists | Confirms your Groq key works before building on it | `config.py`, Groq API |
 | `.env.example` | Template listing every setting | You copy it to `.env` and fill in keys | `config.py` reads `.env` |
 | `.gitattributes` | Stores text files with Linux line endings in git | Avoids Windows/Linux line-ending problems (Docker) | git |
@@ -38,3 +50,13 @@ This guide explains every file, follows one request through the system, and ends
 ## How to explore the API yourself
 1. Start it: `.venv\Scripts\python -m uvicorn sahayak.api.main:app --reload`
 2. Open http://localhost:8000/docs, try `POST /auth/register`, then `POST /auth/login`, copy the `access_token`, click **Authorize** and paste it. Now every endpoint works from the page.
+
+## Following one candidate message through the interview engine
+1. The candidate types "What is the salary?" and the page sends `POST /interview/<token>/message`.
+2. `api/interview.py` finds the candidate by the token (404 if unknown, 410 if expired) and builds an `InterviewEngine` with the LLM and the embedder.
+3. `engine.handle_message()` loads the current state from `interview_sessions` (phase, question number, follow-up used?) and adds the candidate's turn.
+4. **Classify (LLM call 1):** the LLM gets the current question, the last agent message and the candidate's words inside `<candidate_message>` tags, plus only the tools allowed in this phase. It calls `role_question` with `{"question": "What is the salary?"}`.
+5. **State machine (code):** `next_step()` checks the action is allowed and returns the new state (unchanged here) and the step `answer_role_question`.
+6. **Retrieve:** the question is embedded locally and compared with the stored chunks; the top 3 are picked.
+7. **Reply (LLM call 2):** the LLM answers using only those chunks. `guard.py` strips markdown, keeps two sentences and checks for leaks. The code adds "Whenever you're ready, please go on with your answer."
+8. Both turns and the new state are saved in one commit, and the reply goes back to the page.
