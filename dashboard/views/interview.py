@@ -2,7 +2,7 @@
 
 import streamlit as st
 
-from api_client import ApiError, call
+from api_client import PUBLIC_API_URL, ApiError, call
 
 
 def render() -> None:
@@ -42,6 +42,15 @@ def show_chat(token: str, info: dict) -> None:
     if info["status"] == "completed":
         st.success("The interview is finished. Thank you! A recruiter will get back to you.")
         return
+
+    with st.sidebar:
+        st.subheader("Prefer to talk?")
+        st.write("You can continue this interview by voice. It picks up where you are now.")
+        st.link_button("Start voice interview", f"{PUBLIC_API_URL}/voice/{token}", type="primary")
+        st.caption(
+            "Opens a new tab. Click Connect and allow the microphone. Use headphones if you can. "
+            "When you finish, come back here and refresh to see the conversation."
+        )
 
     message = st.chat_input("Type your answer")
     if message:

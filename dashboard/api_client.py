@@ -14,10 +14,13 @@ class DashboardSettings(BaseSettings):
     """Only what the dashboard needs, read from the same .env as the API."""
 
     model_config = SettingsConfigDict(env_file=PROJECT_ROOT / ".env", extra="ignore")
-    api_base_url: str = "http://localhost:8000"
+    api_base_url: str = "http://localhost:8000"  # where this app reaches the API
+    public_api_url: str = "http://localhost:8000"  # where the candidate's browser reaches it (voice)
 
 
-API_BASE_URL = os.environ.get("API_BASE_URL") or DashboardSettings().api_base_url
+_settings = DashboardSettings()
+API_BASE_URL = os.environ.get("API_BASE_URL") or _settings.api_base_url
+PUBLIC_API_URL = os.environ.get("PUBLIC_API_URL") or _settings.public_api_url
 
 
 class ApiError(Exception):
