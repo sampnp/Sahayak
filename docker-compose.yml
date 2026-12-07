@@ -1,0 +1,47 @@
+# Run everything with: docker compose up --build
+# Then seed the demo:  docker compose exec api python -m scripts.seed_demo
+# API: http://localhost:8000/docs   Dashboard: http://localhost:8501
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sahayak
+      POSTGRES_PASSWORD: sahayak  # local only; the port is not published outside Docker
+      POSTGRES_DB: sahayak
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sahayak"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    env_file:
+      - path: .env  # your keys; the app still starts without it
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://sahayak:sahayak@postgres:5432/sahayak
+      DATA_DIR: /app/data
+    ports:
+      - "8000:8000"
+    volumes:
+      - appdata:/app/data  # recordings and the embedding model cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  dashboard:
+    build: .
+    command: ["streamlit", "run", "dashboard/app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+    environment:
+      API_BASE_URL: http://api:8000  # inside Docker, the API is reached by its service name
+    ports:
+      - "8501:8501"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  appdata:
