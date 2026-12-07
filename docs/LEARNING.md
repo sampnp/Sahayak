@@ -42,7 +42,12 @@ This guide explains every file, follows one request through the system, and ends
 | `dashboard/views/candidates.py` | Add candidates, copy links, see status and suggestion | Recruiter's candidate dashboard | `/screenings/{id}/candidates` |
 | `dashboard/views/report.py` | Summary, scores with quotes (unverified badge), transcript, audio, delete | Evidence-based review; final decision stays with the recruiter | `/candidates/{id}/report`, `/recording`, `DELETE` |
 | `dashboard/views/interview.py` | Candidate page: consent notice, then chat | The candidate experience (text) | `/interview/{token}` endpoints |
-| `scripts/check_llm.py` | Makes one tiny LLM call and checks the speech-to-text model exists | Confirms your Groq key works before building on it | `config.py`, Groq API |
+| `sahayak/tracing.py` | Optional Langfuse tracing: `generation()` per LLM call, `span()` per turn/scoring run | See exactly what the LLM was asked and answered, and how long it took | `llm.py`, engine, scoring |
+| `scripts/seed_demo.py` | Creates the demo recruiter, the Customer Support Executive screening and a demo candidate link | The demo works right away | Database |
+| `Dockerfile`, `docker-compose.yml`, `.dockerignore` | Container setup: API + dashboard + PostgreSQL | Run everything with one command (optional) | Whole app |
+| `.github/workflows/tests.yml` | Runs pytest on GitHub for every push | Catches broken code automatically | Tests |
+| `tests/test_seed.py`, `tests/test_tracing.py` | Seed works and is repeatable; tracing is a no-op without keys | Safety nets | Seed, tracing |
+| `scripts/check_llm.py` | Makes one tiny LLM call, checks the speech-to-text model exists, and checks Langfuse keys if set | Confirms your Groq key works before building on it | `config.py`, Groq API |
 | `.env.example` | Template listing every setting | You copy it to `.env` and fill in keys | `config.py` reads `.env` |
 | `.gitattributes` | Stores text files with Linux line endings in git | Avoids Windows/Linux line-ending problems (Docker) | git |
 | `tests/conftest.py` | Test setup: a fresh temporary database per test, a logged-in recruiter, sample data | Tests are independent and never touch your real data or keys | All tests |

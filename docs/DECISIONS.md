@@ -123,3 +123,9 @@ Each entry: what was chosen, the alternatives, and why.
 
 ## D28. GitHub Actions runs pytest on every push
 - **Why:** tests use the FakeLLM and FakeEmbedder, so CI needs no keys and no internet besides installing packages.
+
+## D29. Langfuse tracing, optional and fail-safe
+- **Chosen:** `sahayak/tracing.py`. Every LLM call is a Langfuse *generation* (prompt, output or tool call, token usage, model and parameters). Each candidate message (`interview_turn`) and each scoring run (`score_interview`) is a parent *span*, and all traces of one candidate share the session id `candidate-<id>`, so one interview can be replayed as a session in Langfuse.
+- **Alternatives:** Langfuse's automatic OpenAI integration (`langfuse.openai`); OpenTelemetry directly; no tracing.
+- **Why:** wrapping our single `llm.py` call site is explicit and easy to explain, and gives readable names ("classify", "reply", "score"). Without keys the helpers are no-ops; if Langfuse fails to start, tracing switches off instead of breaking interviews. Tests always disable tracing.
+- **Privacy note:** traces contain candidate answers. They go only to your own Langfuse project, and only when you set the keys.
