@@ -56,7 +56,30 @@ def check_stt_key() -> bool:
     return True
 
 
+def check_langfuse() -> bool:
+    """Optional: check the Langfuse keys if they are set."""
+    settings = get_settings()
+    if not settings.langfuse_enabled:
+        print("Langfuse keys not set: tracing is off (that's fine, it's optional).")
+        return True
+    from langfuse import Langfuse
+
+    client = Langfuse(
+        public_key=settings.langfuse_public_key.get_secret_value(),  # type: ignore[union-attr]
+        secret_key=settings.langfuse_secret_key.get_secret_value(),  # type: ignore[union-attr]
+        host=settings.langfuse_host,
+    )
+    try:
+        ok = client.auth_check()
+    except Exception as error:
+        print(f"Langfuse check failed: {type(error).__name__}: {error}")
+        return False
+    print(f"Langfuse OK at {settings.langfuse_host}." if ok else "Langfuse keys were rejected. Check them and LANGFUSE_HOST.")
+    return ok
+
+
 if __name__ == "__main__":
     llm_ok = check_llm()
     stt_ok = check_stt_key()
-    sys.exit(0 if (llm_ok and stt_ok) else 1)
+    langfuse_ok = check_langfuse()
+    sys.exit(0 if (llm_ok and stt_ok and langfuse_ok) else 1)

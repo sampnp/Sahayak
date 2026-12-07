@@ -11,6 +11,7 @@ from typing import Any, Protocol
 
 from openai import OpenAI
 
+from sahayak import tracing
 from sahayak.config import Settings, get_settings
 
 Message = dict[str, str]  # {"role": "system" | "user" | "assistant", "content": "..."}
@@ -94,13 +95,27 @@ class OpenAICompatibleLLM:
         if json_output:
             options["response_format"] = {"type": "json_object"}
 
-        response = self.client.chat.completions.create(**options)
-        message = response.choices[0].message
-        tool_call = None
-        if message.tool_calls:
-            first = message.tool_calls[0]
-            tool_call = ToolCall(name=first.function.name, arguments=_parse_arguments(first.function.arguments))
-        return LLMResult(text=(message.content or "").strip(), tool_call=tool_call)
+        parameters = {key: value for key, value in options.items() if key in ("temperature", "max_completion_tokens", "reasoning_effort")}
+        with tracing.generation(name, self.settings.llm_model, messages, parameters) as observation:
+            response = self.client.chat.completions.create(**options)
+            message = response.choices[0].message
+            tool_call = None
+            if message.tool_calls:
+                first = message.tool_calls[0]
+                tool_call = ToolCall(name=first.function.name, arguments=_parse_arguments(first.function.arguments))
+            result = LLMResult(text=(message.content or "").strip(), tool_call=tool_call)
+            observation.update(
+                output={"tool": tool_call.name, "arguments": tool_call.arguments} if tool_call else result.text,
+                usage_details=_usage(response),
+            )
+        return result
+
+
+def _usage(response: Any) -> dict[str, int]:
+    """Token counts for tracing (empty if the provider doesn't report them)."""
+    if response.usage is None:
+        return {}
+    return {"input": response.usage.prompt_tokens, "output": response.usage.completion_tokens}
 
 
 def _parse_arguments(raw: str | None) -> dict[str, Any]:

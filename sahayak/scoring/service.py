@@ -5,6 +5,7 @@ import logging
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from sahayak import tracing
 from sahayak.config import Settings
 from sahayak.db import session_factory
 from sahayak.llm import LLM
@@ -39,13 +40,15 @@ def score_candidate(db: Session, candidate: Candidate, llm: LLM, settings: Setti
     db.add(report)
     db.commit()
     try:
-        scored = judge_interview(
-            llm,
-            candidate.screening.role,
-            candidate.screening.required_skills,
-            collect_transcript(db, candidate),
-            max_tokens=settings.scoring_max_tokens,
-        )
+        with tracing.span("score_interview", f"candidate-{candidate.id}") as trace:
+            scored = judge_interview(
+                llm,
+                candidate.screening.role,
+                candidate.screening.required_skills,
+                collect_transcript(db, candidate),
+                max_tokens=settings.scoring_max_tokens,
+            )
+            trace.update(output={"recommendation": scored.recommendation, "scores": scored.question_scores})
     except Exception as error:  # rate limit after retries, invalid output twice, network...
         logger.exception("Scoring failed for candidate %s", candidate.id)
         report.status = "failed"

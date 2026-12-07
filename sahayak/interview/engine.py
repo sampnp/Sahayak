@@ -14,6 +14,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from sahayak import tracing
 from sahayak.config import Settings
 from sahayak.db import utcnow
 from sahayak.interview import prompts
@@ -122,8 +123,11 @@ class InterviewEngine:
         session.turns.append(candidate_turn)
 
         try:
-            transition, arguments = self._decide(session, state, screening, text)
-            reply = self._write_reply(transition, arguments, state, session, screening, text)
+            # One trace per candidate message; all traces of this candidate share a session id.
+            with tracing.span("interview_turn", f"candidate-{candidate.id}", input=text) as trace:
+                transition, arguments = self._decide(session, state, screening, text)
+                reply = self._write_reply(transition, arguments, state, session, screening, text)
+                trace.update(output=reply, metadata={"action": transition.action, "step": transition.step})
         except Exception:
             self.db.rollback()  # don't keep a half-processed message
             raise
