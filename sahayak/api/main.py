@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from sahayak.api import auth, candidates, screenings
+from sahayak.api import auth, candidates, interview, screenings
 from sahayak.db import current_database_url
 from sahayak.migrate import upgrade_database
 
@@ -31,6 +31,7 @@ app = FastAPI(
 app.include_router(auth.router)
 app.include_router(screenings.router)
 app.include_router(candidates.router)
+app.include_router(interview.router)
 
 
 @app.get("/health", tags=["health"])

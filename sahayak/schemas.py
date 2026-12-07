@@ -119,3 +119,36 @@ class ReportOut(BaseModel):
     scores: list[QuestionScoreOut] = Field(default_factory=list)
     transcript: list[TurnOut] = Field(default_factory=list)
     has_recording: bool = False
+
+
+# ---------- Candidate interview (public, identified by the link token) ----------
+class ChatTurn(BaseModel):
+    """What the candidate may see of the conversation: who said what. Nothing else."""
+
+    model_config = ConfigDict(from_attributes=True)
+    speaker: Literal["agent", "candidate"]
+    text: str
+
+
+class InterviewInfo(BaseModel):
+    candidate_name: str
+    role: str
+    language_mode: LanguageMode
+    status: str
+    consent_notice: str
+    consent_given: bool
+    transcript: list[ChatTurn]
+
+
+class StartRequest(BaseModel):
+    accept_consent: bool
+    channel: Literal["text", "voice"] = "text"
+
+
+class MessageRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class AgentReply(BaseModel):
+    reply: str
+    finished: bool

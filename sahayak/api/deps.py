@@ -8,7 +8,9 @@ from sqlalchemy.orm import Session
 
 from sahayak.config import Settings, get_settings
 from sahayak.db import get_db
+from sahayak.llm import LLM, LLMNotConfiguredError, get_llm
 from sahayak.models import Candidate, Recruiter, Screening
+from sahayak.retrieval import Embedder, get_embedder
 from sahayak.security import decode_access_token
 
 # Reads "Authorization: Bearer <token>". auto_error=False so we can return our own 401.
@@ -56,3 +58,16 @@ def get_owned_candidate(db: Session, candidate_id: int, recruiter: Recruiter) ->
     if candidate is None or candidate.screening.recruiter_id != recruiter.id:
         raise HTTPException(status_code=404, detail="Candidate not found")
     return candidate
+
+
+def llm_dependency() -> LLM:
+    """The LLM client. Tests replace this with a FakeLLM via app.dependency_overrides."""
+    try:
+        return get_llm()
+    except LLMNotConfiguredError as error:
+        raise HTTPException(status_code=503, detail="The AI interviewer is not configured yet") from error
+
+
+def embedder_dependency() -> Embedder:
+    """The local embedding model. Tests replace this with a FakeEmbedder."""
+    return get_embedder()
