@@ -1,0 +1,34 @@
+# CLAUDE.md: Sahayak
+
+## About this project
+Sahayak is my portfolio project: an AI agent that runs first-round candidate screening interviews (text first, then voice in the browser) and writes evidence-based reports for recruiters. I'm a fresher, and I must be able to explain every part of it in job interviews.
+
+## Rules (always follow)
+1. Simple, readable code: small files, clear names, type hints, short comments that explain why. No clever tricks.
+2. Work phase by phase. After each phase, run the tests, fix failures, and make a git commit with a clear message.
+3. 100% free: only free tiers and free local open-source models. No paid services, and no trials that need a card.
+4. Never use the Anthropic/Claude API or any Claude model inside the app. Claude Code is only for writing the code.
+5. No hosting, no deployment, no cloud accounts, no git push. Everything runs on my computer. I will push to my own GitHub myself.
+6. Secrets live only in .env in the project root. Never open, print or commit .env. Never put keys in code, logs or system environment variables. .env must be in .gitignore before the first commit.
+7. When a key is needed, stop and tell me exactly what to do: which website, where to click, and which line in .env to paste it into. Then wait until I type "done" (or "skip" for optional keys).
+8. If something must be installed outside Python (a system program, or a model that doesn't download automatically), stop and tell me exactly what to download and how to install it on Windows.
+9. Don't guess library APIs. If something behaves unexpectedly, check the installed version's docs or source code.
+10. Record every important choice in docs/DECISIONS.md (what, alternatives, why). Keep docs/LEARNING.md updated so a beginner can understand every file.
+11. Free-tier friendly: retry with backoff on rate-limit (429) errors, add short pauses in batch scripts, and keep LLM calls to the minimum needed.
+
+## My setup
+- Windows, VS Code, Python 3.12, Git. Docker may not be installed: still write the Docker files, but never require Docker to run the app.
+- Project folder: C:\projects\sahayak. I uninstalled OneDrive, so never use OneDrive or Desktop paths.
+
+## Keys (.env in the project root)
+- LLM_API_KEY and STT_API_KEY: my Groq key (the same key in both lines).
+- LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, LANGFUSE_HOST: optional. The app must work without them.
+
+## Tech stack
+Python 3.12, FastAPI, Pydantic v2 with pydantic-settings, SQLAlchemy 2.0 with Alembic (SQLite locally, PostgreSQL in Docker), JWT auth, Streamlit, the openai SDK pointed at Groq's OpenAI-compatible API, local embeddings for retrieval, Langfuse (optional), Pipecat for voice with Groq Whisper speech-to-text and a free local text-to-speech model, pytest with a FakeLLM, Docker with docker-compose, GitHub Actions for tests.
+
+## Commands
+Run from C:\projects\sahayak. The virtual environment is .venv (Python 3.12, created with uv).
+- Install: `uv pip install --python .venv\Scripts\python.exe -r requirements.txt`
+- Check LLM key: `.venv\Scripts\python -m scripts.check_llm`
+- Tests: `.venv\Scripts\python -m pytest`
