@@ -17,6 +17,12 @@ from sahayak.db import configure_database
 from sahayak.fakes import FakeEmbedder, FakeLLM
 
 
+@pytest.fixture(autouse=True)
+def no_tracing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never send traces to Langfuse, even if your .env has Langfuse keys."""
+    monkeypatch.setattr("sahayak.tracing.get_langfuse", lambda: None)
+
+
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     # _env_file=None: ignore the real .env, so tests need no keys.
