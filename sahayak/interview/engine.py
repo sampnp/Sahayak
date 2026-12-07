@@ -1,0 +1,286 @@
+"""The interview engine: connects the state machine, the LLM, retrieval and the database.
+
+Used by the text chat API now and by the voice pipeline later, so the interview logic
+exists in exactly one place.
+
+One candidate message = at most two LLM calls:
+1. classify the message (the LLM calls one tool),
+2. write the flexible part of the reply (skipped when a template is enough).
+"""
+
+import logging
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy.orm import Session
+
+from sahayak.config import Settings
+from sahayak.db import utcnow
+from sahayak.interview import prompts
+from sahayak.interview.guard import leaks_internal_info, to_spoken_text
+from sahayak.interview.state_machine import (
+    Action,
+    InterviewState,
+    Phase,
+    Step,
+    Transition,
+    force_close,
+    next_step,
+    start_state,
+)
+from sahayak.interview.tools import parse_action, tools_for
+from sahayak.llm import LLM, Message
+from sahayak.models import Candidate, CandidateStatus, ConsentRecord, InterviewSession, Screening, Turn
+from sahayak.retrieval import Embedder, index_screening, search
+
+logger = logging.getLogger(__name__)
+
+
+class InterviewError(Exception):
+    """Base class for problems the API reports to the candidate."""
+
+
+class ConsentRequiredError(InterviewError):
+    pass
+
+
+class InterviewNotStartedError(InterviewError):
+    pass
+
+
+class InterviewFinishedError(InterviewError):
+    pass
+
+
+@dataclass
+class EngineReply:
+    text: str
+    phase: Phase
+    finished: bool
+
+
+class InterviewEngine:
+    def __init__(self, db: Session, llm: LLM, embedder: Embedder, settings: Settings) -> None:
+        self.db = db
+        self.llm = llm
+        self.embedder = embedder
+        self.settings = settings
+
+    # ---------- Public API ----------
+    def record_consent(self, candidate: Candidate) -> None:
+        if candidate.consent is None:
+            candidate.consent = ConsentRecord(notice_version=prompts.CONSENT_NOTICE_VERSION)
+            self.db.commit()
+
+    def start(self, candidate: Candidate, channel: str = "text") -> EngineReply:
+        """Greet the candidate and ask question 1. If already started, resume where they left off."""
+        if candidate.consent is None:
+            raise ConsentRequiredError("The candidate must accept the notice first")
+        if candidate.status in (CandidateStatus.COMPLETED, CandidateStatus.SCORED):
+            raise InterviewFinishedError("This interview is already finished")
+
+        session = self.current_session(candidate)
+        if session is not None:  # page refresh or reconnect: repeat the last thing we said
+            last_agent_text = next(
+                (turn.text for turn in reversed(session.turns) if turn.speaker == "agent"), ""
+            )
+            return EngineReply(last_agent_text, Phase(session.state), finished=False)
+
+        screening = candidate.screening
+        self._prepare_retrieval(screening)
+        state = start_state()
+        text = prompts.greeting(
+            candidate.name,
+            screening.role,
+            len(screening.questions),
+            screening.language_mode,
+            screening.questions[0].text,
+        )
+        session = InterviewSession(channel=channel, state=state.phase, question_index=0, follow_up_used=False)
+        session.turns.append(Turn(speaker="agent", text=text, question_position=1, action="greeting"))
+        candidate.sessions.append(session)  # saved together with the candidate (cascade)
+        candidate.status = CandidateStatus.IN_PROGRESS
+        self.db.commit()
+        return EngineReply(text, state.phase, finished=False)
+
+    def handle_message(self, candidate: Candidate, text: str) -> EngineReply:
+        """Process one candidate message and return the agent's reply. Saves both turns."""
+        session = self.current_session(candidate)
+        if session is None:
+            if candidate.status in (CandidateStatus.COMPLETED, CandidateStatus.SCORED):
+                raise InterviewFinishedError("This interview is already finished")
+            raise InterviewNotStartedError("The interview has not started yet")
+        text = text.strip()
+        if not text:
+            raise ValueError("Empty message")
+
+        screening = candidate.screening
+        state = InterviewState(Phase(session.state), session.question_index, session.follow_up_used)
+        candidate_turn = Turn(
+            speaker="candidate", text=text, question_position=self._position(state), started_at=utcnow()
+        )
+        session.turns.append(candidate_turn)
+
+        try:
+            transition, arguments = self._decide(session, state, screening, text)
+            reply = self._write_reply(transition, arguments, state, session, screening, text)
+        except Exception:
+            self.db.rollback()  # don't keep a half-processed message
+            raise
+
+        candidate_turn.action = transition.action
+        new_state = transition.state
+        session.state = new_state.phase
+        session.question_index = new_state.question_index
+        session.follow_up_used = new_state.follow_up_used
+        session.turns.append(
+            Turn(speaker="agent", text=reply, question_position=self._position(new_state), action=transition.step)
+        )
+        finished = new_state.phase == Phase.DONE
+        if finished:
+            session.ended_at = utcnow()
+            candidate.status = CandidateStatus.COMPLETED
+        self.db.commit()
+        return EngineReply(reply, new_state.phase, finished)
+
+    def current_session(self, candidate: Candidate) -> InterviewSession | None:
+        """The candidate's unfinished session, if any."""
+        for session in reversed(candidate.sessions):
+            if session.state != Phase.DONE:
+                return session
+        return None
+
+    # ---------- Deciding what to do ----------
+    def _decide(
+        self, session: InterviewSession, state: InterviewState, screening: Screening, text: str
+    ) -> tuple[Transition, dict[str, Any]]:
+        candidate_turns = sum(1 for turn in session.turns if turn.speaker == "candidate")
+        turn_limit = self.settings.max_candidate_turns_per_question * len(screening.questions) + 4
+        if candidate_turns > turn_limit:
+            return force_close(state), {}  # safety stop: never loop forever
+
+        action, arguments = self._classify(session, state, screening, text)
+        return next_step(state, action, len(screening.questions)), arguments
+
+    def _classify(
+        self, session: InterviewSession, state: InterviewState, screening: Screening, text: str
+    ) -> tuple[Action | None, dict[str, Any]]:
+        if state.phase == Phase.QUESTION:
+            situation = (
+                f'Current interview question: "{screening.questions[state.question_index].text}"\n'
+                f"Follow-up already asked for this question: {'yes' if state.follow_up_used else 'no'}"
+            )
+        else:
+            situation = "All questions are done. The agent asked if the candidate has questions about the role."
+        messages: list[Message] = [
+            {"role": "system", "content": prompts.CLASSIFIER_SYSTEM},
+            {
+                "role": "user",
+                "content": (
+                    f"{situation}\n"
+                    f'Agent\'s last message: "{self._last_agent_text(session)}"\n\n'
+                    f"Candidate's latest message:\n{prompts.wrap_candidate_message(text)}"
+                ),
+            },
+        ]
+        result = self.llm.complete(messages, name="classify", tools=tools_for(state.phase), temperature=0)
+        if result.tool_call is None:
+            return None, {}
+        return parse_action(result.tool_call.name), result.tool_call.arguments
+
+    # ---------- Writing the reply ----------
+    def _write_reply(
+        self,
+        transition: Transition,
+        arguments: dict[str, Any],
+        old_state: InterviewState,
+        session: InterviewSession,
+        screening: Screening,
+        text: str,
+    ) -> str:
+        step = transition.step
+        questions = screening.questions
+        if step == Step.ACKNOWLEDGE_AND_ASK_NEXT:
+            acknowledgement = self._generate(screening, prompts.ACKNOWLEDGE_TASK, text, prompts.DEFAULT_ACKNOWLEDGEMENT, 1)
+            return f"{acknowledgement} {questions[transition.state.question_index].text}"
+        if step == Step.ACKNOWLEDGE_AND_INVITE_QUESTIONS:
+            acknowledgement = self._generate(screening, prompts.ACKNOWLEDGE_TASK, text, prompts.DEFAULT_ACKNOWLEDGEMENT, 1)
+            return f"{acknowledgement} {prompts.INVITE_QUESTIONS}"
+        if step == Step.ASK_FOLLOW_UP:
+            follow_up = to_spoken_text(str(arguments.get("follow_up_question", "")), max_sentences=1)
+            if not follow_up or leaks_internal_info(follow_up, self._rubric_texts(screening)):
+                follow_up = prompts.DEFAULT_FOLLOW_UP
+            return follow_up
+        if step == Step.ANSWER_ROLE_QUESTION:
+            answer = self._answer_role_question(screening, str(arguments.get("question") or text), text)
+            suffix = prompts.CONTINUE_ANSWER if old_state.phase == Phase.QUESTION else prompts.ANY_OTHER_QUESTIONS
+            return f"{answer} {suffix}"
+        if step == Step.REPEAT:
+            return prompts.repeat(self._pending_question(session, old_state, screening))
+        if step == Step.REDIRECT:
+            redirect = self._generate(screening, prompts.REDIRECT_TASK, text, prompts.DEFAULT_REDIRECT, 1)
+            return f"{redirect} {self._pending_question(session, old_state, screening)}"
+        return prompts.closing(session.candidate.name)  # Step.CLOSE
+
+    def _answer_role_question(self, screening: Screening, question: str, original_text: str) -> str:
+        chunks = self._search(screening, question)
+        if not chunks:
+            return prompts.RECRUITER_WILL_FOLLOW_UP
+        job_info = "\n".join(f"- {chunk}" for chunk in chunks)
+        task = f"{prompts.ROLE_ANSWER_TASK}\n\nJob information:\n{job_info}"
+        return self._generate(screening, task, original_text, prompts.RECRUITER_WILL_FOLLOW_UP, 2)
+
+    def _generate(self, screening: Screening, task: str, candidate_text: str, fallback: str, max_sentences: int) -> str:
+        """Ask the LLM for a short spoken reply, then clean it and check it for leaks."""
+        messages: list[Message] = [
+            {"role": "system", "content": prompts.persona_system(screening.role, screening.language_mode)},
+            {"role": "user", "content": f"{task}\n\n{prompts.wrap_candidate_message(candidate_text)}"},
+        ]
+        reply = to_spoken_text(self.llm.complete(messages, name="reply").text, max_sentences)
+        if not reply:
+            return fallback
+        if leaks_internal_info(reply, self._rubric_texts(screening)):
+            logger.warning("Blocked a reply that mentioned evaluation details")
+            return prompts.SAFE_REFUSAL
+        return reply
+
+    # ---------- Small helpers ----------
+    def _prepare_retrieval(self, screening: Screening) -> None:
+        """Embed the job description and FAQ once, before the first role question."""
+        try:
+            index_screening(self.db, screening, self.embedder, self.settings.retrieval_chunk_chars)
+        except Exception:  # the interview still works; role questions get "a recruiter will follow up"
+            self.db.rollback()
+            logger.exception("Could not index the job description for retrieval")
+
+    def _search(self, screening: Screening, question: str) -> list[str]:
+        try:  # chunks were built in start(), so this never commits half a message
+            return search(self.db, screening.id, question, self.embedder, self.settings.retrieval_top_k)
+        except Exception:
+            logger.exception("Retrieval failed")
+            return []
+
+    @staticmethod
+    def _position(state: InterviewState) -> int | None:
+        """1-based question number a turn belongs to (None after the last question)."""
+        return state.question_index + 1 if state.phase == Phase.QUESTION else None
+
+    @staticmethod
+    def _rubric_texts(screening: Screening) -> list[str]:
+        return [text for q in screening.questions for text in (q.rubric_1, q.rubric_3, q.rubric_5)]
+
+    @staticmethod
+    def _last_agent_text(session: InterviewSession) -> str:
+        return next((turn.text for turn in reversed(session.turns) if turn.speaker == "agent"), "")
+
+    @staticmethod
+    def _pending_question(session: InterviewSession, state: InterviewState, screening: Screening) -> str:
+        """The question the candidate should be answering right now."""
+        if state.phase != Phase.QUESTION:
+            return prompts.ANY_OTHER_QUESTIONS
+        position = state.question_index + 1
+        if state.follow_up_used:  # repeat the follow-up, not the main question
+            for turn in reversed(session.turns):
+                if turn.speaker == "agent" and turn.question_position == position and turn.action == Step.ASK_FOLLOW_UP:
+                    return turn.text
+        return screening.questions[state.question_index].text
