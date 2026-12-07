@@ -47,6 +47,15 @@ This guide explains every file, follows one request through the system, and ends
 | `Dockerfile`, `docker-compose.yml`, `.dockerignore` | Container setup: API + dashboard + PostgreSQL | Run everything with one command (optional) | Whole app |
 | `.github/workflows/tests.yml` | Runs pytest on GitHub for every push | Catches broken code automatically | Tests |
 | `tests/test_seed.py`, `tests/test_tracing.py` | Seed works and is repeatable; tracing is a no-op without keys | Safety nets | Seed, tracing |
+| `sahayak/voice/bot.py` | Builds the Pipecat pipeline for one candidate and runs it; saves latency, the recording, then starts scoring | The voice "glue": audio in → text → engine → speech out | Pipecat, engine, database |
+| `sahayak/voice/interview_processor.py` | Custom Pipecat processor: collects transcripts, calls the engine at the end of the turn, speaks the reply sentence by sentence, ends the call | Interview logic stays in one place (the engine) | Engine (via bot.py), TTS |
+| `sahayak/voice/latency.py` | Timestamps each step of a turn and computes STT / LLM / TTS / total milliseconds | Measures how fast the voice agent responds | Interview processor |
+| `sahayak/voice/speech.py` | Picks the speech-to-text model, URL and language for English or bilingual screenings | Lets a custom Hinglish model plug in via `.env` | `bot.py` |
+| `sahayak/voice/recording.py` | Writes the recorded audio to a WAV file | The recruiter can listen to the interview | `bot.py` |
+| `sahayak/api/voice.py` | `GET /voice/{token}`, `POST /start`, `POST/PATCH /sessions/{id}/api/offer` | Connects Pipecat's prebuilt browser client to our pipeline, tied to the candidate | `bot.py` |
+| `scripts/download_voice_models.py` | Downloads the Kokoro voice model ahead of time | First voice call starts fast | Kokoro |
+| `scripts/latency_report.py` | Prints median and p95 latency per step from saved voice turns | Report the voice agent's speed | Database |
+| `tests/test_voice.py` | Voice processor with a fake engine, latency maths, language-mode STT settings | Voice logic tested without a microphone | Voice modules |
 | `scripts/check_llm.py` | Makes one tiny LLM call, checks the speech-to-text model exists, and checks Langfuse keys if set | Confirms your Groq key works before building on it | `config.py`, Groq API |
 | `.env.example` | Template listing every setting | You copy it to `.env` and fill in keys | `config.py` reads `.env` |
 | `.gitattributes` | Stores text files with Linux line endings in git | Avoids Windows/Linux line-ending problems (Docker) | git |
@@ -88,3 +97,14 @@ This guide explains every file, follows one request through the system, and ends
 
 ## How Streamlit works (in one paragraph)
 Streamlit re-runs the whole page script from top to bottom every time the user clicks or types. Anything that must survive a re-run (the login token, the chosen candidate) is kept in `st.session_state`, a dictionary per browser tab. After an action that changes data we call `st.rerun()` so the page reloads fresh data from the API. The chat page doesn't keep its own copy of the conversation: it reloads the transcript from the API, so the database is the single source of truth.
+
+## Following one spoken answer through the voice pipeline
+1. The candidate clicks **Start voice interview**. `GET /voice/<token>` checks the link and consent, sets a cookie and opens Pipecat's prebuilt client at `/voice-client/`.
+2. The client calls `POST /start` (we map a new session id to the candidate from the cookie) and sends a WebRTC offer to `/sessions/<id>/api/offer`. Pipecat's `SmallWebRTCRequestHandler` answers, and `run_voice_interview()` starts the pipeline.
+3. When the browser connects, the processor calls `engine.start()` and the greeting is spoken by Kokoro.
+4. The candidate talks. **Silero VAD** marks speech start/stop. If the agent was talking, the turn start causes an **interruption** and the agent goes quiet.
+5. **Groq Whisper** turns each speech segment into text (`TranscriptionFrame`).
+6. Pipecat's **turn processor** waits `VOICE_END_OF_TURN_SECONDS` of silence. If the candidate continues, it's the same turn; otherwise it sends our `CandidateTurnEndedFrame`.
+7. The **InterviewProcessor** joins the turn's transcripts and calls `engine.handle_message()` in a worker thread: exactly the same code as the text chat (classify → state machine → reply → save turns).
+8. The reply is split into sentences and sent to **Kokoro TTS**; the first sentence starts playing while the rest is rendered. When the first audio plays, the latency of the turn is saved.
+9. After the closing message, the call ends, the **recording** is saved, and **scoring** runs, the same as for text.

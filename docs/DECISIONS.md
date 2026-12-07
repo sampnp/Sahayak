@@ -129,3 +129,46 @@ Each entry: what was chosen, the alternatives, and why.
 - **Alternatives:** Langfuse's automatic OpenAI integration (`langfuse.openai`); OpenTelemetry directly; no tracing.
 - **Why:** wrapping our single `llm.py` call site is explicit and easy to explain, and gives readable names ("classify", "reply", "score"). Without keys the helpers are no-ops; if Langfuse fails to start, tracing switches off instead of breaking interviews. Tests always disable tracing.
 - **Privacy note:** traces contain candidate answers. They go only to your own Langfuse project, and only when you set the keys.
+
+## D30. Voice stack: Pipecat + SmallWebRTC + Silero + Groq Whisper + Kokoro
+- **Chosen:** Pipecat 1.18 with its SmallWebRTC transport (peer-to-peer WebRTC, no media server), Silero VAD (ONNX, bundled), Groq's hosted `whisper-large-v3-turbo` for speech-to-text, and **Kokoro** (`kokoro-onnx`, about 340 MB, runs on CPU without PyTorch) for text-to-speech. The model files download automatically into `data/models/kokoro` on first use (or ahead of time with `scripts.download_voice_models`).
+- **Alternatives:** Piper TTS (smaller and faster, but more robotic); a hosted TTS (paid or with limits); Daily/LiveKit transports (need accounts).
+- **Why:** everything is free and local except Whisper (Groq free tier). Kokoro sounds natural and needs no GPU. SmallWebRTC needs no cloud account, which fits "runs on my computer".
+
+## D31. One interview engine for text and voice (custom Pipecat processor)
+- **Chosen:** `voice/interview_processor.py` is a small Pipecat `FrameProcessor` that collects the candidate's transcripts, and at the end of the turn calls `InterviewEngine.handle_message()` (the same method the text chat uses) in a worker thread, then sends the reply to TTS.
+- **Alternatives:** Pipecat's usual LLM + context aggregator pipeline.
+- **Why:** with that, the LLM would run the conversation and the interview rules would be duplicated. Here the voice layer only converts audio to text and back; the state machine, guard, retrieval and database are shared. The processor gets the engine through two functions, so it is tested without a microphone (`tests/test_voice.py`).
+
+## D32. Patient listening: end-of-turn wait = 1.0 s (plus 0.2 s VAD)
+- **Chosen:** Silero VAD reports "stopped speaking" after `VAD_STOP_SECONDS=0.2` of silence. Then Pipecat's `SpeechTimeoutUserTurnStopStrategy` waits `VOICE_END_OF_TURN_SECONDS=1.0` more. If the candidate starts speaking again within that time, it is the same turn. So the agent answers after about **1.2 s of silence**.
+- **Alternatives:** Pipecat's default 0.6 s (snappier, but cuts off people who pause to think); the Smart Turn model (an ML end-of-turn detector; its local version needs PyTorch).
+- **Why:** interview answers have thinking pauses, and being cut off is worse than waiting a little. The value is one line in `.env` and its cost is visible in the latency report (it is part of "total").
+
+## D33. Interruptions
+- Turn start uses `VADUserTurnStartStrategy` (interruptions on): when the candidate starts speaking while the agent talks, Pipecat sends an interruption, TTS stops and the agent listens. The browser's echo cancellation stops the agent hearing itself; headphones help.
+
+## D34. End of turn signalled with our own data frame
+- **Problem found while testing:** Pipecat's `UserStoppedSpeakingFrame` is a *system* frame, and system frames skip the queue, so it can arrive before the last transcript of the turn.
+- **Chosen:** when Pipecat decides the turn is over, a small event handler sends `CandidateTurnEndedFrame`, a *data* frame, which always arrives after the transcripts sent before it.
+
+## D35. Replies are spoken sentence by sentence
+- **Finding:** Kokoro renders a whole text before playing it. A reply like "Thank you for sharing that. <long question>" took 3.4 s to the first sound.
+- **Chosen:** split the reply into sentences and send one TTS frame per sentence. In the same test, time to first audio fell to 1.0 s and the total from 6.3 s to 3.7 s.
+
+## D36. Linking the voice session to the candidate (cookie)
+- **Problem:** Pipecat's prebuilt browser client always calls `POST /start` and `/sessions/{id}/api/offer` and cannot send our link token.
+- **Chosen:** the candidate page links to `GET /voice/{token}`, which checks the link and consent and stores the token in a one-hour, `HttpOnly`, `SameSite=Strict` cookie, then redirects to the prebuilt client at `/voice-client/`. `POST /start` reads the cookie and maps a new voice session id to the candidate.
+- **Why:** no changes to the prebuilt client's JavaScript, and the token never appears in page scripts.
+
+## D37. Latency measured per turn, stored on the agent's turn
+- Stored in milliseconds on the agent turn: `latency_stt_ms` (VAD stop → transcript), `latency_llm_ms` (engine: classify + reply), `latency_tts_ms` (reply ready → first audio), `latency_total_ms` (VAD stop → first audio, includes the patient-listening wait). `scripts.latency_report` prints the median and p95. Uses `time.perf_counter()` (Windows' `monotonic()` ticks only every ~15 ms).
+
+## D38. language_mode reaches speech-to-text
+- `voice/speech.py` picks `STT_MODEL` / `STT_BASE_URL` / `STT_LANGUAGE` for English screenings and `STT_MODEL_BILINGUAL` / `STT_BASE_URL_BILINGUAL` / `STT_LANGUAGE_BILINGUAL` (empty = auto-detect) for bilingual ones. Your own fine-tuned Hinglish model can be plugged in by pointing these at any OpenAI-compatible `/audio/transcriptions` endpoint, with no code changes.
+
+## D39. Recording
+- Pipecat's `AudioBufferProcessor` at the end of the pipeline records a mono mix of the candidate and the agent; when the call ends it is saved as `data/recordings/candidate-<id>.wav` and linked to the candidate (played on the report page, deleted with the candidate's data). A later voice session for the same candidate replaces the file.
+
+## D40. Voice runs locally, not in Docker
+- WebRTC media uses random UDP ports, which Docker Desktop doesn't forward by default. Text interviews work in Docker; voice is meant for the local (non-Docker) run.
