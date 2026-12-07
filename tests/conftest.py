@@ -10,9 +10,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from sahayak.api.deps import embedder_dependency, llm_dependency
 from sahayak.api.main import app
 from sahayak.config import Settings, get_settings
 from sahayak.db import configure_database
+from sahayak.fakes import FakeEmbedder, FakeLLM
 
 
 @pytest.fixture
@@ -26,9 +28,16 @@ def settings(tmp_path: Path) -> Settings:
 
 
 @pytest.fixture
-def client(settings: Settings) -> Iterator[TestClient]:
+def fake_llm() -> FakeLLM:
+    return FakeLLM()
+
+
+@pytest.fixture
+def client(settings: Settings, fake_llm: FakeLLM) -> Iterator[TestClient]:
     configure_database(settings.database_url)
     app.dependency_overrides[get_settings] = lambda: settings
+    app.dependency_overrides[llm_dependency] = lambda: fake_llm
+    app.dependency_overrides[embedder_dependency] = FakeEmbedder
     with TestClient(app) as test_client:  # "with" runs startup, which creates the tables
         yield test_client
     app.dependency_overrides.clear()
@@ -64,3 +73,12 @@ def screening_payload(question_count: int = 5) -> dict[str, Any]:
             for n in range(1, question_count + 1)
         ],
     }
+
+
+def create_candidate(client: TestClient, headers: dict[str, str], question_count: int = 5) -> tuple[int, str]:
+    """Create a screening and one candidate. Returns (candidate id, link token)."""
+    screening = client.post("/screenings", json=screening_payload(question_count), headers=headers).json()
+    candidate = client.post(
+        f"/screenings/{screening['id']}/candidates", json={"name": "Asha Verma"}, headers=headers
+    ).json()
+    return candidate["id"], candidate["link"].split("token=")[1]
