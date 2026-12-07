@@ -52,6 +52,20 @@ class Settings(BaseSettings):
     stt_api_key: SecretStr | None = None
     stt_base_url: str = "https://api.groq.com/openai/v1"
     stt_model: str = "whisper-large-v3-turbo"
+    stt_language: str = "en"  # English mode: tell Whisper the language (faster, more accurate)
+    # Bilingual mode (Hindi/English/Hinglish). Point these at your own fine-tuned model later;
+    # no code changes needed. An empty language lets the model detect it.
+    stt_model_bilingual: str = "whisper-large-v3-turbo"
+    stt_base_url_bilingual: str = "https://api.groq.com/openai/v1"
+    stt_language_bilingual: str = ""
+
+    # --- Voice ---
+    public_api_url: str = "http://localhost:8000"  # the API address as the browser sees it
+    # Patient listening: seconds of silence (after the VAD notices the pause) before the agent
+    # replies. Total silence needed = this + VAD_STOP_SECONDS.
+    voice_end_of_turn_seconds: float = 1.0
+    vad_stop_seconds: float = 0.2  # how long the VAD waits before calling a pause "stopped speaking"
+    tts_voice: str = "af_heart"  # a Kokoro voice
 
     # --- Retrieval ---
     embedding_model: str = "BAAI/bge-small-en-v1.5"

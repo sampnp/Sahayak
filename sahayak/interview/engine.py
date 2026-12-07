@@ -58,6 +58,7 @@ class EngineReply:
     text: str
     phase: Phase
     finished: bool
+    agent_turn_id: int | None = None  # the saved agent turn (voice stores its latency there)
 
 
 class InterviewEngine:
@@ -137,15 +138,16 @@ class InterviewEngine:
         session.state = new_state.phase
         session.question_index = new_state.question_index
         session.follow_up_used = new_state.follow_up_used
-        session.turns.append(
-            Turn(speaker="agent", text=reply, question_position=self._position(new_state), action=transition.step)
+        agent_turn = Turn(
+            speaker="agent", text=reply, question_position=self._position(new_state), action=transition.step
         )
+        session.turns.append(agent_turn)
         finished = new_state.phase == Phase.DONE
         if finished:
             session.ended_at = utcnow()
             candidate.status = CandidateStatus.COMPLETED
         self.db.commit()
-        return EngineReply(reply, new_state.phase, finished)
+        return EngineReply(reply, new_state.phase, finished, agent_turn.id)
 
     def current_session(self, candidate: Candidate) -> InterviewSession | None:
         """The candidate's unfinished session, if any."""
