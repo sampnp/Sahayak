@@ -3,13 +3,24 @@
 from datetime import timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
 from sqlalchemy import select
 
-from sahayak.api.deps import CurrentRecruiter, DbDep, SettingsDep, get_owned_candidate, get_owned_screening
+from sahayak.api.deps import (
+    CurrentRecruiter,
+    DbDep,
+    SettingsDep,
+    get_owned_candidate,
+    get_owned_screening,
+    llm_dependency,
+)
 from sahayak.config import Settings
 from sahayak.db import utcnow
-from sahayak.models import Candidate, InterviewSession, Turn
+from sahayak.llm import LLM
+from sahayak.models import Candidate, CandidateStatus, InterviewSession, Turn
+from sahayak.scoring.service import score_candidate_in_background
 from sahayak.schemas import CandidateCreate, CandidateOut, QuestionScoreOut, ReportOut, TurnOut
 from sahayak.security import new_link_token
 
@@ -125,6 +136,23 @@ def get_report(
         transcript=[TurnOut.model_validate(turn) for turn in turns],
         has_recording=recording_file(candidate, settings) is not None,
     )
+
+
+@router.post("/candidates/{candidate_id}/rescore", status_code=status.HTTP_202_ACCEPTED)
+def rescore_candidate(
+    candidate_id: int,
+    db: DbDep,
+    settings: SettingsDep,
+    recruiter: CurrentRecruiter,
+    llm: Annotated[LLM, Depends(llm_dependency)],
+    background_tasks: BackgroundTasks,
+) -> dict[str, str]:
+    """Run scoring again (for example after it failed because of a rate limit)."""
+    candidate = get_owned_candidate(db, candidate_id, recruiter)
+    if candidate.status not in (CandidateStatus.COMPLETED, CandidateStatus.SCORED):
+        raise HTTPException(status_code=409, detail="The interview is not finished yet")
+    background_tasks.add_task(score_candidate_in_background, candidate.id, llm, settings)
+    return {"status": "scoring started"}
 
 
 @router.delete("/candidates/{candidate_id}", status_code=status.HTTP_204_NO_CONTENT)

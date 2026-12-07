@@ -7,7 +7,7 @@ import logging
 from typing import Annotated
 
 import openai
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import select
 
 from sahayak.api.deps import DbDep, SettingsDep, embedder_dependency, llm_dependency
@@ -23,6 +23,7 @@ from sahayak.interview.engine import (
 from sahayak.llm import LLM
 from sahayak.models import Candidate, CandidateStatus, InterviewSession, Turn
 from sahayak.retrieval import Embedder
+from sahayak.scoring.service import score_candidate_in_background
 from sahayak.schemas import AgentReply, ChatTurn, InterviewInfo, MessageRequest, StartRequest
 
 logger = logging.getLogger(__name__)
@@ -80,7 +81,8 @@ def interview_info(candidate: CandidateDep, db: DbDep) -> InterviewInfo:
         candidate_name=candidate.name,
         role=candidate.screening.role,
         language_mode=candidate.screening.language_mode,
-        status=candidate.status,
+        # Candidates only see "completed", never whether scoring has happened.
+        status=CandidateStatus.COMPLETED if candidate.status == CandidateStatus.SCORED else candidate.status,
         consent_notice=prompts.CONSENT_NOTICE,
         consent_given=candidate.consent is not None,
         transcript=[ChatTurn.model_validate(turn) for turn in turns],
@@ -97,6 +99,11 @@ def start_interview(body: StartRequest, candidate: CandidateDep, engine: EngineD
 
 
 @router.post("/{token}/message", response_model=AgentReply)
-def send_message(body: MessageRequest, candidate: CandidateDep, engine: EngineDep) -> AgentReply:
+def send_message(
+    body: MessageRequest, candidate: CandidateDep, engine: EngineDep, background_tasks: BackgroundTasks
+) -> AgentReply:
     result = _run("message", lambda: engine.handle_message(candidate, body.text))
+    if result.finished:
+        # Score after the response is sent, so the candidate doesn't wait for the judge.
+        background_tasks.add_task(score_candidate_in_background, candidate.id, engine.llm, engine.settings)
     return AgentReply(reply=result.text, finished=result.finished)
