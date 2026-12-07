@@ -8,7 +8,7 @@ Sahayak is my portfolio project: an AI agent that runs first-round candidate scr
 2. Work phase by phase. After each phase, run the tests, fix failures, and make a git commit with a clear message.
 3. 100% free: only free tiers and free local open-source models. No paid services, and no trials that need a card.
 4. Never use the Anthropic/Claude API or any Claude model inside the app. Claude Code is only for writing the code.
-5. No hosting, no deployment, no cloud accounts. Everything runs on my computer. Commit in small, separate steps (so the history shows how the project was built) and push each commit to my GitHub repo https://github.com/sampnp/sahayak (remote `origin`, branch `main`). Never add a Claude/AI co-author line or any AI attribution to commits: I am the only author.
+5. No hosting, no deployment, no cloud accounts. Everything runs on my computer. Commit in small, separate steps (so the history shows how the project was built) and push each commit to my GitHub repo https://github.com/sampnp/Sahayak (remote `origin`, branch `main`). Never add a Claude/AI co-author line or any AI attribution to commits: I am the only author.
 6. Secrets live only in .env in the project root. Never open, print or commit .env. Never put keys in code, logs or system environment variables. .env must be in .gitignore before the first commit.
 7. When a key is needed, stop and tell me exactly what to do: which website, where to click, and which line in .env to paste it into. Then wait until I type "done" (or "skip" for optional keys).
 8. If something must be installed outside Python (a system program, or a model that doesn't download automatically), stop and tell me exactly what to download and how to install it on Windows.

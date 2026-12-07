@@ -1,0 +1,178 @@
+"""Database tables (SQLAlchemy ORM classes).
+
+Deleting a candidate cascades to their sessions, turns, consent record and report,
+so "delete all data for a candidate" is a single delete.
+"""
+
+from datetime import datetime
+from enum import StrEnum
+from typing import Any
+
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from sahayak.db import Base, utcnow
+
+
+class CandidateStatus(StrEnum):
+    INVITED = "invited"  # link created, not opened yet
+    IN_PROGRESS = "in_progress"  # interview started
+    COMPLETED = "completed"  # interview finished, report being written
+    SCORED = "scored"  # report is ready
+
+
+class Recruiter(Base):
+    __tablename__ = "recruiters"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    screenings: Mapped[list["Screening"]] = relationship(
+        back_populates="recruiter", cascade="all, delete-orphan"
+    )
+
+
+class Screening(Base):
+    __tablename__ = "screenings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    recruiter_id: Mapped[int] = mapped_column(ForeignKey("recruiters.id", ondelete="CASCADE"))
+    role: Mapped[str] = mapped_column(String(200))
+    required_skills: Mapped[list[str]] = mapped_column(JSON, default=list)
+    job_description: Mapped[str] = mapped_column(Text)
+    company_faq: Mapped[str] = mapped_column(Text, default="")
+    language_mode: Mapped[str] = mapped_column(String(20), default="english")  # english | bilingual
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    recruiter: Mapped[Recruiter] = relationship(back_populates="screenings")
+    questions: Mapped[list["Question"]] = relationship(
+        back_populates="screening", cascade="all, delete-orphan", order_by="Question.position"
+    )
+    candidates: Mapped[list["Candidate"]] = relationship(
+        back_populates="screening", cascade="all, delete-orphan"
+    )
+
+
+class Question(Base):
+    """One interview question with its scoring rubric (what a 1, 3 and 5 answer looks like)."""
+
+    __tablename__ = "questions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    screening_id: Mapped[int] = mapped_column(ForeignKey("screenings.id", ondelete="CASCADE"))
+    position: Mapped[int] = mapped_column(Integer)  # 1, 2, 3 ... order in the interview
+    text: Mapped[str] = mapped_column(Text)
+    rubric_1: Mapped[str] = mapped_column(Text)
+    rubric_3: Mapped[str] = mapped_column(Text)
+    rubric_5: Mapped[str] = mapped_column(Text)
+
+    screening: Mapped[Screening] = relationship(back_populates="questions")
+
+
+class Candidate(Base):
+    __tablename__ = "candidates"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    screening_id: Mapped[int] = mapped_column(ForeignKey("screenings.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(200))
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Hard-to-guess token in the candidate's link. Acts as their password for the interview.
+    link_token: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    link_expires_at: Mapped[datetime] = mapped_column(DateTime)
+    status: Mapped[str] = mapped_column(String(20), default=CandidateStatus.INVITED)
+    # Path to the voice recording, relative to the data folder. Empty for text interviews.
+    recording_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    screening: Mapped[Screening] = relationship(back_populates="candidates")
+    sessions: Mapped[list["InterviewSession"]] = relationship(
+        back_populates="candidate", cascade="all, delete-orphan"
+    )
+    consent: Mapped["ConsentRecord | None"] = relationship(
+        back_populates="candidate", cascade="all, delete-orphan"
+    )
+    report: Mapped["Report | None"] = relationship(
+        back_populates="candidate", cascade="all, delete-orphan"
+    )
+
+
+class ConsentRecord(Base):
+    """Proof that the candidate accepted the notice (AI interviewer, recording, human decides)."""
+
+    __tablename__ = "consent_records"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    candidate_id: Mapped[int] = mapped_column(
+        ForeignKey("candidates.id", ondelete="CASCADE"), unique=True
+    )
+    notice_version: Mapped[str] = mapped_column(String(20))
+    accepted_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    candidate: Mapped[Candidate] = relationship(back_populates="consent")
+
+
+class InterviewSession(Base):
+    """One run of the interview. Stores where the state machine is."""
+
+    __tablename__ = "interview_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    candidate_id: Mapped[int] = mapped_column(ForeignKey("candidates.id", ondelete="CASCADE"))
+    channel: Mapped[str] = mapped_column(String(10), default="text")  # text | voice
+    state: Mapped[str] = mapped_column(String(30))
+    question_index: Mapped[int] = mapped_column(Integer, default=0)  # 0-based current question
+    follow_up_used: Mapped[bool] = mapped_column(Boolean, default=False)  # for current question
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    candidate: Mapped[Candidate] = relationship(back_populates="sessions")
+    turns: Mapped[list["Turn"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan", order_by="Turn.id"
+    )
+
+
+class Turn(Base):
+    """One message in the conversation, from the agent or the candidate."""
+
+    __tablename__ = "turns"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("interview_sessions.id", ondelete="CASCADE"))
+    speaker: Mapped[str] = mapped_column(String(10))  # agent | candidate
+    text: Mapped[str] = mapped_column(Text)
+    # Which question (1-based position) this turn belongs to, if any. Used for scoring.
+    question_position: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # For candidate turns: how the LLM classified the message (answer_complete, repeat, ...).
+    action: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Voice only: time from end of speech to first agent audio, split by step (milliseconds).
+    latency_stt_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    latency_llm_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    latency_tts_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    latency_total_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    session: Mapped[InterviewSession] = relationship(back_populates="turns")
+
+
+class Report(Base):
+    """The LLM-as-judge result for one candidate."""
+
+    __tablename__ = "reports"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    candidate_id: Mapped[int] = mapped_column(
+        ForeignKey("candidates.id", ondelete="CASCADE"), unique=True
+    )
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | ready | failed
+    summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    recommendation: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # One entry per question: {"position", "score", "quotes", "reason", "verified"}.
+    question_scores: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+    candidate: Mapped[Candidate] = relationship(back_populates="report")
