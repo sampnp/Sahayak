@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     llm_model: str = "openai/gpt-oss-120b"
     llm_max_retries: int = 5  # the openai SDK retries 429s and 5xx with backoff
     llm_timeout_seconds: float = 60.0
+    llm_max_tokens: int = 1024  # per call, including the model's hidden reasoning
+    llm_reasoning_effort: str = "low"  # low | medium | high; empty for models without reasoning
 
     # --- Speech-to-text (Groq hosted Whisper) ---
     stt_api_key: SecretStr | None = None
@@ -54,6 +56,11 @@ class Settings(BaseSettings):
     # --- Retrieval ---
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     retrieval_top_k: int = 3
+    retrieval_chunk_chars: int = 400  # rough size of one job description / FAQ chunk
+
+    # --- Interview ---
+    # Safety stop: end the interview after this many candidate messages per question.
+    max_candidate_turns_per_question: int = 4
 
     # --- Langfuse tracing (optional) ---
     langfuse_public_key: SecretStr | None = None
