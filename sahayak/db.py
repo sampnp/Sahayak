@@ -46,13 +46,20 @@ def make_engine(database_url: str) -> Engine:
 
 
 _session_factory: sessionmaker[Session] | None = None
+_database_url: str | None = None
 
 
 def configure_database(database_url: str) -> sessionmaker[Session]:
     """Point the app at a database. Tests call this with a temporary SQLite file."""
-    global _session_factory
+    global _session_factory, _database_url
+    _database_url = database_url
     _session_factory = sessionmaker(bind=make_engine(database_url), expire_on_commit=False)
     return _session_factory
+
+
+def current_database_url() -> str:
+    """The URL of the database in use (from settings unless a test changed it)."""
+    return _database_url or get_settings().database_url
 
 
 def session_factory() -> sessionmaker[Session]:

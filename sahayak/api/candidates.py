@@ -1,0 +1,141 @@
+"""Add candidates, list them, read their report, and delete all their data."""
+
+from datetime import timedelta
+from pathlib import Path
+
+from fastapi import APIRouter, Response, status
+from sqlalchemy import select
+
+from sahayak.api.deps import CurrentRecruiter, DbDep, SettingsDep, get_owned_candidate, get_owned_screening
+from sahayak.config import Settings
+from sahayak.db import utcnow
+from sahayak.models import Candidate, InterviewSession, Turn
+from sahayak.schemas import CandidateCreate, CandidateOut, QuestionScoreOut, ReportOut, TurnOut
+from sahayak.security import new_link_token
+
+router = APIRouter(tags=["candidates"])
+
+
+def candidate_link(token: str, settings: Settings) -> str:
+    """The link the recruiter sends to the candidate (opens the Streamlit interview page)."""
+    return f"{settings.public_app_url.rstrip('/')}/interview?token={token}"
+
+
+def recording_file(candidate: Candidate, settings: Settings) -> Path | None:
+    """Full path of the candidate's recording, only if it is inside the data folder and exists."""
+    if not candidate.recording_path:
+        return None
+    data_dir = Path(settings.data_dir).resolve()
+    path = (data_dir / candidate.recording_path).resolve()
+    if not path.is_relative_to(data_dir) or not path.is_file():
+        return None
+    return path
+
+
+def to_candidate_out(candidate: Candidate, settings: Settings) -> CandidateOut:
+    report = candidate.report
+    return CandidateOut(
+        id=candidate.id,
+        screening_id=candidate.screening_id,
+        name=candidate.name,
+        email=candidate.email,
+        status=candidate.status,
+        link=candidate_link(candidate.link_token, settings),
+        link_expires_at=candidate.link_expires_at,
+        created_at=candidate.created_at,
+        recommendation=report.recommendation if report and report.status == "ready" else None,
+        has_recording=recording_file(candidate, settings) is not None,
+    )
+
+
+@router.post(
+    "/screenings/{screening_id}/candidates",
+    response_model=CandidateOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def add_candidate(
+    screening_id: int,
+    body: CandidateCreate,
+    db: DbDep,
+    settings: SettingsDep,
+    recruiter: CurrentRecruiter,
+) -> CandidateOut:
+    screening = get_owned_screening(db, screening_id, recruiter)
+    candidate = Candidate(
+        screening_id=screening.id,
+        name=body.name,
+        email=body.email,
+        link_token=new_link_token(),
+        link_expires_at=utcnow() + timedelta(days=settings.candidate_link_expiry_days),
+    )
+    db.add(candidate)
+    db.commit()
+    return to_candidate_out(candidate, settings)
+
+
+@router.get("/screenings/{screening_id}/candidates", response_model=list[CandidateOut])
+def list_candidates(
+    screening_id: int, db: DbDep, settings: SettingsDep, recruiter: CurrentRecruiter
+) -> list[CandidateOut]:
+    screening = get_owned_screening(db, screening_id, recruiter)
+    query = (
+        select(Candidate)
+        .where(Candidate.screening_id == screening.id)
+        .order_by(Candidate.created_at.desc())
+    )
+    return [to_candidate_out(candidate, settings) for candidate in db.scalars(query)]
+
+
+@router.get("/candidates/{candidate_id}", response_model=CandidateOut)
+def get_candidate(
+    candidate_id: int, db: DbDep, settings: SettingsDep, recruiter: CurrentRecruiter
+) -> CandidateOut:
+    return to_candidate_out(get_owned_candidate(db, candidate_id, recruiter), settings)
+
+
+@router.get("/candidates/{candidate_id}/report", response_model=ReportOut)
+def get_report(
+    candidate_id: int, db: DbDep, settings: SettingsDep, recruiter: CurrentRecruiter
+) -> ReportOut:
+    """Transcript plus the scored report (if scoring has finished)."""
+    candidate = get_owned_candidate(db, candidate_id, recruiter)
+    turns = db.scalars(
+        select(Turn)
+        .join(InterviewSession)
+        .where(InterviewSession.candidate_id == candidate.id)
+        .order_by(Turn.id)
+    )
+    questions = {question.position: question.text for question in candidate.screening.questions}
+    report = candidate.report
+    scores = []
+    if report is not None and report.status == "ready":
+        scores = [
+            QuestionScoreOut(question=questions.get(item["position"], ""), **item)
+            for item in report.question_scores
+        ]
+    return ReportOut(
+        candidate_id=candidate.id,
+        candidate_name=candidate.name,
+        role=candidate.screening.role,
+        status=candidate.status,
+        report_status=report.status if report else None,
+        summary=report.summary if report else None,
+        recommendation=report.recommendation if report else None,
+        scores=scores,
+        transcript=[TurnOut.model_validate(turn) for turn in turns],
+        has_recording=recording_file(candidate, settings) is not None,
+    )
+
+
+@router.delete("/candidates/{candidate_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_candidate(
+    candidate_id: int, db: DbDep, settings: SettingsDep, recruiter: CurrentRecruiter
+) -> Response:
+    """Delete the candidate and everything about them: transcript, consent, report, recording."""
+    candidate = get_owned_candidate(db, candidate_id, recruiter)
+    recording = recording_file(candidate, settings)
+    if recording is not None:
+        recording.unlink()
+    db.delete(candidate)  # cascades to sessions, turns, consent record and report
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
