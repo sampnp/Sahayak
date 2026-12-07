@@ -20,7 +20,9 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    # Plain text, not EmailStr: login only looks the email up. (The demo account uses a
+    # ".local" address, which strict email validation rejects.)
+    email: str = Field(min_length=3, max_length=255)
     password: str
 
 
