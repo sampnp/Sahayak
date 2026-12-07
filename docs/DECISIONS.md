@@ -111,3 +111,15 @@ Each entry: what was chosen, the alternatives, and why.
 - **Alternatives:** two separate Streamlit apps; a React front end.
 - **Why:** one command to run, and the same link format works for every candidate. HTTP-only keeps the backend the single source of truth, so a different front end (or a phone line) could be added without changing the backend.
 - **Testing:** the dashboard was checked end to end with Streamlit's `AppTest` against a running API (login → create screening → add candidate → report page → candidate consent → chat). Business logic lives in the API, where the pytest suite covers it.
+
+## D26. Demo seed script
+- **Chosen:** `scripts/seed_demo.py` creates the demo recruiter (from `DEMO_RECRUITER_EMAIL` / `DEMO_RECRUITER_PASSWORD`), a "Customer Support Executive" screening (6 questions with 1/3/5 rubrics, job description and FAQ for a fictional store) and one demo candidate, then prints the link. Running it again creates nothing new.
+- **Why:** the demo works right after setup, and the test suite checks the seed produces a working interview.
+- **Login accepts any email text:** the demo address ends in `.local`, which strict email validation rejects. Login only looks the email up, so it doesn't need format validation; registration still validates.
+
+## D27. Docker: one image, three services
+- **Chosen:** one `Dockerfile` (python:3.12-slim) used by two services (`api` runs uvicorn, `dashboard` runs Streamlit), plus `postgres:16-alpine`. `DATABASE_URL` points the API at PostgreSQL; `.env` is passed with `env_file` (optional) and is never copied into the image (`.dockerignore`).
+- **Why:** shows the same code runs on SQLite locally and PostgreSQL in containers, with no code changes. Docker is optional: the app runs without it.
+
+## D28. GitHub Actions runs pytest on every push
+- **Why:** tests use the FakeLLM and FakeEmbedder, so CI needs no keys and no internet besides installing packages.
