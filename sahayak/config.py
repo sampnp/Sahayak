@@ -58,6 +58,9 @@ class Settings(BaseSettings):
     retrieval_top_k: int = 3
     retrieval_chunk_chars: int = 400  # rough size of one job description / FAQ chunk
 
+    # --- Scoring (LLM-as-judge) ---
+    scoring_max_tokens: int = 4000  # the judge writes scores, quotes and reasons for every question
+
     # --- Interview ---
     # Safety stop: end the interview after this many candidate messages per question.
     max_candidate_turns_per_question: int = 4

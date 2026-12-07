@@ -42,11 +42,13 @@ class LLM(Protocol):
         tools: list[Tool] | None = None,
         temperature: float = 0.3,
         json_output: bool = False,
+        max_tokens: int | None = None,
     ) -> LLMResult:
         """Send messages and return text, or the single tool the model called.
 
         name: a label for this kind of call ("classify", "reply", "score"...),
         used by tracing and by the FakeLLM in tests.
+        max_tokens: overrides LLM_MAX_TOKENS for calls with long answers (scoring).
         """
         ...
 
@@ -74,13 +76,14 @@ class OpenAICompatibleLLM:
         tools: list[Tool] | None = None,
         temperature: float = 0.3,
         json_output: bool = False,
+        max_tokens: int | None = None,
     ) -> LLMResult:
         options: dict[str, Any] = {
             "model": self.settings.llm_model,
             "messages": messages,
             "temperature": temperature,
             # Reasoning models "think" before answering; the thinking counts toward this limit.
-            "max_completion_tokens": self.settings.llm_max_tokens,
+            "max_completion_tokens": max_tokens or self.settings.llm_max_tokens,
         }
         if self.settings.llm_reasoning_effort:
             options["reasoning_effort"] = self.settings.llm_reasoning_effort

@@ -24,7 +24,8 @@ class FakeLLM:
     def __init__(self, reply_text: str = "Thank you for sharing that.") -> None:
         self.reply_text = reply_text
         self.queued_tool_calls: list[ToolCall] = []  # tests can force the next classifications
-        self.judge: Callable[[list[Message]], dict[str, Any]] | None = None  # for scoring tests
+        # For scoring tests: returns the judge's answer (a dict becomes JSON, a string is sent as is).
+        self.judge: Callable[[list[Message]], dict[str, Any] | str] | None = None
         self.calls: list[dict[str, Any]] = []  # everything we were asked, for assertions
 
     def queue(self, action: str, **arguments: Any) -> None:
@@ -38,12 +39,14 @@ class FakeLLM:
         tools: list[Tool] | None = None,
         temperature: float = 0.3,
         json_output: bool = False,
+        max_tokens: int | None = None,
     ) -> LLMResult:
         self.calls.append({"name": name, "messages": messages, "tools": tools, "temperature": temperature})
         if tools:
             return LLMResult(tool_call=self._classify(messages, tools))
         if json_output and self.judge is not None:
-            return LLMResult(text=json.dumps(self.judge(messages)))
+            answer = self.judge(messages)
+            return LLMResult(text=answer if isinstance(answer, str) else json.dumps(answer))
         task = messages[-1]["content"]
         if "Job information:" in task:  # role question: echo the first retrieved chunk
             first_chunk = task.split("Job information:\n- ", 1)[1].split("\n")[0]
