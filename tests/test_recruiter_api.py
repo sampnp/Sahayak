@@ -112,6 +112,8 @@ def test_delete_candidate_removes_everything(
         db.commit()
 
     assert client.get(f"/candidates/{candidate_id}", headers=auth_headers).json()["has_recording"]
+    audio = client.get(f"/candidates/{candidate_id}/recording", headers=auth_headers)
+    assert audio.status_code == 200 and audio.content == b"fake audio"
     assert client.delete(f"/candidates/{candidate_id}", headers=auth_headers).status_code == 204
 
     assert not recording.exists()

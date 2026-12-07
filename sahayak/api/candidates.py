@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 
 from sahayak.api.deps import (
@@ -136,6 +137,17 @@ def get_report(
         transcript=[TurnOut.model_validate(turn) for turn in turns],
         has_recording=recording_file(candidate, settings) is not None,
     )
+
+
+@router.get("/candidates/{candidate_id}/recording")
+def get_recording(
+    candidate_id: int, db: DbDep, settings: SettingsDep, recruiter: CurrentRecruiter
+) -> FileResponse:
+    """The voice interview audio (WAV), for the recruiter's audio player."""
+    path = recording_file(get_owned_candidate(db, candidate_id, recruiter), settings)
+    if path is None:
+        raise HTTPException(status_code=404, detail="No recording for this candidate")
+    return FileResponse(path, media_type="audio/wav", filename=f"candidate-{candidate_id}.wav")
 
 
 @router.post("/candidates/{candidate_id}/rescore", status_code=status.HTTP_202_ACCEPTED)
