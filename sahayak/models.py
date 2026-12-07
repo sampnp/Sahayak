@@ -53,6 +53,7 @@ class Screening(Base):
     candidates: Mapped[list["Candidate"]] = relationship(
         back_populates="screening", cascade="all, delete-orphan"
     )
+    chunks: Mapped[list["DocumentChunk"]] = relationship(cascade="all, delete-orphan")
 
 
 class Question(Base):
@@ -176,3 +177,22 @@ class Report(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
     candidate: Mapped[Candidate] = relationship(back_populates="report")
+
+
+class DocumentChunk(Base):
+    """A small piece of a screening's job description or FAQ, with its embedding vector.
+
+    Used to answer the candidate's questions about the role (retrieval).
+    """
+
+    __tablename__ = "document_chunks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    screening_id: Mapped[int] = mapped_column(
+        ForeignKey("screenings.id", ondelete="CASCADE"), index=True
+    )
+    source: Mapped[str] = mapped_column(String(20))  # job_description | faq
+    text: Mapped[str] = mapped_column(Text)
+    # The vector as a JSON list of floats. Simple, works on SQLite and PostgreSQL alike.
+    embedding: Mapped[list[float]] = mapped_column(JSON)
+    embedding_model: Mapped[str] = mapped_column(String(200))
