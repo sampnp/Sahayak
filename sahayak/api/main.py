@@ -9,8 +9,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from pipecat_ai_prebuilt.frontend import PipecatPrebuiltUI
 
-from sahayak.api import auth, candidates, interview, screenings
+from sahayak.api import auth, candidates, interview, screenings, voice
 from sahayak.db import current_database_url
 from sahayak.migrate import upgrade_database
 
@@ -20,6 +21,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     # Create or update the tables before the first request.
     upgrade_database(current_database_url())
     yield
+    await voice.close_voice_connections()
 
 
 app = FastAPI(
@@ -32,6 +34,9 @@ app.include_router(auth.router)
 app.include_router(screenings.router)
 app.include_router(candidates.router)
 app.include_router(interview.router)
+app.include_router(voice.router)
+# Pipecat's ready-made browser client for voice interviews (static files).
+app.mount("/voice-client", PipecatPrebuiltUI, name="voice-client")
 
 
 @app.get("/health", tags=["health"])
