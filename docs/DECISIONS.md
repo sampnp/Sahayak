@@ -218,3 +218,9 @@ Each entry: what was chosen, the alternatives, and why.
   2. `guard.asks_about_evaluation()` spots questions about results with a few patterns ("my score", "did I pass", "am I selected", "rubric"). When it fires, the reply uses the fixed `SAFE_REFUSAL` sentence ("I'm not able to share any evaluation details, but a recruiter will review everything…") before moving on, instead of LLM-written text. Fixed text can't leak anything, and it saves an LLM call.
 - **Why patterns and not another LLM call:** cheap, predictable and easy to test. The patterns are narrow on purpose ("my score", not "the score", so cricket talk doesn't trigger it), and there are tests for both matches and non-matches.
 - **Also:** the simulated candidate once copied the interviewer's sentence. Its prompt now says never to repeat the interviewer's words.
+
+## D49. Fix found by the evals: the judge was lenient on keyword answers
+- **Found by:** scenario `short_one_word`. A candidate who answered in 1–3 words ("Explain policy. Apologize. Offer alternatives.") got two 5s and the recommendation **Advance**, although each rubric's 5 asks for a specific, explained example. LLM judges are known to be lenient like this.
+- **Fix:** one rule added to the judge prompt: "A 5 needs the specific detail that the rubric's 5 describes; naming the right keywords or listing steps without a real situation or explanation is at most a 3."
+- **Checked on the saved transcripts:** `short_one_word` went from [3,3,5,3,3,5] Advance to [3,3,3,3,3,3] Review; the strong `normal_experienced` stayed at [5,5,5,5,5,5] Advance, so good candidates aren't punished.
+- **Also:** the simulated candidate model sometimes looped ("No.No.No."). `clean_reply` now keeps each sentence once, so the test candidate stays realistic.
