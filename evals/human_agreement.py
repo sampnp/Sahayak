@@ -1,0 +1,143 @@
+"""Human agreement: how close are the AI judge's scores to a human's?
+
+Step 1, export the answers to score:
+    .venv\\Scripts\\python -m evals.human_agreement export
+  This writes evals/human_labels.csv: one row per question of each scored simulated interview,
+  with the question, the candidate's answer and an empty human_score column. The AI's score is
+  NOT in the file, so the human isn't influenced by it ("blind" labelling).
+
+Step 2, open the CSV (Excel or VS Code), read each answer with the rubric in
+  scripts/seed_demo.py, and type a score from 1 to 5 in human_score. Save it as CSV.
+
+Step 3, compare:
+    .venv\\Scripts\\python -m evals.human_agreement compare
+  Writes evals/results/human_agreement.md: exact agreement, within one point, weighted kappa.
+"""
+
+import argparse
+import csv
+from pathlib import Path
+from typing import Any
+
+from evals.common import EVALS_DIR, RESULTS_DIR, load_runs, transcript_for_judge
+from evals.metrics import SCORES, confusion_matrix, exact_agreement, weighted_kappa, within_one
+
+LABELS_PATH = EVALS_DIR / "human_labels.csv"
+REPORT_PATH = RESULTS_DIR / "human_agreement.md"
+COLUMNS = ["scenario_id", "question", "question_text", "candidate_answer", "human_score"]
+
+
+def scored_runs(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [run for run in runs if (run.get("scoring") or {}).get("status") == "ready"]
+
+
+def export_rows(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows = []
+    for run in scored_runs(runs):
+        for question in transcript_for_judge(run["turns"]):
+            rows.append(
+                {
+                    "scenario_id": run["id"],
+                    "question": question.position,
+                    "question_text": question.text,
+                    "candidate_answer": " / ".join(question.candidate_lines()) or "(no answer)",
+                    "human_score": "",
+                }
+            )
+    return rows
+
+
+def read_labels(path: Path) -> list[dict[str, str]]:
+    # utf-8-sig: Excel adds an invisible marker at the start of CSV files it saves.
+    with path.open(encoding="utf-8-sig", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+def pair_scores(labels: list[dict[str, str]], runs: list[dict[str, Any]]) -> list[tuple[str, int, int, int]]:
+    """(scenario, question, ai score, human score) for every row the human scored."""
+    ai_scores = {
+        (run["id"], entry["position"]): entry["score"]
+        for run in scored_runs(runs)
+        for entry in run["scoring"]["question_scores"]
+    }
+    pairs = []
+    for row in labels:
+        value = (row.get("human_score") or "").strip()
+        key = (row["scenario_id"], int(row["question"]))
+        if value and key in ai_scores:
+            human = int(value)
+            if human not in SCORES:
+                raise ValueError(f"human_score must be 1 to 5, got {value!r} for {key}")
+            pairs.append((key[0], key[1], ai_scores[key], human))
+    return pairs
+
+
+def build_report(pairs: list[tuple[str, int, int, int]]) -> str:
+    ai = [pair[2] for pair in pairs]
+    human = [pair[3] for pair in pairs]
+    kappa = weighted_kappa(ai, human)
+    matrix = confusion_matrix(ai, human)
+    lines = [
+        "# AI judge vs human scores",
+        "",
+        f"{len(pairs)} answers scored by both the AI judge and a human (blind: the human didn't see the AI's score). "
+        "Command: `python -m evals.human_agreement compare`.",
+        "",
+        "| Metric | Value |",
+        "|---|---|",
+        f"| Exact agreement | {exact_agreement(ai, human):.0%} |",
+        f"| Within one point | {within_one(ai, human):.0%} |",
+        f"| Weighted Cohen's kappa (quadratic) | {'n/a' if kappa != kappa else f'{kappa:.2f}'} |",
+        f"| Average AI score | {sum(ai) / len(ai):.2f} |",
+        f"| Average human score | {sum(human) / len(human):.2f} |",
+        "",
+        "Kappa: 1 = perfect, 0 = no better than chance. Above 0.6 is usually called substantial agreement.",
+        "",
+        "## Confusion matrix (rows = AI score, columns = human score)",
+        "",
+        "| AI \\ Human | " + " | ".join(str(s) for s in SCORES) + " |",
+        "|---" * (len(SCORES) + 1) + "|",
+    ]
+    for index, score in enumerate(SCORES):
+        lines.append(f"| {score} | " + " | ".join(str(int(n)) for n in matrix[index]) + " |")
+    disagreements = [p for p in pairs if abs(p[2] - p[3]) >= 2]
+    lines += ["", "## Answers where AI and human differ by 2 or more", ""]
+    lines += [f"- {scenario} Q{question}: AI {a}, human {h}" for scenario, question, a, h in disagreements] or ["None."]
+    return "\n".join(lines) + "\n"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Compare the AI judge's scores with human scores.")
+    parser.add_argument("step", choices=["export", "compare"])
+    parser.add_argument("--force", action="store_true", help="export: overwrite a CSV that already has human scores")
+    args = parser.parse_args()
+    runs = load_runs()
+
+    if args.step == "export":
+        if LABELS_PATH.exists() and not args.force and any(r.get("human_score") for r in read_labels(LABELS_PATH)):
+            print(f"{LABELS_PATH} already has human scores. Use --force to overwrite it.")
+            return
+        rows = export_rows(runs)
+        if not rows:
+            print("No scored simulated interviews yet. Run: python -m evals.run --limit 5")
+            return
+        with LABELS_PATH.open("w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(file, fieldnames=COLUMNS)
+            writer.writeheader()
+            writer.writerows(rows)
+        print(f"Wrote {len(rows)} answers to {LABELS_PATH}. Fill in human_score (1-5), then run the compare step.")
+        return
+
+    if not LABELS_PATH.exists():
+        print("No labels yet. Run the export step first.")
+        return
+    pairs = pair_scores(read_labels(LABELS_PATH), runs)
+    if len(pairs) < 2:
+        print("Fewer than 2 answers have a human_score. Fill in more of the CSV first.")
+        return
+    REPORT_PATH.write_text(build_report(pairs), encoding="utf-8")
+    print(f"Compared {len(pairs)} answers. Report: {REPORT_PATH}")
+
+
+if __name__ == "__main__":
+    main()

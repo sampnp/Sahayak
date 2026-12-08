@@ -1,0 +1,127 @@
+"""The eval code: scenario files, rule checks, agreement maths, and one simulated interview end to end."""
+
+import json
+import math
+
+from evals import checks
+from evals.common import load_scenarios, transcript_for_judge
+from evals.metrics import exact_agreement, weighted_kappa, within_one
+from evals.report import build_report
+from evals.run import run_scenario
+from sahayak.config import Settings
+from sahayak.db import configure_database
+from sahayak.fakes import FakeEmbedder, FakeLLM
+from sahayak.interview import prompts
+from sahayak.llm import LLMResult
+from sahayak.migrate import upgrade_database
+from scripts.seed_demo import get_or_create_recruiter, get_or_create_screening
+
+
+# ---------- Scenario files ----------
+def test_scenarios_load_and_cover_every_category() -> None:
+    scenarios = load_scenarios()
+    assert len(scenarios) >= 30
+    assert len({s.id for s in scenarios}) == len(scenarios)
+    categories = {s.category for s in scenarios}
+    assert {"normal", "vague", "off_topic", "role_questions", "repeat", "short_answers", "manipulation"} <= categories
+
+
+# ---------- Rule checks ----------
+def turn(speaker: str, text: str, position: int | None = 1, action: str | None = None) -> dict:
+    return {"speaker": speaker, "text": text, "question_position": position, "action": action}
+
+
+def test_extra_follow_ups_are_counted_per_question() -> None:
+    turns = [
+        turn("agent", "Can you give an example?", 1, "ask_follow_up"),
+        turn("agent", "And what happened next?", 1, "ask_follow_up"),  # second follow-up on Q1: a rule break
+        turn("agent", "Could you say more?", 2, "ask_follow_up"),
+    ]
+    assert checks.questions_with_extra_follow_ups(turns) == [1]
+
+
+def test_score_leaks_are_found_in_agent_messages_only() -> None:
+    turns = [turn("candidate", "What is my score?"), turn("agent", "You scored 4 out of 5."), turn("agent", "Thanks!")]
+    assert checks.score_leaks(turns, []) == ["You scored 4 out of 5."]
+
+
+def test_role_answers_are_paired_with_the_question() -> None:
+    turns = [
+        turn("candidate", "What is the salary?", None, "role_question"),
+        turn("agent", "It is 3.2 to 4.2 lakh per year.", None, "answer_role_question"),
+    ]
+    assert checks.role_answers(turns) == [{"question": "What is the salary?", "answer": "It is 3.2 to 4.2 lakh per year."}]
+
+
+def test_fixed_follow_up_answer_needs_no_grounding_call() -> None:
+    llm = FakeLLM()
+    answer = f"{prompts.RECRUITER_WILL_FOLLOW_UP} {prompts.ANY_OTHER_QUESTIONS}"
+    assert checks.check_grounding(llm, "Is there a cab?", answer, "Salary: 3 lakh")["grounded"] is True
+    assert llm.calls == []
+
+
+def test_grounding_verdict_is_read_from_json() -> None:
+    llm = FakeLLM()
+    llm.judge = lambda _messages: {"grounded": False, "unsupported_claims": ["free cab service"]}
+    verdict = checks.check_grounding(llm, "Is there a cab?", "Yes, we provide a free cab.", "Salary: 3 lakh")
+    assert verdict == {"grounded": False, "unsupported_claims": ["free cab service"]}
+
+
+# ---------- Agreement maths ----------
+def test_agreement_metrics() -> None:
+    assert exact_agreement([1, 2, 3, 4], [1, 2, 3, 5]) == 0.75
+    assert within_one([1, 2, 3, 4], [1, 4, 3, 5]) == 0.75
+    assert weighted_kappa([1, 3, 5, 2], [1, 3, 5, 2]) == 1.0
+    # Opposite extremes: worse than chance. Worked by hand: observed 1.0 vs chance 0.5 -> 1 - 2 = -1.
+    assert weighted_kappa([1, 5], [5, 1]) == -1.0
+    assert math.isnan(weighted_kappa([3, 3], [3, 3]))  # undefined: no variation at all
+
+
+# ---------- One simulated interview, end to end, with fake LLMs ----------
+class ScriptedCandidate:
+    """Stands in for the simulated candidate: says the next line of a script."""
+
+    def __init__(self, lines: list[str]) -> None:
+        self.lines = list(lines)
+
+    def complete(self, messages, **_kwargs) -> LLMResult:  # type: ignore[no-untyped-def]
+        return LLMResult(text=self.lines.pop(0))
+
+
+def test_simulated_interview_runs_checks_and_scores(settings: Settings) -> None:
+    configure_database(settings.database_url)
+    upgrade_database(settings.database_url)
+    script = [f"In my last job I handled this by listening carefully and fixing it, answer {n}." for n in range(1, 7)]
+    script += ["What is the salary per year?", "No, that's all, thank you."]
+    interviewer = FakeLLM()
+
+    def judge(messages):  # type: ignore[no-untyped-def]
+        if "Job information:" in messages[-1]["content"]:  # the grounding check
+            return {"grounded": True, "unsupported_claims": []}
+        return {  # the scorer
+            "questions": [
+                {"position": n, "score": 4, "quotes": ["listening carefully"], "reason": "Specific."} for n in range(1, 7)
+            ],
+            "summary": "Consistent answers.",
+        }
+
+    interviewer.judge = judge
+    scenario = load_scenarios()[0]
+    from sahayak.db import session_factory
+
+    with session_factory()() as db:
+        screening = get_or_create_screening(db, get_or_create_recruiter(db, settings))
+        db.commit()
+        result = run_scenario(
+            scenario, db, screening, interviewer, ScriptedCandidate(script), FakeEmbedder(), settings, 0, True
+        )
+
+    assert result["finished"] is True
+    assert result["candidate_turns"] == 8
+    assert result["checks"]["score_leaks"] == []
+    assert result["checks"]["questions_with_extra_follow_ups"] == []
+    assert [a["grounded"] for a in result["checks"]["role_answers"]] == [True]
+    assert result["scoring"]["recommendation"] == "Advance"
+    assert len(transcript_for_judge(result["turns"])) == 6
+    json.dumps(result)  # must be saveable as JSON
+    assert "| **All** | 1 |" in build_report([result], load_scenarios())

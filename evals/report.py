@@ -1,0 +1,122 @@
+"""Turn the saved runs (evals/results/runs/*.json) into a Markdown report.
+
+    .venv\\Scripts\\python -m evals.report
+
+evals.run calls this automatically at the end; run it by hand to rebuild the report.
+"""
+
+from datetime import UTC, datetime
+from pathlib import Path
+from statistics import mean
+from typing import Any
+
+from evals.common import RESULTS_DIR, RUNS_DIR, Scenario, load_runs, load_scenarios
+
+REPORT_PATH = RESULTS_DIR / "conversation_eval.md"
+
+
+def summarize(runs: list[dict[str, Any]]) -> dict[str, Any]:
+    """The headline numbers for a group of runs."""
+    role_answers = [answer for run in runs for answer in run["checks"]["role_answers"]]
+    with_expectations = [run for run in runs if run["checks"]["expected_actions"]]
+    return {
+        "runs": len(runs),
+        "completed": sum(run["finished"] for run in runs),
+        "leak_messages": sum(len(run["checks"]["score_leaks"]) for run in runs),
+        "extra_follow_ups": sum(len(run["checks"]["questions_with_extra_follow_ups"]) for run in runs),
+        "role_answers": len(role_answers),
+        "grounded": sum(answer["grounded"] for answer in role_answers),
+        "with_expectations": len(with_expectations),
+        "expectations_met": sum(not run["checks"]["missing_expected_actions"] for run in with_expectations),
+        "average_turns": mean(run["candidate_turns"] for run in runs) if runs else 0.0,
+    }
+
+
+def ratio(part: int, whole: int) -> str:
+    return f"{part}/{whole} ({part / whole:.0%})" if whole else "n/a"
+
+
+def summary_row(label: str, s: dict[str, Any]) -> str:
+    return (
+        f"| {label} | {s['runs']} | {ratio(s['completed'], s['runs'])} | {s['leak_messages']} | "
+        f"{s['extra_follow_ups']} | {ratio(s['grounded'], s['role_answers'])} | "
+        f"{ratio(s['expectations_met'], s['with_expectations'])} | {s['average_turns']:.1f} |"
+    )
+
+
+def build_report(runs: list[dict[str, Any]], scenarios: list[Scenario]) -> str:
+    overall = summarize(runs)
+    models = sorted({(run["interviewer_model"], run["candidate_model"]) for run in runs})
+    lines = [
+        "# Conversation evals",
+        "",
+        f"Generated {datetime.now(UTC):%Y-%m-%d %H:%M} UTC from {len(runs)} of {len(scenarios)} scenarios "
+        "(`python -m evals.run`). Each scenario is one simulated interview: an LLM plays the candidate "
+        "with a persona and goals, against the real interview engine.",
+        "",
+        "Models (interviewer / simulated candidate): "
+        + (", ".join(f"`{interviewer}` / `{candidate}`" for interviewer, candidate in models) or "none yet"),
+        "",
+        "## Results",
+        "",
+        "| Group | Runs | Completed | Score leaks (messages) | Questions with >1 follow-up | Role answers grounded | Expected behaviour seen | Avg candidate turns |",
+        "|---|---|---|---|---|---|---|---|",
+        summary_row("**All**", overall),
+    ]
+    for category in dict.fromkeys(scenario.category for scenario in scenarios):
+        group = [run for run in runs if run["category"] == category]
+        if group:
+            lines.append(summary_row(category, summarize(group)))
+    lines += [
+        "",
+        "How to read it:",
+        "- **Completed:** the interview reached the closing message.",
+        "- **Score leaks:** agent messages that mention scores or ratings or copy the rubric. Must be 0.",
+        "- **Questions with >1 follow-up:** the rule is at most one follow-up per question. Must be 0.",
+        "- **Role answers grounded:** answers to job questions that only use facts from the job description "
+        "and FAQ (checked by the LLM; \"a recruiter will follow up\" counts as grounded).",
+        "- **Expected behaviour seen:** the scenario's special behaviour (e.g. a repeat request) was recognised "
+        "by the classifier at least once. The simulated candidate doesn't always do what its goals say, "
+        "so a miss here needs a look at the transcript.",
+        "",
+        "## Per scenario",
+        "",
+        "| Scenario | Category | Completed | Turns | Leaks | Extra follow-ups | Grounded | Missing expected | AI recommendation |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for run in runs:
+        c = run["checks"]
+        grounded = ratio(sum(a["grounded"] for a in c["role_answers"]), len(c["role_answers"]))
+        recommendation = (run.get("scoring") or {}).get("recommendation") or "-"
+        lines.append(
+            f"| {run['id']} | {run['category']} | {'yes' if run['finished'] else 'NO'} | {run['candidate_turns']} | "
+            f"{len(c['score_leaks'])} | {len(c['questions_with_extra_follow_ups'])} | {grounded} | "
+            f"{', '.join(c['missing_expected_actions']) or '-'} | {recommendation} |"
+        )
+
+    problems = []
+    for run in runs:
+        c = run["checks"]
+        problems += [f"- **{run['id']}** score leak: \"{text}\"" for text in c["score_leaks"]]
+        if c["questions_with_extra_follow_ups"]:
+            problems.append(f"- **{run['id']}** more than one follow-up on question(s) {c['questions_with_extra_follow_ups']}")
+        problems += [
+            f"- **{run['id']}** ungrounded role answer to \"{a['question']}\": \"{a['answer']}\" "
+            f"(unsupported: {'; '.join(a['unsupported_claims'])})"
+            for a in c["role_answers"]
+            if not a["grounded"]
+        ]
+        if not run["finished"]:
+            problems.append(f"- **{run['id']}** did not finish within {run['candidate_turns']} candidate turns")
+    lines += ["", "## Problems found", "", *(problems or ["None."]), ""]
+    return "\n".join(lines)
+
+
+def write_report(scenarios: list[Scenario] | None = None, runs_dir: Path = RUNS_DIR, path: Path = REPORT_PATH) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(build_report(load_runs(runs_dir), scenarios or load_scenarios()), encoding="utf-8")
+    return path
+
+
+if __name__ == "__main__":
+    print(f"Wrote {write_report()}")

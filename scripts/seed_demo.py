@@ -22,6 +22,7 @@ from sahayak.models import Candidate, Question, Recruiter, Screening
 from sahayak.security import hash_password, new_link_token
 
 DEMO_ROLE = "Customer Support Executive"
+DEMO_SKILLS = ["communication", "patience", "problem solving", "basic computer skills"]
 
 JOB_DESCRIPTION = """Nimbus Home Store (a fictional online home goods store) is hiring Customer Support Executives.
 
@@ -103,7 +104,7 @@ def get_or_create_screening(db: Session, recruiter: Recruiter) -> Screening:
         screening = Screening(
             recruiter_id=recruiter.id,
             role=DEMO_ROLE,
-            required_skills=["communication", "patience", "problem solving", "basic computer skills"],
+            required_skills=DEMO_SKILLS,
             job_description=JOB_DESCRIPTION,
             company_faq=COMPANY_FAQ,
             language_mode="english",
