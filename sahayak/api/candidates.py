@@ -30,7 +30,8 @@ router = APIRouter(tags=["candidates"])
 
 def candidate_link(token: str, settings: Settings) -> str:
     """The link the recruiter sends to the candidate (opens the Streamlit interview page)."""
-    return f"{settings.public_app_url.rstrip('/')}/interview?token={token}"
+    # The root URL: Streamlit serves the only page it is given (the interview) at "/".
+    return f"{settings.public_app_url.rstrip('/')}/?token={token}"
 
 
 def recording_file(candidate: Candidate, settings: Settings) -> Path | None:

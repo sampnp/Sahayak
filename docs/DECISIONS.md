@@ -52,7 +52,7 @@ Each entry: what was chosen, the alternatives, and why.
 
 ## D12. Candidate links: `secrets.token_urlsafe(32)` with an expiry date
 - **Alternatives:** UUIDs; sequential ids; signed JWT links.
-- **Why:** 32 random bytes (43 characters) can't be guessed, and storing the token in the database lets us expire it, look it up, and delete it with the candidate. Link format: `PUBLIC_APP_URL/interview?token=...`.
+- **Why:** 32 random bytes (43 characters) can't be guessed, and storing the token in the database lets us expire it, look it up, and delete it with the candidate. Link format: `PUBLIC_APP_URL/?token=...`. It is the root URL because, when Streamlit is given a single page, it serves that page at `/`; the earlier `/interview?token=...` worked but showed a "Page not found" popup first.
 
 ## D13. Recruiters only see their own data (404, not 403)
 - **Why:** returning "not found" for someone else's screening or candidate doesn't even reveal that the id exists.

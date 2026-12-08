@@ -50,7 +50,7 @@ def test_add_candidate_gives_unique_expiring_link(
     first = client.post(url, json={"name": "Asha"}, headers=auth_headers).json()
     second = client.post(url, json={"name": "Ravi"}, headers=auth_headers).json()
     assert first["link"] != second["link"]
-    assert "/interview?token=" in first["link"]
+    assert "/?token=" in first["link"]  # root URL, not /interview (see DECISIONS D12)
     assert len(first["link"].split("token=")[1]) >= 40  # long random token
     assert first["status"] == "invited"
     assert first["link_expires_at"] > first["created_at"]
