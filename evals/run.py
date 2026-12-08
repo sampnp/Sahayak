@@ -38,6 +38,9 @@ from sahayak.security import new_link_token
 from scripts.seed_demo import get_or_create_recruiter, get_or_create_screening
 
 
+RATE_LIMIT_WAIT_SECONDS = 90  # long enough for a per-minute limit to reset
+
+
 def pick_scenarios(scenarios: list[Scenario], args: argparse.Namespace) -> list[Scenario]:
     """Filter, skip finished ones, then take categories in turn so a small --limit covers them all."""
     chosen = [s for s in scenarios if not args.category or s.category == args.category]
@@ -165,17 +168,31 @@ def main() -> None:
         db.commit()
         for number, scenario in enumerate(todo, start=1):
             print(f"[{number}/{len(todo)}] {scenario.id} ({scenario.category})")
-            try:
-                result = run_scenario(
-                    scenario, db, screening, interviewer, simulator_llm, embedder, settings, args.pause, not args.no_score
-                )
-            except RateLimitError:
-                db.rollback()
+            result = None
+            stop_run = False
+            for attempt in (1, 2):
+                try:
+                    result = run_scenario(
+                        scenario, db, screening, interviewer, simulator_llm, embedder, settings, args.pause, not args.no_score
+                    )
+                    break
+                except RateLimitError as error:
+                    db.rollback()
+                    print(f"    rate limit: {str(error)[:300]}")
+                    # A per-day limit won't pass soon: stop. A per-minute limit: wait, then try once more.
+                    if "per day" in str(error).lower() or attempt == 2:
+                        stop_run = True
+                        break
+                    print(f"    waiting {RATE_LIMIT_WAIT_SECONDS} s, then retrying this scenario")
+                    time.sleep(RATE_LIMIT_WAIT_SECONDS)
+                except Exception as error:  # one broken scenario shouldn't stop the others
+                    db.rollback()
+                    print(f"    FAILED: {type(error).__name__}: {error}")
+                    break
+            if stop_run:
                 print("Stopped: the free-tier rate limit was reached. Finished scenarios are saved; run again later.")
                 break
-            except Exception as error:  # one broken scenario shouldn't stop the others
-                db.rollback()
-                print(f"    FAILED: {type(error).__name__}: {error}")
+            if result is None:
                 continue
             save_run(result)
             leaks = len(result["checks"]["score_leaks"])

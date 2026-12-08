@@ -204,7 +204,7 @@ Each entry: what was chosen, the alternatives, and why.
 
 ## D46. Free-tier friendly eval runs
 - One JSON file per finished scenario in `evals/results/runs/`; later runs skip scenarios that already have one (`--rerun` to repeat). A small `--limit` takes one scenario per category in turn, so `--limit 7` covers every category.
-- Pauses between LLM calls (`--pause`, default 2 s) and between scenarios (`--scenario-pause`, 10 s). The openai SDK retries 429 errors with backoff; if the limit is still hit, the run stops cleanly, keeps what's finished, and can continue another day. The Markdown report always covers every saved run.
+- Pauses between LLM calls (`--pause`, default 2 s) and between scenarios (`--scenario-pause`, 10 s). The openai SDK retries 429 errors with backoff. If a per-minute limit is still hit, the runner waits 90 s and retries that scenario once; on a per-day limit (or a second failure) it stops cleanly, keeps what's finished, and can continue another day. Groq's message is printed so the reason is visible. The Markdown report always covers every saved run.
 - The JSON runs and Markdown results are committed: they are the evidence for the numbers in the README (all data is fictional).
 
 ## D47. Scorer consistency and human agreement
