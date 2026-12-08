@@ -177,3 +177,8 @@ Each entry: what was chosen, the alternatives, and why.
 - **Bug:** after a voice interview ended, a second connection (the voice tab reconnecting, or Connect clicked again) started a new call that only said "this interview is already finished", and its 4 seconds of audio **overwrote** the real recording.
 - **Fixes:** `POST /start` refuses finished interviews (409), so no call starts; a call only saves audio if it actually held the interview (`ran_interview`); recordings are **appended** to the existing file, so a candidate who reconnects mid-interview keeps one complete recording. Tests cover all three.
 - **Also:** creating the Kokoro service (loading, or downloading the model the first time) blocked the server's event loop; it now runs in a worker thread. The audio player moved to the top of the report page so it's easy to find.
+
+## D42. Only SmallWebRTC in the voice client's menu
+- Pipecat's prebuilt client is a developer "playground" with a transport menu (SmallWebRTC, Daily, WebSocket, Twilio, LiveKit, Media over QUIC). Only SmallWebRTC is implemented here; the others need extra services or accounts.
+- The client asks `GET /status` which transports the server has and filters the menu, so the API answers `{"transports": ["webrtc"]}` and candidates see only SmallWebRTC.
+- **Limitation / future work:** the playground still shows developer panels (events, metrics, video). A real product would use a small custom candidate page built with Pipecat's JavaScript client.

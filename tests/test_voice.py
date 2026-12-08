@@ -150,3 +150,7 @@ def test_voice_start_refused_after_the_interview_ends(client, auth_headers) -> N
         db.commit()
     response = client.post("/start", json={"transport": "webrtc"})  # cookie set by /voice/{token}
     assert response.status_code == 409
+
+
+def test_voice_client_is_offered_only_smallwebrtc(client) -> None:  # type: ignore[no-untyped-def]
+    assert client.get("/status").json() == {"transports": ["webrtc"]}

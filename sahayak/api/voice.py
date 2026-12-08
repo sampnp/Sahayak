@@ -49,6 +49,15 @@ def open_voice_interview(token: str, db: DbDep) -> RedirectResponse:
     return response
 
 
+@router.get("/status", include_in_schema=False)
+def voice_status() -> dict[str, list[str]]:
+    """The prebuilt client asks which transports exist and lists only these in its menu.
+
+    We only support SmallWebRTC ("webrtc"); Daily, LiveKit, Twilio, etc. need other services.
+    """
+    return {"transports": ["webrtc"]}
+
+
 @router.post("/start", include_in_schema=False)
 def start_voice_session(request: Request, db: DbDep) -> dict[str, Any]:
     """Called by the prebuilt client. Ties a new voice session to the candidate in the cookie."""
