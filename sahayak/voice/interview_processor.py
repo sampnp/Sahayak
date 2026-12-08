@@ -70,13 +70,16 @@ class InterviewProcessor(FrameProcessor):
         self._lock = asyncio.Lock()  # one candidate turn at a time
         self.finished = False  # the call is ending
         self.completed_interview = False  # the interview reached its end during this call
+        self.ran_interview = False  # this call actually held (part of) the interview
 
     async def greet(self) -> None:
         """Start (or resume) the interview and speak the greeting. Called when the browser connects."""
         reply = await self._start_interview()
         await self._speak(reply.text)
-        if reply.finished:
+        if reply.finished:  # e.g. "this interview is already finished": nothing to record
             await self._end_call()
+            return
+        self.ran_interview = True
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)

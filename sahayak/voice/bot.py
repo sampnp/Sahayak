@@ -40,7 +40,7 @@ from sahayak.retrieval import get_embedder
 from sahayak.scoring.service import score_candidate_in_background
 from sahayak.voice.interview_processor import CandidateTurnEndedFrame, InterviewProcessor
 from sahayak.voice.latency import TurnLatency
-from sahayak.voice.recording import save_wav
+from sahayak.voice.recording import append_wav
 from sahayak.voice.speech import stt_config_for
 
 ALREADY_FINISHED = "This interview is already finished. Thank you, a recruiter will get back to you."
@@ -84,7 +84,7 @@ def _save_latency_sync(turn_id: int, latency: TurnLatency) -> None:
 
 def _save_recording_sync(candidate_id: int, audio: bytes, sample_rate: int, num_channels: int, settings: Settings) -> None:
     relative_path = f"recordings/candidate-{candidate_id}.wav"
-    save_wav(settings.data_dir / relative_path, audio, sample_rate, num_channels)
+    append_wav(settings.data_dir / relative_path, audio, sample_rate, num_channels)
     with session_factory()() as db:
         candidate = db.get(Candidate, candidate_id)
         if candidate is not None:
@@ -130,7 +130,10 @@ async def run_voice_interview(connection: SmallWebRTCConnection, candidate_id: i
         save_latency=lambda turn_id, latency: asyncio.to_thread(_save_latency_sync, turn_id, latency),
     )
     model_dir = settings.data_dir / "models" / "kokoro"
-    tts = KokoroTTSService(
+    # Loading Kokoro (and downloading it the first time) is slow, blocking work: do it in a
+    # worker thread so other calls and API requests keep running meanwhile.
+    tts = await asyncio.to_thread(
+        KokoroTTSService,
         model_path=str(model_dir / "kokoro-v1.0.onnx"),  # downloaded automatically on first use
         voices_path=str(model_dir / "voices-v1.0.bin"),
         settings=KokoroTTSService.Settings(voice=settings.tts_voice),
@@ -158,7 +161,8 @@ async def run_voice_interview(connection: SmallWebRTCConnection, candidate_id: i
 
     @recorder.event_handler("on_audio_data")
     async def on_audio_data(_recorder, audio: bytes, sample_rate: int, num_channels: int) -> None:  # type: ignore[no-untyped-def]
-        if audio:
+        # A call that only said "already finished" must not touch the real recording.
+        if audio and interview.ran_interview:
             await asyncio.to_thread(_save_recording_sync, candidate_id, audio, sample_rate, num_channels, settings)
 
     started = time.monotonic()

@@ -109,3 +109,44 @@ def test_language_mode_reaches_speech_to_text() -> None:
     assert bilingual.model == "my-hinglish-whisper"
     assert bilingual.base_url == "http://localhost:9000/v1"
     assert bilingual.language is None  # auto-detect Hindi/English/Hinglish
+
+
+# ---------- Recording safety (bug found in the first browser test) ----------
+def test_recording_is_appended_not_overwritten(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import wave
+
+    from sahayak.voice.recording import append_wav
+
+    path = tmp_path / "recordings" / "candidate-1.wav"
+    append_wav(path, b"\x01\x00" * 24000, 24000, 1)  # 1 second
+    append_wav(path, b"\x02\x00" * 12000, 24000, 1)  # reconnect: 0.5 seconds more
+    with wave.open(str(path), "rb") as wav_file:
+        assert wav_file.getnframes() == 36000
+
+
+def test_call_to_a_finished_interview_is_not_recorded() -> None:
+    engine = FakeEngine(EngineReply("Thanks.", Phase.QUESTION, finished=False))
+    processor = make_processor(engine)
+
+    async def already_finished() -> EngineReply:
+        return EngineReply("This interview is already finished.", Phase.DONE, finished=True)
+
+    processor._start_interview = already_finished
+    asyncio.run(processor.greet())
+    assert processor.ran_interview is False
+    assert processor.finished is True  # the call ends straight away
+
+
+def test_voice_start_refused_after_the_interview_ends(client, auth_headers) -> None:  # type: ignore[no-untyped-def]
+    from sahayak.db import session_factory
+    from sahayak.models import Candidate
+    from tests.conftest import create_candidate
+
+    candidate_id, token = create_candidate(client, auth_headers)
+    client.post(f"/interview/{token}/start", json={"accept_consent": True})
+    assert client.get(f"/voice/{token}", follow_redirects=False).status_code == 307
+    with session_factory()() as db:
+        db.get(Candidate, candidate_id).status = "completed"
+        db.commit()
+    response = client.post("/start", json={"transport": "webrtc"})  # cookie set by /voice/{token}
+    assert response.status_code == 409

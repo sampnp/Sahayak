@@ -58,6 +58,9 @@ def start_voice_session(request: Request, db: DbDep) -> dict[str, Any]:
     candidate = get_candidate_by_token(token, db)
     if candidate.consent is None:
         raise HTTPException(status_code=403, detail="Consent is required")
+    if candidate.status in (CandidateStatus.COMPLETED, CandidateStatus.SCORED):
+        # The prebuilt client may try to reconnect after the call ends: don't start a new call.
+        raise HTTPException(status_code=409, detail="This interview is already finished")
     session_id = str(uuid.uuid4())
     voice_sessions[session_id] = candidate.id
     return {"sessionId": session_id}
