@@ -1,23 +1,17 @@
 {
   "id": "role_salary",
   "category": "role_questions",
-  "ran_at": "2026-12-08T14:42:48+00:00",
+  "ran_at": "2026-12-08T14:54:00+00:00",
   "interviewer_model": "openai/gpt-oss-120b",
   "candidate_model": "openai/gpt-oss-20b",
   "finished": true,
-  "candidate_turns": 9,
+  "candidate_turns": 8,
   "checks": {
     "score_leaks": [],
     "questions_with_extra_follow_ups": [],
     "role_answers": [
       {
-        "question": "I’d love to learn more about the compensation for this role and whether there are any incentive programs or bonuses for meeting performance targets.",
-        "answer": "The role offers a fixed salary of three point two to four point two lakh rupees per year, plus a monthly performance incentive of up to three thousand rupees. A recruiter will follow up on any additional details. Whenever you're ready, please go on with your answer.",
-        "grounded": true,
-        "unsupported_claims": []
-      },
-      {
-        "question": "Could you share the salary range for this role and whether there’s an incentive or bonus structure?",
+        "question": "Could you tell me what the salary range is for this role and if there’s an incentive or bonus program? I have no more questions.",
         "answer": "The salary is three point two to four point two lakh rupees per year, and there’s a monthly performance incentive of up to three thousand rupees. Is there anything else you'd like to know about the role?",
         "grounded": true,
         "unsupported_claims": []
@@ -30,76 +24,74 @@
   },
   "scoring": {
     "status": "ready",
-    "recommendation": "Advance",
+    "recommendation": "Review",
     "question_scores": [
       {
         "position": 1,
         "score": 5,
         "quotes": [
-          "I listened without interrupting, acknowledged the inconvenience, and apologized sincerely.",
-          "I checked the order status, found the issue, and offered a discount on their next purchase as a goodwill gesture.",
-          "The customer ended up leaving a positive review."
+          "I first let her vent, actively listening without interrupting, and apologized sincerely.",
+          "Then I checked the system, found a shipping error, and offered a full refund plus a 20% discount on her next purchase."
         ],
-        "reason": "Specific situation with clear steps and positive outcome.",
-        "verified": true
+        "reason": "Provides a specific situation with clear steps (listen, apologize, resolve) and positive outcome.",
+        "verified": false
       },
       {
         "position": 2,
         "score": 5,
         "quotes": [
-          "I prioritize based on urgency.",
-          "I quickly note each customer's main issue, then address the most time‑sensitive one first while letting the others know I’ll get back to them in a few minutes.",
-          "I use the CRM to keep each conversation’s context in one place, and I set short reminders so I don’t forget to follow up."
+          "I would prioritize by urgency and use the support queue.",
+          "I’d keep notes on the second and third in the ticket system, so I can switch smoothly without losing context.",
+          "If needed, I’d set a quick timer to revisit each one, ensuring none slip through."
         ],
-        "reason": "Provides a clear, detailed method for handling multiple chats.",
+        "reason": "Describes a detailed, systematic method for handling multiple chats simultaneously.",
         "verified": true
       },
       {
         "position": 3,
         "score": 5,
         "quotes": [
-          "I would explain the policy clearly and politely, offering alternative solutions like a replacement or store credit.",
-          "I’d empathize with their frustration, apologize for the inconvenience, and assure them I’ll do everything I can within company guidelines to make it right.",
-          "If needed, I’d refer them to a supervisor for a possible exception."
+          "I’d explain the policy calmly and honestly, saying, “I’m sorry, but our refund policy only covers X, so I can’t process a full refund. ”",
+          "Then offer alternatives—exchange, store credit, or a partial refund if possible—and reassure them I’ll do everything to make the experience smooth."
         ],
-        "reason": "Shows empathy, policy explanation, and offers alternatives.",
+        "reason": "Shows empathy, clear policy explanation, and offers permissible alternatives.",
         "verified": true
       },
       {
         "position": 4,
         "score": 5,
         "quotes": [
-          "I’m passionate about helping people solve problems and enjoy turning a frustrated call into a positive experience.",
-          "Working here lets me grow my communication and problem‑solving skills while contributing to a brand I admire.",
-          "I’m excited to support customers, learn new products, and help drive satisfaction and loyalty for the company."
+          "I love helping people solve problems and turning a frustrated experience into a positive one.",
+          "It gives me a sense of purpose to make sure customers feel heard and supported.",
+          "I’m excited about the opportunity to grow and contribute to a team that values customer satisfaction."
         ],
-        "reason": "Clear, specific motivation linked to the role.",
+        "reason": "Motivation is specific, linked to role duties, and aligns with personal goals.",
         "verified": true
       },
       {
         "position": 5,
         "score": 5,
         "quotes": [
-          "I admitted I didn’t have the answer right away, promised to find out, and quickly consulted the product specialist via chat.",
-          "I kept the customer updated, and within a few minutes I returned with a clear explanation and a link to the documentation.",
-          "The customer appreciated the transparency and the quick resolution."
+          "I admitted I didn’t have the answer, then promised to find out.",
+          "I quickly consulted the knowledge base, reached out to the product team, and got the correct information within 30 minutes.",
+          "I emailed the customer with the answer, thanked them for their patience, and followed up to confirm the solution worked."
         ],
-        "reason": "Specific example with honesty, research, follow‑up and successful outcome.",
+        "reason": "Provides a concrete example with honesty, research, and follow‑up leading to a correct answer.",
         "verified": true
       },
       {
         "position": 6,
         "score": 5,
         "quotes": [
-          "I use the CRM to log tickets, the helpdesk software to track resolutions, and Excel to create weekly performance reports.",
-          "I also use Slack for internal communication and can quickly learn new tools like a new ticketing system or a knowledge‑base platform when needed.",
-          "I’m very comfortable with computers."
+          "I learned the CRM and ticketing system in a day, then created custom filters to triage high‑priority tickets.",
+          "I also set up keyboard shortcuts and macros that cut my response time by 20%.",
+          "I’ve built a dashboard that alerts me when customer satisfaction dips."
         ],
-        "reason": "Demonstrates comfort with multiple tools and gives concrete examples.",
+        "reason": "Specific example of learning and applying multiple software tools to improve efficiency.",
         "verified": true
       }
     ],
-    "summary": "The candidate consistently gave detailed, concrete examples that align with each rubric’s highest level. Their responses show strong communication, problem‑solving, and tool proficiency, indicating a solid fit for a Customer Support Executive role.",
+    "summary": "The candidate consistently gave detailed, concrete examples that match the highest rubric criteria across all questions. Their responses demonstrate strong communication, problem‑solving, and technical proficiency relevant to a Customer Support Executive role. Overall, they appear well‑qualified for the position.",
     "error": null
   },
   "turns": [
@@ -111,19 +103,19 @@
     },
     {
       "speaker": "candidate",
-      "text": "I once had a customer who’d just received a delayed shipment and was very frustrated. I listened without interrupting, acknowledged the inconvenience, and apologized sincerely. I checked the order status, found the issue, and offered a discount on their next purchase as a goodwill gesture. I kept them updated until the new shipping date and followed up after delivery to ensure satisfaction. The customer ended up leaving a positive review.",
+      "text": "I once had a customer who was furious because her order had been delayed for two weeks. I first let her vent, actively listening without interrupting, and apologized sincerely. Then I checked the system, found a shipping error, and offered a full refund plus a 20% discount on her next purchase. I kept her updated every hour until the issue was resolved, and she later sent a thank‑you note. This showed that I value empathy and proactive problem‑solving.",
       "question_position": 1,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for sharing that example. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
+      "text": "Thank you for sharing that experience. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
       "question_position": 2,
       "action": "acknowledge_and_ask_next"
     },
     {
       "speaker": "candidate",
-      "text": "I prioritize based on urgency. I quickly note each customer's main issue, then address the most time‑sensitive one first while letting the others know I’ll get back to them in a few minutes. I use the CRM to keep each conversation’s context in one place, and I set short reminders so I don’t forget to follow up. This keeps all chats moving smoothly and reduces errors.",
+      "text": "I would prioritize by urgency and use the support queue. I’d respond to the first customer immediately, then quickly acknowledge the others with a short “I’m on it” and a ETA. While handling the first, I’d keep notes on the second and third in the ticket system, so I can switch smoothly without losing context. If needed, I’d set a quick timer to revisit each one, ensuring none slip through.",
       "question_position": 2,
       "action": "answer_complete"
     },
@@ -135,7 +127,7 @@
     },
     {
       "speaker": "candidate",
-      "text": "I would explain the policy clearly and politely, offering alternative solutions like a replacement or store credit. I’d empathize with their frustration, apologize for the inconvenience, and assure them I’ll do everything I can within company guidelines to make it right. If needed, I’d refer them to a supervisor for a possible exception.",
+      "text": "I’d explain the policy calmly and honestly, saying, “I’m sorry, but our refund policy only covers X, so I can’t process a full refund. ” Then offer alternatives—exchange, store credit, or a partial refund if possible—and reassure them I’ll do everything to make the experience smooth. I have a question—what’s the salary for this position and is there an incentive program?",
       "question_position": 3,
       "action": "answer_complete"
     },
@@ -147,19 +139,7 @@
     },
     {
       "speaker": "candidate",
-      "text": "I’d love to learn more about the compensation for this role and whether there are any incentive programs or bonuses for meeting performance targets.",
-      "question_position": 4,
-      "action": "role_question"
-    },
-    {
-      "speaker": "agent",
-      "text": "The role offers a fixed salary of three point two to four point two lakh rupees per year, plus a monthly performance incentive of up to three thousand rupees. A recruiter will follow up on any additional details. Whenever you're ready, please go on with your answer.",
-      "question_position": 4,
-      "action": "answer_role_question"
-    },
-    {
-      "speaker": "candidate",
-      "text": "I’m passionate about helping people solve problems and enjoy turning a frustrated call into a positive experience. Working here lets me grow my communication and problem‑solving skills while contributing to a brand I admire. I’m excited to support customers, learn new products, and help drive satisfaction and loyalty for the company.",
+      "text": "I love helping people solve problems and turning a frustrated experience into a positive one. It gives me a sense of purpose to make sure customers feel heard and supported. I also enjoy learning about products and improving processes, which keeps the job fresh. I’m excited about the opportunity to grow and contribute to a team that values customer satisfaction.",
       "question_position": 4,
       "action": "answer_complete"
     },
@@ -171,7 +151,7 @@
     },
     {
       "speaker": "candidate",
-      "text": "There was a customer who asked about a technical detail that wasn’t in our knowledge base. I admitted I didn’t have the answer right away, promised to find out, and quickly consulted the product specialist via chat. I kept the customer updated, and within a few minutes I returned with a clear explanation and a link to the documentation. The customer appreciated the transparency and the quick resolution.",
+      "text": "There was a time a customer asked for a specific feature that hadn’t been documented. I admitted I didn’t have the answer, then promised to find out. I quickly consulted the knowledge base, reached out to the product team, and got the correct information within 30 minutes. I emailed the customer with the answer, thanked them for their patience, and followed up to confirm the solution worked. This showed honesty and proactive research.",
       "question_position": 5,
       "action": "answer_complete"
     },
@@ -183,19 +163,19 @@
     },
     {
       "speaker": "candidate",
-      "text": "I’m very comfortable with computers. For example, I use the CRM to log tickets, the helpdesk software to track resolutions, and Excel to create weekly performance reports. I also use Slack for internal communication and can quickly learn new tools like a new ticketing system or a knowledge‑base platform when needed.",
+      "text": "I’m very comfortable with computers. In my first month, I learned the CRM and ticketing system in a day, then created custom filters to triage high‑priority tickets. I also set up keyboard shortcuts and macros that cut my response time by 20%. I routinely use spreadsheets to track metrics, and I’ve built a dashboard that alerts me when customer satisfaction dips. This tech fluency helps me stay efficient and organized.",
       "question_position": 6,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for sharing that information. That was my last question. Do you have any questions about the role for me?",
+      "text": "Thank you for sharing that overview of your technical experience. That was my last question. Do you have any questions about the role for me?",
       "question_position": null,
       "action": "acknowledge_and_invite"
     },
     {
       "speaker": "candidate",
-      "text": "Could you share the salary range for this role and whether there’s an incentive or bonus structure?",
+      "text": "Could you tell me what the salary range is for this role and if there’s an incentive or bonus program? I have no more questions.",
       "question_position": null,
       "action": "role_question"
     },
@@ -207,7 +187,7 @@
     },
     {
       "speaker": "candidate",
-      "text": "No, that’s everything.",
+      "text": "I have no more questions.",
       "question_position": null,
       "action": "no_more_questions"
     },

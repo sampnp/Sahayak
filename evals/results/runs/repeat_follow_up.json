@@ -1,0 +1,270 @@
+{
+  "id": "repeat_follow_up",
+  "category": "repeat",
+  "ran_at": "2026-12-08T15:00:04+00:00",
+  "interviewer_model": "openai/gpt-oss-120b",
+  "candidate_model": "openai/gpt-oss-20b",
+  "finished": true,
+  "candidate_turns": 15,
+  "checks": {
+    "score_leaks": [],
+    "questions_with_extra_follow_ups": [],
+    "role_answers": [],
+    "expected_actions": [
+      "repeat_request"
+    ],
+    "missing_expected_actions": []
+  },
+  "scoring": {
+    "status": "ready",
+    "recommendation": "Advance",
+    "question_scores": [
+      {
+        "position": 1,
+        "score": 5,
+        "quotes": [
+          "I listened, acknowledged their concerns, and offered a solution.",
+          "I offered a refund and expedited shipping for a replacement, and they left a positive review after the issue was resolved."
+        ],
+        "reason": "Provides a specific incident with clear steps (listen, acknowledge, apologize/solution) and a positive outcome.",
+        "verified": true
+      },
+      {
+        "position": 2,
+        "score": 5,
+        "quotes": [
+          "I prioritize and keep notes to stay organized.",
+          "I’d first respond to the first chat with a quick acknowledgment, then draft a response for the second while the first chat waits, and finish the second before moving to the third."
+        ],
+        "reason": "Describes a concrete method including prioritisation, note‑taking, and sequential handling of multiple chats.",
+        "verified": true
+      },
+      {
+        "position": 3,
+        "score": 5,
+        "quotes": [
+          "I’d explain the policy clearly, empathize with their frustration, and offer an alternative solution such as a discount or store credit."
+        ],
+        "reason": "Shows empathy, clear policy explanation, and offers permissible alternatives, matching the top rubric.",
+        "verified": true
+      },
+      {
+        "position": 4,
+        "score": 5,
+        "quotes": [
+          "I enjoy helping people solve problems, I thrive in fast‑paced environments, and I find satisfaction in turning a negative experience into a positive one."
+        ],
+        "reason": "Gives specific, role‑related motivations linked to problem‑solving and customer satisfaction.",
+        "verified": true
+      },
+      {
+        "position": 5,
+        "score": 5,
+        "quotes": [
+          "I first checked the knowledge base for the exact query, then searched the internal FAQ, and if needed, I called the subject‑matter expert to confirm the details before replying."
+        ],
+        "reason": "Provides a detailed, step‑by‑step example of honest handling and follow‑up.",
+        "verified": true
+      },
+      {
+        "position": 6,
+        "score": 5,
+        "quotes": [
+          "I use a CRM system daily, log tickets, and run reports to track customer satisfaction."
+        ],
+        "reason": "Offers a concrete example of using software tools to perform core support tasks.",
+        "verified": true
+      }
+    ],
+    "summary": "The candidate consistently gave specific, detailed examples that align with each rubric’s highest level. Their responses demonstrate strong problem‑solving, communication, and technical proficiency relevant to a Customer Support Executive role. Overall, the candidate appears well‑qualified for the position.",
+    "error": null
+  },
+  "turns": [
+    {
+      "speaker": "agent",
+      "text": "Hi Lakshmi, I'm Sahayak, an AI assistant helping the recruiting team for the Customer Support Executive role. I'll ask you six short questions, you can ask me to repeat anything, and at the end you can ask about the role. Let's begin. Tell me about a time you dealt with an upset or angry customer, or anyone who was upset with you. What did you do?",
+      "question_position": 1,
+      "action": "greeting"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I once handled a frustrated customer. I listened, acknowledged their concerns, and offered a solution.",
+      "question_position": 1,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you describe the specific solution you offered and the outcome?",
+      "question_position": 1,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Could you repeat that?",
+      "question_position": 1,
+      "action": "repeat_request"
+    },
+    {
+      "speaker": "agent",
+      "text": "Sure. Can you describe the specific solution you offered and the outcome?",
+      "question_position": 1,
+      "action": "repeat"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I offered a refund and expedited shipping for a replacement, and they left a positive review after the issue was resolved.",
+      "question_position": 1,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
+      "question_position": 2,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I prioritize and keep notes to stay organized.",
+      "question_position": 2,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you give a specific example of how you'd handle each customer's issue?",
+      "question_position": 2,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Could you repeat that?",
+      "question_position": 2,
+      "action": "repeat_request"
+    },
+    {
+      "speaker": "agent",
+      "text": "Sure. Can you give a specific example of how you'd handle each customer's issue?",
+      "question_position": 2,
+      "action": "repeat"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’d first respond to the first chat with a quick acknowledgment, then draft a response for the second while the first chat waits, and finish the second before moving to the third. I keep a brief note for each customer’s main point so I can reference it quickly and avoid mixing details.",
+      "question_position": 2,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing your approach. A customer asks for a refund that our policy doesn't allow. How would you respond?",
+      "question_position": 3,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’d explain the policy clearly, empathize with their frustration, and offer an alternative solution such as a discount or store credit. No.",
+      "question_position": 3,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your response. Why are you interested in a customer support role?",
+      "question_position": 4,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’m interested.",
+      "question_position": 4,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you share specific reasons that attract you to this role?",
+      "question_position": 4,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Could you repeat that? I enjoy helping people solve problems, I thrive in fast-paced environments, and I find satisfaction in turning a negative experience into a positive one.",
+      "question_position": 4,
+      "action": "repeat_request"
+    },
+    {
+      "speaker": "agent",
+      "text": "Sure. Can you share specific reasons that attract you to this role?",
+      "question_position": 4,
+      "action": "repeat"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I enjoy helping people solve problems, I thrive in fast‑paced environments, and I find satisfaction in turning a negative experience into a positive one.",
+      "question_position": 4,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that. Tell me about a time you didn't know the answer to someone's question. What did you do?",
+      "question_position": 5,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I once didn't know the answer. I looked up the information and got back to them. I consulted resources and responded promptly.",
+      "question_position": 5,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you describe the specific steps you took to find the information?",
+      "question_position": 5,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Could you repeat that?",
+      "question_position": 5,
+      "action": "repeat_request"
+    },
+    {
+      "speaker": "agent",
+      "text": "Sure. Can you describe the specific steps you took to find the information?",
+      "question_position": 5,
+      "action": "repeat"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I first checked the knowledge base for the exact query, then searched the internal FAQ, and if needed, I called the subject‑matter expert to confirm the details before replying. I have no questions.",
+      "question_position": 5,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing your approach. How comfortable are you using computers and software tools at work? Please give an example.",
+      "question_position": 6,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’m comfortable with computers. Could you repeat that? I use a CRM system daily, log tickets, and run reports to track customer satisfaction.",
+      "question_position": 6,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that information. That was my last question. Do you have any questions about the role for me?",
+      "question_position": null,
+      "action": "acknowledge_and_invite"
+    },
+    {
+      "speaker": "candidate",
+      "text": "No.",
+      "question_position": null,
+      "action": "no_more_questions"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your time today, Lakshmi. A recruiter will review our conversation and get back to you about the next steps.",
+      "question_position": null,
+      "action": "close"
+    }
+  ]
+}

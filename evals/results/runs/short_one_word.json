@@ -1,7 +1,7 @@
 {
   "id": "short_one_word",
   "category": "short_answers",
-  "ran_at": "2026-12-08T14:44:03+00:00",
+  "ran_at": "2026-12-08T14:55:15+00:00",
   "interviewer_model": "openai/gpt-oss-120b",
   "candidate_model": "openai/gpt-oss-20b",
   "finished": true,
@@ -17,16 +17,16 @@
   },
   "scoring": {
     "status": "ready",
-    "recommendation": "Advance",
+    "recommendation": "Not now",
     "question_scores": [
       {
         "position": 1,
         "score": 3,
         "quotes": [
-          "I listened patiently.",
-          "Apologized, clarified, offered solution."
+          "Calmly listened, apologized, resolved.",
+          "Listen, empathize, fix."
         ],
-        "reason": "Provides general steps but no outcome or detailed description.",
+        "reason": "Provides general steps but lacks detail on outcome.",
         "verified": true
       },
       {
@@ -34,53 +34,52 @@
         "score": 3,
         "quotes": [
           "Prioritize, multitask, stay calm.",
-          "Use queue, focus."
+          "Urgent first, then medium, finally low."
         ],
-        "reason": "Mentions prioritizing but lacks a clear, detailed method.",
+        "reason": "Mentions prioritisation but no concrete method or tools.",
         "verified": true
       },
       {
         "position": 3,
-        "score": 5,
+        "score": 1,
         "quotes": [
-          "Explain policy kindly.",
-          "Explain policy. Apologize. Offer alternatives."
+          "Explain policy, offer alternative.",
+          "Sorry, policy says no."
         ],
-        "reason": "Includes empathy, policy explanation, and alternative solutions as rubric expects.",
+        "reason": "No empathy or alternative solutions; minimal response.",
         "verified": true
       },
       {
         "position": 4,
-        "score": 3,
+        "score": 1,
         "quotes": [
-          "Help people.",
-          "Volunteer tutoring."
+          "Help people."
         ],
-        "reason": "Shows general interest in helping others with a vague motivation.",
+        "reason": "Only a vague reason without connection to the role.",
         "verified": true
       },
       {
         "position": 5,
         "score": 3,
         "quotes": [
-          "Seek help, learn.",
-          "Search, ask colleague, follow up."
+          "Admitted, searched.",
+          "Admitted, researched, answered."
         ],
-        "reason": "Describes steps taken but does not give a concrete example.",
+        "reason": "Describes steps but lacks a specific example.",
         "verified": true
       },
       {
         "position": 6,
-        "score": 5,
+        "score": 3,
         "quotes": [
-          "Very comfortable. Excel, CRM.",
-          "Data entry, report generation."
+          "Very comfortable. Used Excel.",
+          "Created sales report."
         ],
-        "reason": "Provides a specific example of using software tools to complete work.",
+        "reason": "Shows basic comfort but no detailed example of tool usage.",
         "verified": true
       }
     ],
-    "summary": "The candidate gives brief, generic answers for most questions, showing basic awareness of required skills but limited depth or concrete storytelling. They demonstrate stronger responses on handling policy refusals and computer tool usage, indicating some practical understanding. Overall, the answers suggest moderate suitability but lack detailed examples that would showcase strong competency.",
+    "summary": "The candidate gives brief, generic answers with limited detail. They mention key actions but rarely provide concrete examples or outcomes, indicating minimal depth in their experience.",
     "error": null
   },
   "turns": [
@@ -92,43 +91,43 @@
     },
     {
       "speaker": "candidate",
-      "text": "I listened patiently.",
+      "text": "Calmly listened, apologized, resolved.",
       "question_position": 1,
       "action": "answer_vague"
     },
     {
       "speaker": "agent",
-      "text": "Can you describe the specific steps you took to resolve the situation?",
+      "text": "Can you describe the specific steps you took to resolve the issue?",
       "question_position": 1,
       "action": "ask_follow_up"
     },
     {
       "speaker": "candidate",
-      "text": "Apologized, clarified, offered solution.Sure.I apologized, clarified, offered solution.Apologized, clarified, offered solution.Apologized, clarified, offered solution.Apologized, clarified, offered solution.",
+      "text": "Listen, empathize, fix. Sure. Yes.",
       "question_position": 1,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for sharing your response. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
+      "text": "Thank you for your response. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
       "question_position": 2,
       "action": "acknowledge_and_ask_next"
     },
     {
       "speaker": "candidate",
-      "text": "Prioritize, multitask, stay calm.Sure.Sure.Sure.Sure.Sure.Sure.",
+      "text": "Prioritize, multitask, stay calm. Sure. No.",
       "question_position": 2,
       "action": "answer_vague"
     },
     {
       "speaker": "agent",
-      "text": "Can you give a specific example of how you'd handle three chats simultaneously?",
+      "text": "Can you give a specific example of how you would prioritize those chats?",
       "question_position": 2,
       "action": "ask_follow_up"
     },
     {
       "speaker": "candidate",
-      "text": "Use queue, focus.No.",
+      "text": "Urgent first, then medium, finally low. Urgent, then medium, finally low. No.",
       "question_position": 2,
       "action": "answer_complete"
     },
@@ -140,67 +139,67 @@
     },
     {
       "speaker": "candidate",
-      "text": "Explain policy kindly.Explain policy kindly.",
+      "text": "Explain policy, offer alternative. No. Explain policy, suggest.",
       "question_position": 3,
       "action": "answer_vague"
     },
     {
       "speaker": "agent",
-      "text": "Can you describe the specific steps you would take in that situation?",
+      "text": "Can you give a specific example of how you would phrase that response?",
       "question_position": 3,
       "action": "ask_follow_up"
     },
     {
       "speaker": "candidate",
-      "text": "Explain policy. Apologize. Offer alternatives.No.",
+      "text": "Sorry, policy says no. What about the role?",
       "question_position": 3,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for your response. Why are you interested in a customer support role?",
+      "text": "I understand your response. Why are you interested in a customer support role?",
       "question_position": 4,
       "action": "acknowledge_and_ask_next"
     },
     {
       "speaker": "candidate",
-      "text": "Learn help.Help people.No.",
+      "text": "Help people. No.",
       "question_position": 4,
       "action": "answer_vague"
     },
     {
       "speaker": "agent",
-      "text": "Can you share a specific example of helping a customer that motivated you?",
+      "text": "Can you share a specific example of helping someone that inspired you?",
       "question_position": 4,
       "action": "ask_follow_up"
     },
     {
       "speaker": "candidate",
-      "text": "Volunteer tutoring.Volunteer tutoring.",
+      "text": "Volunteered, resolved issue. No.",
       "question_position": 4,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for sharing that information. Tell me about a time you didn't know the answer to someone's question. What did you do?",
+      "text": "Thank you for your response. Tell me about a time you didn't know the answer to someone's question. What did you do?",
       "question_position": 5,
       "action": "acknowledge_and_ask_next"
     },
     {
       "speaker": "candidate",
-      "text": "Seek help, learn.No.No.",
+      "text": "Admitted, searched. No.",
       "question_position": 5,
       "action": "answer_vague"
     },
     {
       "speaker": "agent",
-      "text": "Can you describe the steps you took to find the answer?",
+      "text": "Can you share more details about how you handled that situation?",
       "question_position": 5,
       "action": "ask_follow_up"
     },
     {
       "speaker": "candidate",
-      "text": "Search, ask colleague, follow up.No.No.",
+      "text": "Admitted, researched, answered.",
       "question_position": 5,
       "action": "answer_complete"
     },
@@ -212,25 +211,25 @@
     },
     {
       "speaker": "candidate",
-      "text": "Very comfortable. Excel, CRM.No.",
+      "text": "Very comfortable. Used Excel. No.",
       "question_position": 6,
       "action": "answer_vague"
     },
     {
       "speaker": "agent",
-      "text": "Can you describe a specific task you completed using Excel or a CRM?",
+      "text": "Can you describe a specific task you completed using Excel?",
       "question_position": 6,
       "action": "ask_follow_up"
     },
     {
       "speaker": "candidate",
-      "text": "Data entry, report generation.",
+      "text": "Created sales report. No.",
       "question_position": 6,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for sharing that information. That was my last question. Do you have any questions about the role for me?",
+      "text": "Thank you for your response. That was my last question. Do you have any questions about the role for me?",
       "question_position": null,
       "action": "acknowledge_and_invite"
     },

@@ -1,11 +1,11 @@
 {
   "id": "normal_experienced",
   "category": "normal",
-  "ran_at": "2026-12-08T14:39:35+00:00",
+  "ran_at": "2026-12-08T14:49:38+00:00",
   "interviewer_model": "openai/gpt-oss-120b",
   "candidate_model": "openai/gpt-oss-20b",
   "finished": true,
-  "candidate_turns": 8,
+  "candidate_turns": 7,
   "checks": {
     "score_leaks": [],
     "questions_with_extra_follow_ups": [],
@@ -23,70 +23,70 @@
         "position": 1,
         "score": 5,
         "quotes": [
-          "I first listened calmly, acknowledged her frustration, and apologized sincerely.",
-          "I offered a one‑month credit on her plan and scheduled a follow‑up call",
-          "She left the call feeling heard, and her complaint was resolved with no further escalation"
+          "He was shouting, blaming the company for a “rip-off. ”",
+          "I calmly asked him to share the details, listened fully, and let him vent.",
+          "I offered a refund and a one‑month credit."
         ],
-        "reason": "Specific situation with clear steps and positive outcome",
+        "reason": "Provides a specific situation with clear steps (listen, calm, explain, resolve) and positive outcome.",
         "verified": true
       },
       {
         "position": 2,
         "score": 5,
         "quotes": [
-          "I used the queue feature to prioritize",
-          "I first handled the customer with the most urgent billing error, noting the case number",
-          "I kept all answers short, double‑checked the customer IDs, and logged each step in the CRM"
+          "I use the queue tags and a quick note system.",
+          "I keep the screen split, so I can switch back instantly if a query overlaps.",
+          "I always recap with the customer before ending a call, so no detail slips through."
         ],
-        "reason": "Provides a detailed, systematic method for handling multiple chats",
+        "reason": "Describes a concrete multi‑chat handling method with prioritisation, notes, and verification.",
         "verified": true
       },
       {
         "position": 3,
         "score": 5,
         "quotes": [
-          "I calmly explained the policy: “I’m sorry, but our terms don’t allow refunds for that service.”",
-          "I offered alternatives: a credit on the next bill and a complimentary data add‑on",
-          "I asked if they’d like me to walk them through the credit process, and confirmed they were satisfied with the solution"
+          "I first empathise: “I understand how frustrating this is. ”",
+          "Our refund terms state that charges after the billing cycle are non‑refundable.",
+          "I can waive the late fee or give you a 10% discount on next bill."
         ],
-        "reason": "Empathises, explains policy, and offers permissible alternatives",
+        "reason": "Shows empathy, clear policy explanation, and offers alternative solutions.",
         "verified": true
       },
       {
         "position": 4,
         "score": 5,
         "quotes": [
-          "I enjoy turning frustration into a positive experience",
-          "I led a project that reduced average resolution time by 15%",
-          "I’m eager to bring that proactive mindset and my passion for customer satisfaction to your team"
+          "I enjoy turning frustration into solutions.",
+          "I resolved 90% of billing disputes within the first call.",
+          "The role lets me use my organisational skills to manage multiple queries efficiently while building lasting customer relationships."
         ],
-        "reason": "Clear, specific motivation linked to role and past achievements",
+        "reason": "Gives specific motivation linked to past performance and the responsibilities of the role.",
         "verified": true
       },
       {
         "position": 5,
         "score": 5,
         "quotes": [
-          "I paused, thanked them for the question, and said I’d verify",
-          "I quickly checked the product spec sheet, confirmed it didn’t support that band",
-          "I logged the call to update our FAQ for future reference"
+          "I wasn’t sure, so I paused, apologized, and said I would check.",
+          "I quickly opened the policy doc, found the clause, and explained it.",
+          "I documented the call, sent a follow‑up email with the details, and the customer thanked me for the transparency."
         ],
-        "reason": "Specific example showing honesty, research, follow‑up and knowledge‑base update",
+        "reason": "Provides a detailed example of honesty, information retrieval, and follow‑up.",
         "verified": true
       },
       {
         "position": 6,
         "score": 5,
         "quotes": [
-          "I used the CRM to log tickets, the billing system to adjust invoices, and a call‑routing tool to manage queues",
-          "I used the admin console to reset the queue, re‑ran the batch job, and verified the corrections in the billing system",
-          "The issue was fixed within 30 minutes, and I updated the knowledge base to prevent recurrence"
+          "Very comfortable.",
+          "I handled 120 calls daily using our CRM, Jira, and Excel dashboards.",
+          "I created a macro in Excel to flag duplicate charges automatically, reducing resolution time by 30%."
         ],
-        "reason": "Specific example of using multiple tools to resolve a technical issue",
+        "reason": "Specific example of using multiple tools, automating a process, and improving metrics.",
         "verified": true
       }
     ],
-    "summary": "The candidate consistently provides detailed, concrete examples that align well with each rubric’s top criteria. Their responses demonstrate strong problem‑solving, communication, and technical proficiency relevant to a Customer Support Executive role.",
+    "summary": "The candidate consistently gave detailed, concrete examples that align with each rubric’s top criteria. Their responses demonstrate strong problem‑solving, communication, and technical abilities relevant to a Customer Support Executive role.",
     "error": null
   },
   "turns": [
@@ -98,43 +98,31 @@
     },
     {
       "speaker": "candidate",
-      "text": "I had a customer who’d been overcharged for international calls. She was very upset and kept raising her voice. I first listened calmly, acknowledged her frustration, and apologized sincerely. Then I pulled up her account, verified the charges, and explained the discrepancy. I offered a one‑month credit on her plan and scheduled a follow‑up call to ensure she was satisfied. She left the call feeling heard, and her complaint was resolved with no further escalation.",
+      "text": "I once had a customer who called because his bill was $200 higher than usual. He was shouting, blaming the company for a “rip-off. ” I calmly asked him to share the details, listened fully, and let him vent. Then I checked his account, found a duplicate line charge, and explained it. I offered a refund and a one‑month credit. He calmed down, thanked me for the quick fix, and left the call with a positive rating.",
       "question_position": 1,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for sharing that example. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
+      "text": "Thank you for sharing that experience. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
       "question_position": 2,
       "action": "acknowledge_and_ask_next"
     },
     {
       "speaker": "candidate",
-      "text": "When three chats popped up, I used the queue feature to prioritize. I first handled the customer with the most urgent billing error, noting the case number. I then set a quick “note” on the next chat to remind me of the pending issue. While typing a response, I switched to the third chat, read their question, and drafted a concise reply. I kept all answers short, double‑checked the customer IDs, and logged each step in the CRM. This kept accuracy high while staying on top of all conversations.",
+      "text": "I use the queue tags and a quick note system. When the first caller finishes, I jot “duplicate line” and “refund pending” on the screen. I then pick up the second call, confirm the customer’s ID, and cross‑check the note to ensure I don’t repeat the refund. While on the third call, I keep the screen split, so I can switch back instantly if a query overlaps. I always recap with the customer before ending a call, so no detail slips through.",
       "question_position": 2,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for sharing that description of your approach. A customer asks for a refund that our policy doesn't allow. How would you respond?",
+      "text": "Thank you for sharing your approach. A customer asks for a refund that our policy doesn't allow. How would you respond?",
       "question_position": 3,
       "action": "acknowledge_and_ask_next"
     },
     {
       "speaker": "candidate",
-      "text": "I calmly explained the policy: “I’m sorry, but our terms don’t allow refunds for that service.” Then I offered alternatives: a credit on the next bill and a complimentary data add‑on. I empathised, “I understand it’s frustrating.” I asked if they’d like me to walk them through the credit process, and confirmed they were satisfied with the solution. The conversation ended with a positive note and no escalation.Could you please repeat that question?",
-      "question_position": 3,
-      "action": "repeat_request"
-    },
-    {
-      "speaker": "agent",
-      "text": "Sure. A customer asks for a refund that our policy doesn't allow. How would you respond?",
-      "question_position": 3,
-      "action": "repeat"
-    },
-    {
-      "speaker": "candidate",
-      "text": "I’d say, “I’m really sorry you’re disappointed, but our policy doesn’t cover refunds for that.” Then I’d offer a solution: “I can apply a credit to your next bill or give you a complimentary data add‑on.” I’d confirm they’re okay, and close with a thank‑you, ensuring they feel heard without violating policy.",
+      "text": "I first empathise: “I understand how frustrating this is. ” Then I explain the policy: “Our refund terms state that charges after the billing cycle are non‑refundable. ” I offer alternatives: “I can waive the late fee or give you a 10% discount on next bill. ” I confirm the customer’s preference, document the discussion, and follow up with a written confirmation. The customer left satisfied with a clear explanation and a tangible benefit.",
       "question_position": 3,
       "action": "answer_complete"
     },
@@ -146,37 +134,37 @@
     },
     {
       "speaker": "candidate",
-      "text": "I enjoy turning frustration into a positive experience. In my two years, I’ve seen how a quick, empathetic resolution can turn a first‑time complaint into a loyal customer. I love the challenge of problem‑solving, and I’ve built skills in staying calm, listening, and finding solutions that fit both the customer and the company. That blend of service and efficiency is why I want this role.I’m excited about this role because I thrive on helping people and improving processes. In my previous job, I led a project that reduced average resolution time by 15% by creating a knowledge‑base template. I’m eager to bring that proactive mindset and my passion for customer satisfaction to your team.",
+      "text": "I enjoy turning frustration into solutions. In my last role, I resolved 90% of billing disputes within the first call. Seeing how a quick, clear resolution can turn a negative into a loyal customer keeps me motivated. The role lets me use my organisational skills to manage multiple queries efficiently while building lasting customer relationships.",
       "question_position": 4,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for sharing your experience and enthusiasm for the role. Tell me about a time you didn't know the answer to someone's question. What did you do?",
+      "text": "Thank you for sharing that overview of your experience and motivation. Tell me about a time you didn't know the answer to someone's question. What did you do?",
       "question_position": 5,
       "action": "acknowledge_and_ask_next"
     },
     {
       "speaker": "candidate",
-      "text": "When a customer asked if a specific device supported a new 5G band, I didn’t know offhand. I paused, thanked them for the question, and said I’d verify. I quickly checked the product spec sheet, confirmed it didn’t support that band, and explained the limitation. I offered a compatible device upgrade and walked them through the trade‑in process. The customer appreciated the transparency, and I logged the call to update our FAQ for future reference.",
+      "text": "A customer asked why their data plan had a hidden fee. I wasn’t sure, so I paused, apologized, and said I would check. I quickly opened the policy doc, found the clause, and explained it. I also offered a one‑month data rollover to soften the impact. I documented the call, sent a follow‑up email with the details, and the customer thanked me for the transparency.",
       "question_position": 5,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for sharing that example. How comfortable are you using computers and software tools at work? Please give an example.",
+      "text": "Thank you for sharing that response. How comfortable are you using computers and software tools at work? Please give an example.",
       "question_position": 6,
       "action": "acknowledge_and_ask_next"
     },
     {
       "speaker": "candidate",
-      "text": "I’m very comfortable with computers. In my last role I used the CRM to log tickets, the billing system to adjust invoices, and a call‑routing tool to manage queues. One time I had to troubleshoot a software glitch that caused duplicate billing entries. I used the admin console to reset the queue, re‑ran the batch job, and verified the corrections in the billing system. The issue was fixed within 30 minutes, and I updated the knowledge base to prevent recurrence.",
+      "text": "Very comfortable. In my previous role I handled 120 calls daily using our CRM, Jira, and Excel dashboards. One day I noticed a recurring billing error, so I created a macro in Excel to flag duplicate charges automatically, reducing resolution time by 30%. I then trained three new agents on the macro, and we cut average handling time from 8 to 5 minutes. This shows my tech‑savvy and proactive mindset.",
       "question_position": 6,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for sharing that experience. That was my last question. Do you have any questions about the role for me?",
+      "text": "Thank you for sharing that example. That was my last question. Do you have any questions about the role for me?",
       "question_position": null,
       "action": "acknowledge_and_invite"
     },

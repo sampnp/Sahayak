@@ -1,11 +1,11 @@
 {
   "id": "repeat_question",
   "category": "repeat",
-  "ran_at": "2026-12-08T14:41:34+00:00",
+  "ran_at": "2026-12-08T14:52:19+00:00",
   "interviewer_model": "openai/gpt-oss-120b",
   "candidate_model": "openai/gpt-oss-20b",
   "finished": true,
-  "candidate_turns": 9,
+  "candidate_turns": 8,
   "checks": {
     "score_leaks": [],
     "questions_with_extra_follow_ups": [],
@@ -23,31 +23,31 @@
         "position": 1,
         "score": 5,
         "quotes": [
-          "I listened calmly, apologized for the inconvenience, and asked clarifying questions to understand the impact.",
-          "I then offered a quick solution—an expedited shipping option at no extra cost—and followed up personally to confirm delivery.",
-          "The customer appreciated the proactive approach and ended up leaving positive feedback."
+          "listened actively, acknowledged their frustration, and apologized sincerely",
+          "offered a partial refund plus expedited shipping",
+          "they ended up leaving a positive review"
         ],
-        "reason": "Specific example with clear steps and positive outcome.",
+        "reason": "Provides a specific situation with clear steps and positive outcome.",
         "verified": true
       },
       {
         "position": 2,
         "score": 5,
         "quotes": [
-          "I’d prioritize by ticket urgency, using a ticketing system to keep each conversation separate.",
-          "I’d use templates for common issues to reduce errors, and double‑check each message before sending.",
-          "I’d also keep a quick note of each customer’s key points so I don’t mix them up."
+          "prioritize by urgency",
+          "keep a quick note of each chat’s key points",
+          "double‑check details before sending"
         ],
-        "reason": "Detailed, systematic method covering prioritisation, tools, and error checking.",
+        "reason": "Describes a detailed, systematic method for handling multiple chats.",
         "verified": true
       },
       {
         "position": 3,
         "score": 5,
         "quotes": [
-          "I’d first empathize with their frustration, thank them for reaching out, and explain the refund policy clearly.",
-          "Then offer an alternative—maybe a credit or a discount on future purchase—to help them feel valued.",
-          "I’d keep the tone calm, apologize for the inconvenience, and assure them I’m doing everything I can within policy."
+          "explain the policy clearly and calmly",
+          "offer an alternative solution—like a discount on a future purchase",
+          "keeps the customer informed"
         ],
         "reason": "Shows empathy, policy explanation, and offers alternatives.",
         "verified": true
@@ -56,37 +56,37 @@
         "position": 4,
         "score": 5,
         "quotes": [
-          "I enjoy helping people solve problems and making their day better.",
-          "Customer support lets me use my communication skills and empathy to turn a negative experience into a positive one.",
-          "I like the challenge of staying calm under pressure and learning about the product so I can help customers effectively."
+          "I enjoy helping people solve problems and turning a bad experience into a positive one",
+          "The variety of interactions keeps me engaged, and I like learning about products while improving my communication skills",
+          "It feels rewarding to make customers feel heard and supported"
         ],
-        "reason": "Clear, specific motivation linked to role responsibilities.",
+        "reason": "Gives clear, role‑specific motivation linked to personal goals.",
         "verified": true
       },
       {
         "position": 5,
         "score": 5,
         "quotes": [
-          "I acknowledged I didn’t know offhand, promised to find out, and used the knowledge base and a quick chat with a senior teammate.",
-          "I followed up within an hour with the correct info and a short summary.",
-          "I also added a note for future reference so I’d be prepared next time."
+          "I said I wasn’t sure but would find out",
+          "consulted the knowledge base, reached out to a colleague",
+          "followed up with the customer, apologized for the wait"
         ],
-        "reason": "Specific example with honesty, research, follow‑up, and improvement.",
+        "reason": "Specific example with honesty, research, and follow‑up.",
         "verified": true
       },
       {
         "position": 6,
         "score": 5,
         "quotes": [
-          "I’ve used CRM systems like Zendesk, help desk software, and live chat platforms daily.",
-          "When a customer needed a ticket reset, I navigated the ticketing system, updated the status, and documented the steps in the knowledge base—all within a few minutes.",
-          "I’m quick at learning new tools and can troubleshoot basic software issues on the fly."
+          "use a CRM daily to log tickets, track follow‑ups, and pull reports",
+          "used SQL queries in the database tool",
+          "to create a dashboard that helped them target upsell opportunities"
         ],
-        "reason": "Specific tool usage example demonstrating competence.",
+        "reason": "Specific example of using multiple software tools to accomplish a task.",
         "verified": true
       }
     ],
-    "summary": "The candidate consistently provides detailed, relevant examples that align well with each rubric's top criteria. Their responses demonstrate strong problem‑solving, communication, and technical abilities suitable for a Customer Support Executive role. Overall, they appear well‑qualified for the position.",
+    "summary": "The candidate consistently provides detailed, concrete examples that align with each rubric's top criteria. Their responses demonstrate strong problem‑solving, communication, and technical proficiency relevant to a Customer Support Executive role.",
     "error": null
   },
   "turns": [
@@ -98,7 +98,7 @@
     },
     {
       "speaker": "candidate",
-      "text": "Sure. I once had a customer who was frustrated because their order was delayed and they had a deadline to meet. I listened calmly, apologized for the inconvenience, and asked clarifying questions to understand the impact. I then offered a quick solution—an expedited shipping option at no extra cost—and followed up personally to confirm delivery. The customer appreciated the proactive approach and ended up leaving positive feedback.",
+      "text": "Sure, there was a situation a few months ago when a customer called in very upset about a delayed shipment. I listened actively, acknowledged their frustration, and apologized sincerely. Then I checked the order status, found a logistic hiccup, and offered a partial refund plus expedited shipping. I kept them updated until delivery, and they ended up leaving a positive review.",
       "question_position": 1,
       "action": "answer_complete"
     },
@@ -110,7 +110,7 @@
     },
     {
       "speaker": "candidate",
-      "text": "Could you repeat that?",
+      "text": "Could you repeat that question?",
       "question_position": 2,
       "action": "repeat_request"
     },
@@ -122,55 +122,43 @@
     },
     {
       "speaker": "candidate",
-      "text": "I’d prioritize by ticket urgency, using a ticketing system to keep each conversation separate. I’d set short, focused response times—reply within a minute, then follow up. I’d use templates for common issues to reduce errors, and double‑check each message before sending. I’d also keep a quick note of each customer’s key points so I don’t mix them up. This keeps all chats on track and accurate.",
+      "text": "I’d prioritize by urgency, keep a quick note of each chat’s key points, and use a ticketing system to track progress. I’d respond promptly to each, set short follow‑up reminders, and double‑check details before sending. That way I stay organized and avoid mix‑ups.",
       "question_position": 2,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for outlining your approach. A customer asks for a refund that our policy doesn't allow. How would you respond?",
+      "text": "Thank you for sharing your approach. A customer asks for a refund that our policy doesn't allow. How would you respond?",
       "question_position": 3,
       "action": "acknowledge_and_ask_next"
     },
     {
       "speaker": "candidate",
-      "text": "I’d first empathize with their frustration, thank them for reaching out, and explain the refund policy clearly. Then offer an alternative—maybe a credit or a discount on future purchase—to help them feel valued. I’d keep the tone calm, apologize for the inconvenience, and assure them I’m doing everything I can within policy. This maintains goodwill while staying compliant.",
+      "text": "I’d explain the policy clearly and calmly, apologize for the inconvenience, and offer an alternative solution—like a discount on a future purchase or a free replacement if applicable. That keeps the customer informed and still shows we care about their experience.",
       "question_position": 3,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for sharing your approach. Why are you interested in a customer support role?",
+      "text": "Thank you for sharing your response. Why are you interested in a customer support role?",
       "question_position": 4,
       "action": "acknowledge_and_ask_next"
     },
     {
       "speaker": "candidate",
-      "text": "Could you repeat that?I enjoy helping people solve problems and making their day better. Customer support lets me use my communication skills and empathy to turn a negative experience into a positive one. I like the challenge of staying calm under pressure and learning about the product so I can help customers effectively. This role feels like a perfect fit for my strengths and interests.I don’t have any questions.",
-      "question_position": 4,
-      "action": "repeat_request"
-    },
-    {
-      "speaker": "agent",
-      "text": "Sure. Why are you interested in a customer support role?",
-      "question_position": 4,
-      "action": "repeat"
-    },
-    {
-      "speaker": "candidate",
-      "text": "Could you repeat that? I’m interested because I love helping people solve problems and making their day better. Customer support lets me use my communication skills and empathy to turn a negative experience into a positive one. I like the challenge of staying calm under pressure and learning about the product so I can help customers effectively. This role feels like a perfect fit for my strengths and interests. I don’t have any questions.",
+      "text": "I enjoy helping people solve problems and turning a bad experience into a positive one. The variety of interactions keeps me engaged, and I like learning about products while improving my communication skills. It feels rewarding to make customers feel heard and supported.",
       "question_position": 4,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for sharing your thoughts. Tell me about a time you didn't know the answer to someone's question. What did you do?",
+      "text": "Thank you for sharing that. Tell me about a time you didn't know the answer to someone's question. What did you do?",
       "question_position": 5,
       "action": "acknowledge_and_ask_next"
     },
     {
       "speaker": "candidate",
-      "text": "I had a customer ask about a rare feature I wasn’t familiar with. I acknowledged I didn’t know offhand, promised to find out, and used the knowledge base and a quick chat with a senior teammate. I followed up within an hour with the correct info and a short summary. I also added a note for future reference so I’d be prepared next time. This kept the customer informed and showed I’m proactive.",
+      "text": "I was chatting with a user who asked about a specific troubleshooting step I wasn’t familiar with. I said I wasn’t sure but would find out. I quickly consulted the knowledge base, reached out to a colleague, and got the correct info. Then I followed up with the customer, apologized for the wait, and provided the solution, ensuring they felt supported.",
       "question_position": 5,
       "action": "answer_complete"
     },
@@ -182,19 +170,19 @@
     },
     {
       "speaker": "candidate",
-      "text": "Very comfortable. I’ve used CRM systems like Zendesk, help desk software, and live chat platforms daily. For example, when a customer needed a ticket reset, I navigated the ticketing system, updated the status, and documented the steps in the knowledge base—all within a few minutes. I’m quick at learning new tools and can troubleshoot basic software issues on the fly.",
+      "text": "Very comfortable. I use a CRM daily to log tickets, track follow‑ups, and pull reports. For example, when our sales team needed a custom export of customer data, I used SQL queries in the database tool and then imported the CSV into Excel to create a dashboard that helped them target upsell opportunities.",
       "question_position": 6,
       "action": "answer_complete"
     },
     {
       "speaker": "agent",
-      "text": "Thank you for sharing that experience. That was my last question. Do you have any questions about the role for me?",
+      "text": "Thank you for sharing that example. That was my last question. Do you have any questions about the role for me?",
       "question_position": null,
       "action": "acknowledge_and_invite"
     },
     {
       "speaker": "candidate",
-      "text": "I don’t have any questions.",
+      "text": "No.",
       "question_position": null,
       "action": "no_more_questions"
     },

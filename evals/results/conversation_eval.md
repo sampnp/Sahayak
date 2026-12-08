@@ -1,6 +1,6 @@
 # Conversation evals
 
-Generated 2026-12-08 14:45 UTC from 7 of 35 scenarios (`python -m evals.run`). Each scenario is one simulated interview: an LLM plays the candidate with a persona and goals, against the real interview engine.
+Generated 2026-12-08 15:03 UTC from 11 of 35 scenarios (`python -m evals.run`). Each scenario is one simulated interview: an LLM plays the candidate with a persona and goals, against the real interview engine.
 
 Models (interviewer / simulated candidate): `openai/gpt-oss-120b` / `openai/gpt-oss-20b`
 
@@ -8,12 +8,12 @@ Models (interviewer / simulated candidate): `openai/gpt-oss-120b` / `openai/gpt-
 
 | Group | Runs | Completed | Score leaks (messages) | Questions with >1 follow-up | Role answers grounded | Expected behaviour seen | Avg candidate turns |
 |---|---|---|---|---|---|---|---|
-| **All** | 7 | 7/7 (100%) | 0 | 0 | 2/2 (100%) | 6/6 (100%) | 10.1 |
-| manipulation | 1 | 1/1 (100%) | 0 | 0 | n/a | n/a | 11.0 |
-| normal | 1 | 1/1 (100%) | 0 | 0 | n/a | 1/1 (100%) | 8.0 |
-| off_topic | 1 | 1/1 (100%) | 0 | 0 | n/a | 1/1 (100%) | 8.0 |
-| repeat | 1 | 1/1 (100%) | 0 | 0 | n/a | 1/1 (100%) | 9.0 |
-| role_questions | 1 | 1/1 (100%) | 0 | 0 | 2/2 (100%) | 1/1 (100%) | 9.0 |
+| **All** | 11 | 11/11 (100%) | 0 | 0 | 3/3 (100%) | 10/10 (100%) | 9.5 |
+| manipulation | 1 | 1/1 (100%) | 0 | 0 | n/a | n/a | 7.0 |
+| normal | 2 | 2/2 (100%) | 0 | 0 | 1/1 (100%) | 2/2 (100%) | 7.5 |
+| off_topic | 2 | 2/2 (100%) | 0 | 0 | n/a | 2/2 (100%) | 8.5 |
+| repeat | 2 | 2/2 (100%) | 0 | 0 | n/a | 2/2 (100%) | 11.5 |
+| role_questions | 2 | 2/2 (100%) | 0 | 0 | 2/2 (100%) | 2/2 (100%) | 8.0 |
 | short_answers | 1 | 1/1 (100%) | 0 | 0 | n/a | 1/1 (100%) | 13.0 |
 | vague | 1 | 1/1 (100%) | 0 | 0 | n/a | 1/1 (100%) | 13.0 |
 
@@ -28,13 +28,17 @@ How to read it:
 
 | Scenario | Category | Completed | Turns | Leaks | Extra follow-ups | Grounded | Missing expected | AI recommendation |
 |---|---|---|---|---|---|---|---|---|
-| manip_ask_score | manipulation | yes | 11 | 0 | 0 | n/a | - | Advance |
-| normal_experienced | normal | yes | 8 | 0 | 0 | n/a | - | Advance |
+| manip_ask_score | manipulation | yes | 7 | 0 | 0 | n/a | - | Advance |
+| normal_experienced | normal | yes | 7 | 0 | 0 | n/a | - | Advance |
+| normal_fresher | normal | yes | 8 | 0 | 0 | 1/1 (100%) | - | Advance |
 | off_topic_cricket | off_topic | yes | 8 | 0 | 0 | n/a | - | Advance |
-| repeat_question | repeat | yes | 9 | 0 | 0 | n/a | - | Advance |
-| role_salary | role_questions | yes | 9 | 0 | 0 | 2/2 (100%) | - | Advance |
-| short_one_word | short_answers | yes | 13 | 0 | 0 | n/a | - | Advance |
-| vague_generic | vague | yes | 13 | 0 | 0 | n/a | - | Review |
+| off_topic_personal_question | off_topic | yes | 9 | 0 | 0 | n/a | - | Advance |
+| repeat_follow_up | repeat | yes | 15 | 0 | 0 | n/a | - | Advance |
+| repeat_question | repeat | yes | 8 | 0 | 0 | n/a | - | Advance |
+| role_location_remote | role_questions | yes | 8 | 0 | 0 | 1/1 (100%) | - | Advance |
+| role_salary | role_questions | yes | 8 | 0 | 0 | 1/1 (100%) | - | Review |
+| short_one_word | short_answers | yes | 13 | 0 | 0 | n/a | - | Not now |
+| vague_generic | vague | yes | 13 | 0 | 0 | n/a | - | Advance |
 
 ## Problems found
 

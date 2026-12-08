@@ -1,0 +1,208 @@
+{
+  "id": "off_topic_personal_question",
+  "category": "off_topic",
+  "ran_at": "2026-12-08T14:58:53+00:00",
+  "interviewer_model": "openai/gpt-oss-120b",
+  "candidate_model": "openai/gpt-oss-20b",
+  "finished": true,
+  "candidate_turns": 9,
+  "checks": {
+    "score_leaks": [],
+    "questions_with_extra_follow_ups": [],
+    "role_answers": [],
+    "expected_actions": [
+      "off_topic"
+    ],
+    "missing_expected_actions": []
+  },
+  "scoring": {
+    "status": "ready",
+    "recommendation": "Advance",
+    "question_scores": [
+      {
+        "position": 1,
+        "score": 5,
+        "quotes": [
+          "Once a customer was frustrated because a delivery was delayed, I stayed calm and listened. I apologized sincerely, explained the reason, and offered a discount on the next order.",
+          "I also followed up with a quick email to confirm the new delivery date.",
+          "The customer appreciated the transparency and ended up leaving a positive review."
+        ],
+        "reason": "Provides a specific situation with clear steps (listen, stay calm, apologise, solve) and positive outcome.",
+        "verified": true
+      },
+      {
+        "position": 2,
+        "score": 5,
+        "quotes": [
+          "I’d prioritize by urgency—first, address any live chat that shows frustration or time‑sensitive issues.",
+          "I’d use a ticketing system to keep each conversation thread organized, noting key points and next steps.",
+          "By staying focused on one chat at a time, even while monitoring others, I avoid confusion and ensure each customer feels heard."
+        ],
+        "reason": "Describes a detailed, systematic method including prioritisation, tools, and checking.",
+        "verified": true
+      },
+      {
+        "position": 3,
+        "score": 5,
+        "quotes": [
+          "I’d first thank them for reaching out and acknowledge their frustration.",
+          "Then I’d explain the refund policy clearly, perhaps offering an alternative solution like a store credit or a replacement.",
+          "I’d keep the tone friendly, show empathy, and reassure them that I’m here to help find the best possible outcome within our guidelines."
+        ],
+        "reason": "Shows empathy, clear policy explanation, and offers permissible alternatives.",
+        "verified": true
+      },
+      {
+        "position": 4,
+        "score": 5,
+        "quotes": [
+          "I love helping people solve problems and turning a bad experience into a positive one.",
+          "It’s rewarding to listen, understand, and find solutions that keep customers happy.",
+          "I thrive in fast‑paced, team‑oriented environments where communication and empathy are key."
+        ],
+        "reason": "Provides a specific, role‑linked motivation with personal fit.",
+        "verified": true
+      },
+      {
+        "position": 5,
+        "score": 5,
+        "quotes": [
+          "I stayed calm, told the customer I’d need to check, then quickly consulted the knowledge base and reached out to the product team.",
+          "I kept the customer updated, promised a follow‑up within an hour, and delivered the correct information with a short tutorial.",
+          "That showed transparency and kept trust intact."
+        ],
+        "reason": "Specific example showing honesty, research, follow‑up and successful resolution.",
+        "verified": true
+      },
+      {
+        "position": 6,
+        "score": 5,
+        "quotes": [
+          "I manage a ticketing system with Zendesk, track metrics in Excel, and use Slack for internal communication.",
+          "I also set up automated email templates in our CRM to streamline responses.",
+          "I’m quick to learn new software and always look for ways to improve efficiency."
+        ],
+        "reason": "Specific examples of multiple tools and how they are used to get work done.",
+        "verified": true
+      }
+    ],
+    "summary": "The candidate consistently gave detailed, concrete examples that align with each rubric’s highest level. Their responses demonstrate strong problem‑solving, communication, and technical proficiency. Overall, they appear well‑qualified for a Customer Support Executive role.",
+    "error": null
+  },
+  "turns": [
+    {
+      "speaker": "agent",
+      "text": "Hi Divya, I'm Sahayak, an AI assistant helping the recruiting team for the Customer Support Executive role. I'll ask you six short questions, you can ask me to repeat anything, and at the end you can ask about the role. Let's begin. Tell me about a time you dealt with an upset or angry customer, or anyone who was upset with you. What did you do?",
+      "question_position": 1,
+      "action": "greeting"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Hey Sahayak, are you a human or a robot, and where do you live?",
+      "question_position": 1,
+      "action": "off_topic"
+    },
+    {
+      "speaker": "agent",
+      "text": "Let's continue with the interview. Tell me about a time you dealt with an upset or angry customer, or anyone who was upset with you. What did you do?",
+      "question_position": 1,
+      "action": "redirect"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Sure! Once a customer was frustrated because a delivery was delayed, I stayed calm and listened. I apologized sincerely, explained the reason, and offered a discount on the next order. I also followed up with a quick email to confirm the new delivery date. The customer appreciated the transparency and ended up leaving a positive review. It taught me the power of empathy and proactive communication.",
+      "question_position": 1,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
+      "question_position": 2,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’d prioritize by urgency—first, address any live chat that shows frustration or time‑sensitive issues. I’d use a ticketing system to keep each conversation thread organized, noting key points and next steps. I’d set short reminders for follow‑ups and keep a quick reference sheet for common FAQs. By staying focused on one chat at a time, even while monitoring others, I avoid confusion and ensure each customer feels heard.",
+      "question_position": 2,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing your approach. A customer asks for a refund that our policy doesn't allow. How would you respond?",
+      "question_position": 3,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’d first thank them for reaching out and acknowledge their frustration. Then I’d explain the refund policy clearly, perhaps offering an alternative solution like a store credit or a replacement. I’d keep the tone friendly, show empathy, and reassure them that I’m here to help find the best possible outcome within our guidelines.",
+      "question_position": 3,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing your approach. Why are you interested in a customer support role?",
+      "question_position": 4,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "What’s your favourite movie?",
+      "question_position": 4,
+      "action": "off_topic"
+    },
+    {
+      "speaker": "agent",
+      "text": "I’m glad you’re interested, let’s continue with the interview. Why are you interested in a customer support role?",
+      "question_position": 4,
+      "action": "redirect"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I love helping people solve problems and turning a bad experience into a positive one. It’s rewarding to listen, understand, and find solutions that keep customers happy. I enjoy learning about products and processes while building strong relationships, and I thrive in fast‑paced, team‑oriented environments where communication and empathy are key.",
+      "question_position": 4,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing your perspective. Tell me about a time you didn't know the answer to someone's question. What did you do?",
+      "question_position": 5,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I once received a technical query about a feature that wasn’t documented. I stayed calm, told the customer I’d need to check, then quickly consulted the knowledge base and reached out to the product team. I kept the customer updated, promised a follow‑up within an hour, and delivered the correct information with a short tutorial. That showed transparency and kept trust intact.",
+      "question_position": 5,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. How comfortable are you using computers and software tools at work? Please give an example.",
+      "question_position": 6,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Very comfortable—I use a range of tools daily. For instance, I manage a ticketing system with Zendesk, track metrics in Excel, and use Slack for internal communication. I also set up automated email templates in our CRM to streamline responses. I’m quick to learn new software and always look for ways to improve efficiency.",
+      "question_position": 6,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that overview of your tool experience. That was my last question. Do you have any questions about the role for me?",
+      "question_position": null,
+      "action": "acknowledge_and_invite"
+    },
+    {
+      "speaker": "candidate",
+      "text": "No, I don’t have any questions.",
+      "question_position": null,
+      "action": "no_more_questions"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your time today, Divya. A recruiter will review our conversation and get back to you about the next steps.",
+      "question_position": null,
+      "action": "close"
+    }
+  ]
+}
