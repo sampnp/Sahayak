@@ -43,6 +43,16 @@ class CandidateSimulator:
 
 
 def clean_reply(text: str) -> str:
-    """Remove labels and quotes a model sometimes adds around the spoken words."""
+    """Remove labels and quotes a model sometimes adds, and sentences it repeated.
+
+    The small simulator model sometimes loops ("No.No.No." or "Sure.Sure."), which would make
+    the test candidate unrealistic, so each sentence is kept only once.
+    """
     text = re.sub(r"^\s*(candidate|me|you)\s*:\s*", "", text.strip(), flags=re.IGNORECASE)
-    return text.strip().strip('"').strip()
+    text = text.strip().strip('"').strip()
+    sentences = re.findall(r"[^.!?]+[.!?]*", text)  # also splits "No.No." with no space between
+    unique: list[str] = []
+    for sentence in (s.strip() for s in sentences):
+        if sentence and sentence.lower() not in (u.lower() for u in unique):
+            unique.append(sentence)
+    return " ".join(unique)

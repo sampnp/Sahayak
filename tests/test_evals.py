@@ -67,6 +67,13 @@ def test_grounding_verdict_is_read_from_json() -> None:
     assert verdict == {"grounded": False, "unsupported_claims": ["free cab service"]}
 
 
+def test_simulator_reply_is_cleaned() -> None:
+    from evals.simulator import clean_reply
+
+    assert clean_reply('Candidate: "Use queue, focus.No.No."') == "Use queue, focus. No."
+    assert clean_reply("I listened first. Then I fixed it!") == "I listened first. Then I fixed it!"
+
+
 # ---------- Agreement maths ----------
 def test_agreement_metrics() -> None:
     assert exact_agreement([1, 2, 3, 4], [1, 2, 3, 5]) == 0.75
