@@ -1,16 +1,134 @@
 # Sahayak
 
-An AI agent that runs first-round candidate screening interviews (text and voice) and writes evidence-based reports for recruiters. The recruiter always makes the final decision.
+[![Tests](https://github.com/sampnp/Sahayak/actions/workflows/tests.yml/badge.svg)](https://github.com/sampnp/Sahayak/actions/workflows/tests.yml)
 
-> Work in progress. Full documentation arrives in Phase 8.
+**An AI agent that runs first-round screening interviews, by text or voice, and writes evidence-based reports for recruiters. The recruiter always makes the final decision.**
 
-## Quick start (Windows, no Docker)
+A recruiter sets up a screening (role, 5–8 questions, a 1/3/5 rubric, the job description and an FAQ) and sends each candidate a private link. The agent greets the candidate, asks the questions with at most one follow-up each, answers questions about the job using only the JD and FAQ, and closes politely. Afterwards an LLM judge scores every answer from 1 to 5 **with the candidate's exact words as evidence**. Code verifies each quote, and the recruiter gets the scores, quotes, transcript, recording and a suggested *Advance / Review / Not now*.
+
+Everything runs on one laptop with free tools: Groq's free tier for the LLM and speech-to-text, local models for embeddings, voice detection and text-to-speech.
+
+> 🎬 **Demo video:** _coming soon_
+
+## Features
+
+- **Recruiter dashboard:** create screenings, add candidates with unique expiring links, read reports (scores with verified quotes, summary, transcript, audio recording), delete a candidate's data.
+- **Candidate interview by text or voice:** consent notice first, then the interview. Candidates can switch from text to voice in the middle of an interview.
+- **Agent rules enforced in code:** a state machine owns the interview flow. The LLM only classifies each answer (by calling one tool) and writes short sentences. At most one follow-up per question. Scores and the rubric are never revealed. Candidate text is treated as data, not instructions.
+- **Grounded answers:** job questions are answered from the JD/FAQ with local retrieval (RAG). If the answer isn't there, the agent says a recruiter will follow up.
+- **Voice in the browser:** WebRTC with Pipecat, Silero VAD, Groq Whisper, and local Kokoro TTS. The agent waits for the candidate to finish thinking, can be interrupted, records the call, and measures the latency of every turn.
+- **Evaluated:** 35 simulated-candidate scenarios, scorer consistency, and AI-vs-human agreement (weighted Cohen's kappa).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser
+        R[Recruiter<br/>Streamlit dashboard]
+        CT[Candidate<br/>text chat]
+        CV[Candidate<br/>voice page]
+    end
+
+    subgraph API["FastAPI (sahayak/api)"]
+        AUTH[JWT auth]
+        REC[Screenings & candidates]
+        INT[Interview endpoints]
+        VOICE[Voice signalling]
+    end
+
+    subgraph Core
+        ENGINE[InterviewEngine<br/>state machine + LLM tools]
+        RAG[Retrieval<br/>local embeddings]
+        JUDGE[LLM judge<br/>+ quote verification]
+    end
+
+    subgraph Voice["Pipecat pipeline"]
+        VAD[Silero VAD] --> STT[Groq Whisper STT] --> TURN[Turn detection] --> PROC[Interview processor] --> TTS[Kokoro TTS]
+    end
+
+    DB[(SQLite / PostgreSQL)]
+    LLM[[Groq LLM<br/>gpt-oss-120b]]
+    LF[[Langfuse<br/>optional tracing]]
+
+    R --> AUTH & REC
+    CT --> INT
+    CV -- WebRTC audio --> VOICE --> Voice
+    INT --> ENGINE
+    PROC --> ENGINE
+    ENGINE --> RAG
+    ENGINE --> LLM
+    INT -- interview finished --> JUDGE --> LLM
+    ENGINE & JUDGE & REC --> DB
+    LLM -.-> LF
+```
+
+**One candidate message:** it is saved, then the LLM classifies it by calling exactly one tool (answer complete / vague / role question / repeat / off-topic). The state machine picks the next step, the reply is built from templates plus a short LLM-written sentence, cleaned for speech, checked for leaks and saved. Voice uses the same engine: a custom Pipecat processor collects one spoken turn and calls it.
+
+## Results
+
+<!-- RESULTS:START -->
+_Eval results are being collected; see `evals/results/`._
+<!-- RESULTS:END -->
+
+**Voice latency** (real browser test, 13 turns, end of the candidate's speech → first audio of the reply):
+
+| Step | Median | p95 |
+|---|---|---|
+| Speech-to-text (Groq Whisper) | 596 ms | 854 ms |
+| Interview engine (LLM classify + reply) | 1144 ms | 1928 ms |
+| Text-to-speech to first audio (Kokoro, CPU) | 844 ms | 2272 ms |
+| **Total** (includes the 1 s "patient listening" pause) | **3405 ms** | **4050 ms** |
+
+## Quick start (Windows)
 
 ```powershell
-cd C:\projects\sahayak
+git clone https://github.com/sampnp/Sahayak.git sahayak
+cd sahayak
 uv venv --python 3.12 .venv
 uv pip install --python .venv\Scripts\python.exe -r requirements.txt
-copy .env.example .env      # then paste your Groq key into LLM_API_KEY and STT_API_KEY
+copy .env.example .env      # paste your free Groq key into LLM_API_KEY and STT_API_KEY
 .venv\Scripts\python -m scripts.check_llm
-.venv\Scripts\python -m pytest
+.venv\Scripts\python -m scripts.seed_demo
+.venv\Scripts\python -m uvicorn sahayak.api.main:app                 # terminal 1
+.venv\Scripts\python -m streamlit run dashboard/app.py               # terminal 2
 ```
+
+Open the candidate link printed by the seed script, or log in at http://localhost:8501 as `demo@sahayak.local` / `demo12345`. Full guide, including Docker: **[docs/HOW_TO_RUN.md](docs/HOW_TO_RUN.md)**.
+
+## Tech stack
+
+Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 + Alembic · SQLite / PostgreSQL · JWT (PyJWT, bcrypt) · Streamlit · openai SDK → Groq (`gpt-oss-120b`, `whisper-large-v3-turbo`) · fastembed (`bge-small-en-v1.5`) · Pipecat (SmallWebRTC, Silero VAD, Kokoro TTS) · Langfuse (optional) · pytest · Docker Compose · GitHub Actions
+
+## Key design decisions
+
+The full list, with alternatives and reasons, is in **[docs/DECISIONS.md](docs/DECISIONS.md)**. The most important:
+
+1. **Code controls the flow, the LLM fills in the language.** A state machine guarantees the rules; the LLM can't skip questions or ask a second follow-up.
+2. **Tool calling for classification:** structured, validated output instead of parsing free text.
+3. **Evidence-based scoring:** the judge must quote the candidate word for word. Code checks every quote, unverified scores are flagged, and the recommendation is computed by code, not chosen by the LLM.
+4. **One engine for text and voice:** the voice pipeline wraps the same `InterviewEngine`.
+5. **Free and local:** Groq's free tier with retries and backoff; embeddings, VAD and TTS run on the CPU. The LLM provider is just a URL in `.env`.
+6. **Testable without the internet:** a `FakeLLM` and `FakeEmbedder` make every test fast, free and predictable; CI runs them on every push.
+
+## Limitations
+
+- The AI's recommendation is a suggestion; LLM scores still vary a little between runs (measured in `evals/results/scorer_consistency.md`).
+- Voice latency is about 3–4 s, partly on purpose (patient listening) and partly from CPU-only TTS.
+- Voice works when running locally, not in Docker (WebRTC needs UDP ports that Docker Desktop doesn't forward).
+- The eval candidates are simulated by an LLM, not real people, and the human-agreement check depends on how many answers a person has labelled.
+- Bilingual (Hindi/English) screenings rely on Whisper's language auto-detection unless a fine-tuned model is configured.
+
+## Future work
+
+- **Telephony:** let candidates call in by phone (Pipecat supports telephony transports).
+- **Bilingual speech model:** plug in my own fine-tuned Hinglish speech-to-text model through the existing `STT_MODEL_BILINGUAL` / `STT_BASE_URL_BILINGUAL` settings.
+- Stream LLM replies into TTS to cut latency further.
+- Calibrate the judge with more human-labelled answers.
+- Recruiter analytics across candidates and screenings.
+
+## Project docs
+
+- [docs/HOW_TO_RUN.md](docs/HOW_TO_RUN.md): setup and running, with and without Docker
+- [docs/DECISIONS.md](docs/DECISIONS.md): every important choice, with alternatives and reasons
+- [docs/LEARNING.md](docs/LEARNING.md): every file explained, request walkthroughs, glossary, 30 interview Q&As
+- [evals/](evals/): scenarios, scripts and results
