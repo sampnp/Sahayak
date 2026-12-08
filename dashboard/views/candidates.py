@@ -76,6 +76,8 @@ def render() -> None:
             status.write(STATUS_LABELS.get(candidate["status"], candidate["status"]))
             if candidate["recommendation"]:
                 status.write(f"Suggestion: **{candidate['recommendation']}**")
+            if candidate["has_recording"]:
+                status.caption("🎧 Voice recording available")
             if action.button("Report", key=f"report-{candidate['id']}"):
                 st.session_state["candidate_id"] = candidate["id"]
                 go_to("report")

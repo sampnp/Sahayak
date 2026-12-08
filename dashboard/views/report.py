@@ -22,15 +22,22 @@ def render() -> None:
         return
 
     st.subheader(f"{report['candidate_name']} · {report['role']}")
+    show_recording(candidate_id, report, token)
     show_report(report, token)
     show_transcript(report)
-    if report["has_recording"]:
-        st.subheader("Recording")
-        try:
-            st.audio(call("GET", f"/candidates/{candidate_id}/recording", token), format="audio/wav")
-        except ApiError as error:
-            st.error(str(error))
     show_delete(candidate_id, report["candidate_name"], token)
+
+
+def show_recording(candidate_id: int, report: dict, token: str) -> None:
+    """Audio player at the top of the report (voice interviews only)."""
+    if not report["has_recording"]:
+        st.caption("No recording: this interview was done by text chat.")
+        return
+    st.markdown("**🎧 Interview recording**")
+    try:
+        st.audio(call("GET", f"/candidates/{candidate_id}/recording", token), format="audio/wav")
+    except ApiError as error:
+        st.error(str(error))
 
 
 def show_report(report: dict, token: str) -> None:
