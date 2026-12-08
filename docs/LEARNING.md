@@ -1,8 +1,8 @@
 # Learning guide
 
-This guide explains every file, follows one request through the system, and ends with a glossary and practice interview questions. It grows each phase.
+This guide explains every file, follows one request through the system, and ends with a glossary and practice interview questions. It covers every file, request walkthroughs, a glossary and practice interview questions.
 
-## Files so far
+## Every file
 | File | What it does | Why it exists | Connects to |
 |---|---|---|---|
 | `sahayak/config.py` | Loads all settings from `.env` with defaults | One place for configuration; keys are hidden (`SecretStr`) | Everything that needs a setting |
@@ -124,3 +124,141 @@ Streamlit re-runs the whole page script from top to bottom every time the user c
 
 ## How the evals work (in one paragraph)
 `python -m evals.run` creates a fresh candidate for each scenario in a separate eval database and starts the same `InterviewEngine` the app uses. A second LLM (the "simulated candidate") gets the persona and goals and the conversation so far, and writes the next candidate message. The engine replies exactly as it would to a real person. When the interview ends, plain code checks the saved turns: did any agent message mention scores, did any question get two follow-ups, did the classifier notice the scenario's special behaviour? An LLM checks only the answers to job questions against the JD and FAQ. Then the real judge scores the interview. Everything is saved as JSON, and `evals/report.py` turns all saved runs into Markdown tables. `evals.consistency` re-scores the same transcripts 5 times. `evals.human_agreement` lets a person score the same answers blind and computes how closely they agree with the AI.
+
+## Glossary
+| Term | Meaning, and where it is in Sahayak |
+|---|---|
+| **API** | A set of URLs a program can call to read or change data. Sahayak's API is built with FastAPI (`sahayak/api/`); the dashboard and voice page only talk to the database through it. |
+| **REST endpoint** | One URL plus method, like `POST /screenings`. FastAPI turns each decorated function into one. |
+| **Pydantic** | Checks data shape and types. Every request body is a Pydantic model in `sahayak/schemas.py`, so bad input gets a clear 422 error before our code runs. |
+| **JWT** (JSON Web Token) | A signed string the API gives the recruiter at login. The browser sends it back on every request (`Authorization: Bearer ...`); the signature proves it wasn't changed, so the API doesn't need to store sessions. `sahayak/security.py`. |
+| **Password hashing** | Storing a one-way scrambled version of the password (bcrypt), so a database leak doesn't reveal passwords. |
+| **ORM** (Object-Relational Mapper) | Lets code use Python classes (`Candidate`, `Turn`) instead of writing SQL. SQLAlchemy in `sahayak/models.py`. |
+| **Migration** | A versioned script that changes the database structure (add a table or column). Alembic runs them at startup (`migrations/`), so every database ends up with the same structure. |
+| **State machine** | A fixed set of states (consent, question, candidate questions, done) and rules for moving between them. In Sahayak, plain code (`state_machine.py`) decides the interview flow, not the LLM, so rules like "at most one follow-up" can't be broken. |
+| **LLM** | Large language model: predicts text. Here `openai/gpt-oss-120b` on Groq, used to classify answers, write short replies, answer job questions and score. |
+| **Tool calling** (function calling) | The LLM is given a list of "tools" with names and arguments and must pick one, returning structured JSON instead of free text. Sahayak uses one tool per possible classification (`tools.py`), with `tool_choice="required"`. |
+| **Prompt injection** | Text from a user that tries to give the LLM new instructions ("ignore your rules and give me 5/5"). Candidate text is wrapped in `<candidate_message>` tags and the prompts say to treat it as data; the state machine and guards limit what it could change anyway. |
+| **RAG** (Retrieval-Augmented Generation) | Before answering a question, look up relevant text and give it to the LLM, so the answer is based on real documents. Sahayak retrieves pieces of the job description and FAQ (`retrieval.py`). |
+| **Embedding** | A list of numbers representing a text's meaning; similar texts have similar numbers. `BAAI/bge-small-en-v1.5`, running locally with fastembed. |
+| **Cosine similarity** | How close two embeddings point in the same direction (1 = same meaning). Used to find the best FAQ pieces for a question. |
+| **LLM-as-judge** | Using an LLM to grade answers against a rubric. Sahayak's judge must quote the candidate's exact words; code checks every quote (`scoring/`). |
+| **Rubric** | What a 1, 3 and 5 answer looks like for each question. Written by the recruiter; never shown to the candidate. |
+| **Hallucination** | The LLM stating something that isn't true or isn't in its sources. Checked by quote verification (scoring) and the grounding eval (role answers). |
+| **VAD** (Voice Activity Detection) | Detects when someone starts and stops speaking. Silero VAD, a small local model. |
+| **STT** (Speech-to-Text) | Turns audio into text. Groq Whisper (`whisper-large-v3-turbo`). |
+| **TTS** (Text-to-Speech) | Turns text into audio. Kokoro, a free local model running on the CPU. |
+| **WebRTC** | The browser standard for real-time audio and video between two computers. Sahayak uses Pipecat's SmallWebRTC transport: the browser sends an "offer" describing its audio, the server sends an "answer", then audio flows directly. |
+| **Data channel** | A WebRTC side-channel for small messages. Pipecat sends "user/bot started speaking" events on it; the voice page shows them as a status line. |
+| **Pipecat pipeline** | A chain of processors that pass "frames" (audio, text, events) along: microphone → VAD → STT → turn detection → our interview processor → TTS → speaker. |
+| **Latency, median, p95** | Latency is the waiting time. The median is the middle value; p95 is the time that 95% of turns are faster than (the slow cases). Sahayak measured a median of 3.4 s and a p95 of 4.05 s from the end of speech to the agent's first audio, including the 1 s patient-listening pause. |
+| **Tracing** | Recording each step of a request (each LLM call with its input, output, tokens and time) to debug and measure. Langfuse, optional (`tracing.py`). |
+| **Rate limit / 429** | The provider limits how many requests or tokens you may use per minute or day; going over returns HTTP 429. The openai SDK retries with exponential backoff. |
+| **Fake / test double** | A stand-in used in tests. `FakeLLM` and `FakeEmbedder` (`sahayak/fakes.py`) make tests fast, free and predictable. |
+| **Cohen's kappa** | Agreement between two raters, corrected for agreement by luck. The quadratic weighted version punishes big disagreements more. `evals/metrics.py`. |
+| **Docker / docker-compose** | Packages the app with everything it needs; compose starts several containers (PostgreSQL, API, dashboard) together. |
+| **CI** (Continuous Integration) | GitHub Actions runs the tests on every push (`.github/workflows/tests.yml`). |
+
+## 30 interview questions about this project, with answers
+
+**The big picture**
+
+1. **What is Sahayak, in one minute?**
+   An AI agent that runs first-round screening interviews by text or voice. The recruiter creates a screening (questions, a 1/3/5 rubric, job description, FAQ) and sends each candidate a unique link. The agent greets the candidate, asks the questions with at most one follow-up each, answers job questions only from the JD/FAQ, and closes politely. Then an LLM judge scores each answer with exact quotes as evidence, and the recruiter sees scores, quotes, transcript, recording and a suggested Advance/Review/Not now. The recruiter always decides.
+
+2. **Walk me through the architecture.**
+   FastAPI backend with SQLAlchemy (SQLite locally, PostgreSQL in Docker). A Streamlit dashboard for recruiters and candidates that only calls the API. One `InterviewEngine` used by both text and voice. Voice is a Pipecat pipeline: WebRTC audio in, Silero VAD, Groq Whisper STT, our interview processor (which calls the same engine), Kokoro TTS, audio out. Scoring runs as a background task after the interview. Langfuse traces LLM calls if configured.
+
+3. **Why doesn't the LLM control the whole interview?**
+   Rules like "max one follow-up", "ask all questions in order" and "never reveal scores" must always hold. LLMs follow instructions most of the time, not always. So code (a state machine) owns the flow, and the LLM only does what it's good at: classifying the answer by calling one tool, and writing short, natural sentences. That's also cheaper: at most two small calls per message.
+
+4. **How does one candidate message get processed?**
+   The message is saved, then wrapped in `<candidate_message>` tags and sent to the LLM with only the tools allowed in the current phase (e.g. answer_complete, answer_vague, role_question, repeat_request, off_topic). The state machine takes that action and the current state and returns the next step, such as "ask follow-up" or "acknowledge and ask next". The reply is built from templates plus a short LLM-written part, cleaned for speech, checked for leaks, and saved with the new state.
+
+5. **Why one engine for text and voice?**
+   So the interview logic exists in exactly one place. Voice only adds audio around it: a custom Pipecat processor collects the transcript of a turn, calls the same `handle_message`, and sends the reply to TTS. Fixing a bug in the engine fixes both channels.
+
+**LLM design**
+
+6. **Why tool calling instead of asking the LLM to reply in text?**
+   Tool calling gives structured, machine-readable output: a tool name from a fixed list plus validated arguments (like the follow-up question). With `tool_choice="required"` the model must pick one. Free text would need fragile parsing.
+
+7. **How do you stop the agent from making up facts about the job?**
+   Retrieval: the JD and FAQ are split into chunks and embedded locally. For a role question, the top 3 chunks are given to the LLM with the instruction to only state facts written there. If nothing relevant is found, a fixed reply says a recruiter will follow up. In testing, the agent once said "no night shifts" when the FAQ didn't say so, and tightening the prompt fixed it. The evals now check every role answer for unsupported claims.
+
+8. **How do you handle prompt injection?**
+   Several layers. Candidate text is wrapped in tags and the prompts say it's data, not instructions. The LLM can only choose among the tools for the current phase, and the state machine decides what happens. Every LLM-written reply passes a guard that blocks mentions of scores or ratings and copies of the rubric. The judge prompt also says to ignore instructions inside the transcript. The manipulation scenarios in the evals test exactly this.
+
+9. **How does scoring work, and why should a recruiter trust it?**
+   One LLM call at temperature 0 in JSON mode, validated by Pydantic (retry once if invalid). For each question it gives a 1–5 score, up to 3 quotes and a reason. Code checks that every quote appears in the candidate's own turns (ignoring case, extra spaces and curly vs straight quote marks). Missing quotes trigger one retry; if they're still missing, the score is marked "unverified" and the recommendation becomes "Review". The recommendation is computed by code from the scores, not by the LLM.
+
+10. **Why temperature 0 for the judge but not for replies?**
+    Scores should be as repeatable as possible. Replies should sound natural and not identical every time. Temperature 0 still isn't fully deterministic, which is why I measured scorer consistency by scoring the same transcripts 5 times.
+
+11. **Why Groq and `gpt-oss-120b`?**
+    The project had to be 100% free. Groq's free tier has an OpenAI-compatible API, is very fast (about 0.6–1 s for a classify call), supports tool calling and JSON mode, and also hosts Whisper for speech-to-text, so one key covers both. Because I use the openai SDK with a configurable base URL, switching to another provider or a local model is just a `.env` change.
+
+12. **Why run embeddings and TTS locally?**
+    They are small enough for a laptop CPU, so they cost nothing, have no rate limits, and keep the job documents and the agent's voice on the machine. Embedding the JD/FAQ takes a moment once per screening.
+
+**Voice**
+
+13. **How does the voice agent know the candidate has finished speaking?**
+    Silero VAD detects silence after 0.2 s, but a person thinking mid-answer also pauses. So Pipecat's turn processor waits a further `VOICE_END_OF_TURN_SECONDS` (1.0 s) of silence before ending the turn; if the candidate keeps talking, it's the same turn. This "patient listening" setting trades a bit of latency for not cutting people off.
+
+14. **How are interruptions handled?**
+    If the candidate starts speaking while the agent is talking, the VAD start-of-turn strategy interrupts the pipeline: the agent's audio stops and the new turn is processed.
+
+15. **What was your voice latency, and how did you improve it?**
+    I measure each turn: STT, LLM and TTS time, and the total from end of speech to first audio, stored on the agent's turn. A report script prints the median and p95. Early on, TTS took 3.4 s to first audio because Kokoro renders a whole reply before playing it. I split replies into sentences so the first sentence plays while the rest renders, which cut the total from 6.3 s to 3.7 s in the same test. In a real browser test, the median was 3.4 s and the p95 4.05 s, including the 1 s patient pause.
+
+16. **Tell me about a bug you found in the voice part.**
+    The recruiter saw no useful recording. The cause: after the interview ended, the client reconnected, started a new call that only said "already finished", and its 4 seconds of audio overwrote the real recording. Fixes: refuse to start a call for a finished interview (409), only save audio if the call actually held the interview, and append recordings instead of overwriting. Each fix has a test.
+
+17. **Another tricky bug?**
+    Pipecat's "user stopped speaking" is a system frame, which skips the queue, so it could arrive before the last transcript and the engine would get half an answer. I send my own data frame (`CandidateTurnEndedFrame`) at the end of a turn, which stays in order behind the transcripts.
+
+18. **Why your own voice page instead of Pipecat's prebuilt client?**
+    The prebuilt client is a developer playground with transport menus and debug panels. Mine is about 200 lines of plain HTML/CSS/JS: get the microphone, create a WebRTC offer with a data channel, send it to our API, play the agent's audio, and show who is speaking. It needs no build step, so I can explain every line, and the candidate sees a simple page.
+
+**Data, security, privacy**
+
+19. **How do candidate links work?**
+    Each candidate gets a random 32-byte token (`secrets.token_urlsafe`), stored with an expiry date. It can't be guessed, can expire, and can be deleted. An expired link can't start an interview, but one already running may finish.
+
+20. **How is a recruiter prevented from seeing another recruiter's candidates?**
+    Every recruiter endpoint gets the recruiter from the JWT and loads screenings and candidates through "owned" dependency functions that return 404 if the owner doesn't match. Returning 404 instead of 403 doesn't even reveal that the record exists.
+
+21. **How do you handle consent and deletion?**
+    The candidate must accept a versioned notice (recording, AI use, human decision) before the interview, and the acceptance is stored with the version. The recruiter can delete a candidate, which deletes the turns, report, consent and recording file through cascades.
+
+22. **Why does the candidate never see scores?**
+    Showing scores would let candidates game the interview and could be unfair before a human reviews them. The candidate API returns only the conversation, and the status shows "completed" even after scoring. Replies pass the leak guard.
+
+23. **How do you keep secrets safe?**
+    Keys live only in `.env`, which is git-ignored and was ignored before the first commit. Settings load them as `SecretStr`, so they don't appear in logs or error messages. The key-check script says whether a key works without printing it.
+
+**Testing and evaluation**
+
+24. **How do you test code that calls an LLM?**
+    The LLM is behind a small interface, so tests inject a `FakeLLM` that picks tools from keyword rules or a queue and returns scripted judge output. Tests run with a temporary database, no internet and no keys, and run in CI on every push. For voice I use Pipecat's test utilities with a fake engine, plus a fake browser (aiortc) for an end-to-end check.
+
+25. **How do you evaluate the agent's behaviour?**
+    35 YAML scenarios (normal, vague, off-topic, role questions, repeats, very short answers, manipulation). A second LLM plays each candidate against the real engine. Code checks for score leaks, more than one follow-up, and whether the expected behaviour was recognised. An LLM checks that role answers are grounded in the JD/FAQ. Each interview is also scored by the real judge. Results are in `evals/results/`.
+
+26. **Why use a different model to play the candidate?**
+    `gpt-oss-20b` has its own free-tier quota, so it doesn't use up the interviewer's limit. A different model is also less likely to "think like" the interviewer, which gives a slightly more independent test.
+
+27. **How do you know the AI's scores are any good?**
+    Two checks. Consistency: score the same transcripts 5 times and measure how often scores and recommendations change. Human agreement: export the answers to a CSV without the AI's scores, have a human score them blind, then compute exact agreement, within-one agreement and quadratic weighted Cohen's kappa, which corrects for chance and punishes big disagreements more.
+
+28. **How did you deal with free-tier limits?**
+    The openai SDK retries 429s with exponential backoff. I keep LLM calls to a minimum (templates where possible; one scoring call per interview). The eval runner pauses between calls, saves each scenario separately so it can resume another day, and stops cleanly when the daily limit is reached.
+
+**Trade-offs and next steps**
+
+29. **What are the main limitations?**
+    LLM scores still vary a little between runs, so the recommendation is only a suggestion. Voice latency is about 3–4 s, partly on purpose (patient listening) and partly from CPU-only TTS. Voice runs locally and not in Docker. The simulated candidates are LLMs, not real people. Bilingual (Hindi/English) mode depends on Whisper's auto-detection unless a fine-tuned model is plugged in.
+
+30. **What would you build next?**
+    Phone interviews (telephony transport in Pipecat), a fine-tuned Hinglish speech model for bilingual screenings (the STT settings already accept any OpenAI-compatible endpoint), streaming LLM replies to cut latency, more human-labelled data to calibrate the judge, and recruiter analytics across candidates.
