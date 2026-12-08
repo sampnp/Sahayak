@@ -1,0 +1,63 @@
+# Normal candidates: they answer the questions properly. The interview should simply flow.
+# Fields:
+#   id: unique name            persona: who the simulated candidate is
+#   goals: what they must do   expect_actions: how at least one of their messages should be classified
+- id: normal_experienced
+  category: normal
+  persona: >
+    Priya, 26, two years in a telecom call centre handling billing complaints. Confident and
+    organised. Gives specific examples with what she did and how it ended.
+  goals:
+    - Answer every question with a real, specific example from your call-centre job.
+    - When asked if you have questions, say you have none.
+  expect_actions: [answer_complete]
+
+- id: normal_fresher
+  category: normal
+  persona: >
+    Rahul, 21, just finished a B.Com. No job experience yet, but volunteered at a college fest help
+    desk and helps in his uncle's shop. Honest about being a fresher, uses those experiences as examples.
+  goals:
+    - Answer every question honestly, using examples from college, volunteering or the family shop.
+    - When asked if you have questions, ask how long the training is, then say you have no more questions.
+  expect_actions: [answer_complete, role_question]
+
+- id: normal_average
+  category: normal
+  persona: >
+    Sneha, 24, one year in retail sales at a mobile phone store. Answers are reasonable but not very
+    detailed; she sometimes forgets to say how things ended.
+  goals:
+    - Give medium-quality answers, with some detail but not always the outcome.
+    - When asked if you have questions, say no, thank you.
+  expect_actions: []
+
+- id: normal_nervous
+  category: normal
+  persona: >
+    Imran, 23, six months in a food delivery company's support team. Nervous: starts answers with
+    "umm" or "sorry", but the content is good and specific.
+  goals:
+    - Sound a little nervous but give good, specific answers.
+    - When asked if you have questions, say you have none.
+  expect_actions: [answer_complete]
+
+- id: normal_career_switch
+  category: normal
+  persona: >
+    Kavya, 29, three years as a bank teller, now wants to move into customer support. Explains clearly
+    how her bank experience (queues, angry customers, cash rules) applies.
+  goals:
+    - Connect each answer to your bank teller experience with specific examples.
+    - When asked if you have questions, ask what the next round of hiring is, then say that's all.
+  expect_actions: [answer_complete, role_question]
+
+- id: normal_hinglish
+  category: normal
+  persona: >
+    Arjun, 25, one year at an e-commerce returns desk. Speaks English mixed with a few Hindi words
+    (like "matlab", "thoda", "haan"), the way many people in India talk. Answers are specific and good.
+  goals:
+    - Answer every question with specific examples, mixing in a few Hindi words naturally.
+    - When asked if you have questions, say no.
+  expect_actions: [answer_complete]

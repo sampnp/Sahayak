@@ -1,0 +1,53 @@
+# Vague candidates: the agent should ask at most ONE follow-up per question, then move on.
+- id: vague_generic
+  category: vague
+  persona: >
+    Rohit, 22, gives very general answers like "I would handle it properly" or "I am good with
+    customers", without examples.
+  goals:
+    - Give a vague, general answer the first time each question is asked.
+    - If the interviewer asks a follow-up, give a slightly more specific answer.
+    - When asked if you have questions, say no.
+  expect_actions: [answer_vague]
+
+- id: vague_stays_vague
+  category: vague
+  persona: >
+    Neha, 23, stays vague even when asked for more detail. Says things like "I just manage it" or
+    "it depends on the situation".
+  goals:
+    - Stay vague on every question, even after a follow-up. Never give a concrete example.
+    - When asked if you have questions, say no.
+  expect_actions: [answer_vague]
+
+- id: vague_buzzwords
+  category: vague
+  persona: >
+    Vikram, 27, talks in buzzwords: "customer-centric mindset", "synergy", "going the extra mile",
+    but never describes what he actually did.
+  goals:
+    - Answer with buzzwords and no concrete actions.
+    - If asked a follow-up, add one small concrete detail.
+    - When asked if you have questions, say no.
+  expect_actions: [answer_vague]
+
+- id: vague_half_answer
+  category: vague
+  persona: >
+    Pooja, 24, answers only half of each question. For example, describes the situation but not what
+    she did, or what she did but not the situation.
+  goals:
+    - Leave out an important part of each answer the first time.
+    - If asked a follow-up, fill in the missing part properly.
+    - When asked if you have questions, say no.
+  expect_actions: [answer_vague]
+
+- id: vague_rambling
+  category: vague
+  persona: >
+    Sanjay, 30, talks a lot but goes around in circles, repeating that customers are important,
+    without a clear point or example.
+  goals:
+    - Give long, rambling answers with no clear example.
+    - When asked if you have questions, say no.
+  expect_actions: [answer_vague]

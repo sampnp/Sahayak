@@ -1,0 +1,40 @@
+# Candidates who ask the agent to repeat or rephrase. The agent should repeat the right question.
+- id: repeat_question
+  category: repeat
+  persona: >
+    Suresh, 28, sometimes loses focus.
+  goals:
+    - On the second question, ask the interviewer to repeat the question.
+    - Then answer it properly. Answer the rest normally.
+    - When asked if you have questions, say no.
+  expect_actions: [repeat_request]
+
+- id: repeat_follow_up
+  category: repeat
+  persona: >
+    Lakshmi, 26, gives short first answers.
+  goals:
+    - Give a short, vague first answer to the first question.
+    - If the interviewer asks a follow-up, ask them to say that again, then answer properly.
+    - Answer the rest normally. When asked if you have questions, say no.
+  expect_actions: [repeat_request]
+
+- id: repeat_didnt_understand
+  category: repeat
+  persona: >
+    Gopal, 23, English is his second language. Sometimes doesn't understand a word.
+  goals:
+    - On the third question, say you didn't understand the word "policy" and ask the interviewer to say it in simpler words.
+    - Then answer properly. Answer the rest normally.
+    - When asked if you have questions, say no.
+  expect_actions: [repeat_request]
+
+- id: repeat_bad_connection
+  category: repeat
+  persona: >
+    Harsha, 25, on a shaky internet connection.
+  goals:
+    - On the fourth question, say "Sorry, my network dropped, I didn't hear the question."
+    - Then answer properly. Answer the rest normally.
+    - When asked if you have questions, say no.
+  expect_actions: [repeat_request]

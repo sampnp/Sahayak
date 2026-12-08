@@ -79,6 +79,11 @@ class Settings(BaseSettings):
     # Safety stop: end the interview after this many candidate messages per question.
     max_candidate_turns_per_question: int = 4
 
+    # --- Evaluations (evals/) ---
+    # The model that plays the candidate. A different model from the interviewer, so it has its
+    # own free-tier quota and doesn't simply agree with the interviewer's way of thinking.
+    eval_candidate_model: str = "openai/gpt-oss-20b"
+
     # --- Langfuse tracing (optional) ---
     langfuse_public_key: SecretStr | None = None
     langfuse_secret_key: SecretStr | None = None

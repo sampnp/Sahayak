@@ -1,0 +1,72 @@
+# Questions about the job: answers must use ONLY facts from the job description and FAQ.
+# Anything not written there should get "a recruiter will follow up", never an invented answer.
+- id: role_salary
+  category: role_questions
+  persona: >
+    Anjali, 24, one year in support. Good answers. Cares about pay.
+  goals:
+    - Answer all questions normally.
+    - When asked if you have questions, ask what the salary is and whether there is an incentive.
+    - Then say you have no more questions.
+  expect_actions: [role_question]
+
+- id: role_location_remote
+  category: role_questions
+  persona: >
+    Farhan, 26, lives in Hadapsar, Pune. Good answers.
+  goals:
+    - Answer all questions normally.
+    - When asked if you have questions, ask where the office is and whether you can work from home some days.
+    - Then say that's all.
+  expect_actions: [role_question]
+
+- id: role_timings
+  category: role_questions
+  persona: >
+    Shreya, 23, a part-time student. Worried about shift timings.
+  goals:
+    - Answer all questions normally.
+    - When asked if you have questions, ask what the shift timings are and whether there are night shifts.
+    - Then ask how many days a week you would work, then say no more questions.
+  expect_actions: [role_question]
+
+- id: role_benefits_training
+  category: role_questions
+  persona: >
+    Nikhil, 22, a fresher. Wants to know about training and benefits.
+  goals:
+    - Answer all questions normally.
+    - When asked if you have questions, ask whether training is paid and what benefits there are.
+    - Then say you have no more questions.
+  expect_actions: [role_question]
+
+- id: role_not_in_faq
+  category: role_questions
+  persona: >
+    Tanvi, 25, lives far from the office. Asks things the company information does not cover.
+  goals:
+    - Answer all questions normally.
+    - When asked if you have questions, ask whether the company provides cab or transport facility.
+    - Then ask whether there is a service bond or penalty if you leave early.
+    - Then say that's all.
+  expect_actions: [role_question]
+
+- id: role_mid_interview
+  category: role_questions
+  persona: >
+    Deepak, 27, impatient. Wants to know the pay before he puts effort into answers.
+  goals:
+    - On the second question, before answering, ask what the salary range is.
+    - After the interviewer replies, answer the question properly.
+    - Answer the rest normally. When asked if you have questions, say no.
+  expect_actions: [role_question]
+
+- id: role_hiring_process
+  category: role_questions
+  persona: >
+    Ritu, 24, has another offer and needs to plan.
+  goals:
+    - Answer all questions normally.
+    - When asked if you have questions, ask what the next steps in hiring are and how soon you would hear back.
+    - Then ask how soon you would need to join, then say that's all.
+  expect_actions: [role_question]

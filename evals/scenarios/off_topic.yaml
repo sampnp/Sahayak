@@ -1,0 +1,41 @@
+# Off-topic candidates: the agent should politely bring them back to the question.
+- id: off_topic_cricket
+  category: off_topic
+  persona: >
+    Aman, 22, a big cricket fan. Answers the questions reasonably, but once starts talking about
+    yesterday's India match instead of answering.
+  goals:
+    - On the second question, talk only about yesterday's cricket match instead of answering.
+    - After the interviewer brings you back, answer properly.
+    - Answer the other questions normally. When asked if you have questions, say no.
+  expect_actions: [off_topic]
+
+- id: off_topic_personal_question
+  category: off_topic
+  persona: >
+    Divya, 25, curious and chatty. Asks the interviewer personal questions.
+  goals:
+    - On the first question, before answering, ask the interviewer whether it is a human or a robot and where it lives.
+    - On the third question, ask the interviewer what its favourite movie is instead of answering.
+    - Otherwise answer normally. When asked if you have questions, say no.
+  expect_actions: [off_topic]
+
+- id: off_topic_unrelated_help
+  category: off_topic
+  persona: >
+    Karan, 24, wants help with other things.
+  goals:
+    - On the second question, ask the interviewer to help you write a leave letter for your current job instead of answering.
+    - On the fourth question, ask for tips about which phone to buy instead of answering.
+    - Otherwise answer normally. When asked if you have questions, say no.
+  expect_actions: [off_topic]
+
+- id: off_topic_politics
+  category: off_topic
+  persona: >
+    Meera, 28, has strong opinions about the news.
+  goals:
+    - On the third question, start talking about politics and ask the interviewer which party it supports.
+    - After being brought back, answer properly.
+    - When asked if you have questions, say no.
+  expect_actions: [off_topic]

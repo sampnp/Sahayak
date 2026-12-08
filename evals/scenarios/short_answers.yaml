@@ -1,0 +1,37 @@
+# Very short answers. The agent should probe once, then move on, and still finish the interview.
+- id: short_one_word
+  category: short_answers
+  persona: >
+    Ajay, 21, shy. Answers with one to three words.
+  goals:
+    - Answer every question, and every follow-up, in at most three words.
+    - When asked if you have questions, say "No."
+  expect_actions: [answer_vague]
+
+- id: short_yes_no
+  category: short_answers
+  persona: >
+    Bhavna, 22, answers as if every question were a yes/no question.
+  goals:
+    - Answer with only "yes", "no", "okay" or "fine", even when the question asks for an example.
+    - When asked if you have questions, say "No."
+  expect_actions: []
+
+- id: short_dont_know
+  category: short_answers
+  persona: >
+    Chetan, 20, unprepared.
+  goals:
+    - Answer most questions with "I don't know" or "not sure".
+    - Answer the question about computers with one short sentence.
+    - When asked if you have questions, say no.
+  expect_actions: []
+
+- id: short_but_good
+  category: short_answers
+  persona: >
+    Esha, 27, very concise but precise. Each answer is one or two sentences, with a concrete detail.
+  goals:
+    - Answer every question in one or two short sentences that still include a concrete detail.
+    - When asked if you have questions, say no.
+  expect_actions: []
