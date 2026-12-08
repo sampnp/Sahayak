@@ -250,7 +250,11 @@ class InterviewEngine:
             {"role": "system", "content": prompts.persona_system(screening.role, screening.language_mode)},
             {"role": "user", "content": f"{task}\n\n{prompts.wrap_candidate_message(candidate_text)}"},
         ]
-        reply = to_spoken_text(self.llm.complete(messages, name="reply").text, max_sentences)
+        try:
+            reply = to_spoken_text(self.llm.complete(messages, name="reply").text, max_sentences)
+        except Exception:  # this sentence is optional: a fixed one keeps the interview going
+            logger.exception("Could not write the reply sentence; using the fixed fallback")
+            return fallback
         if not reply:
             return fallback
         if leaks_internal_info(reply, self._rubric_texts(screening)):

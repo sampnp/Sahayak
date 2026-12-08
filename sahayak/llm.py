@@ -5,14 +5,17 @@ and the provider can be changed through .env (any OpenAI-compatible endpoint).
 """
 
 import json
+import logging
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any, Protocol
 
-from openai import OpenAI
+from openai import BadRequestError, OpenAI
 
 from sahayak import tracing
 from sahayak.config import Settings, get_settings
+
+logger = logging.getLogger(__name__)
 
 Message = dict[str, str]  # {"role": "system" | "user" | "assistant", "content": "..."}
 Tool = dict[str, Any]  # an OpenAI-style function tool definition
@@ -97,7 +100,7 @@ class OpenAICompatibleLLM:
 
         parameters = {key: value for key, value in options.items() if key in ("temperature", "max_completion_tokens", "reasoning_effort")}
         with tracing.generation(name, self.settings.llm_model, messages, parameters) as observation:
-            response = self.client.chat.completions.create(**options)
+            response = self._create(options)
             message = response.choices[0].message
             tool_call = None
             if message.tool_calls:
@@ -109,6 +112,19 @@ class OpenAICompatibleLLM:
                 usage_details=_usage(response),
             )
         return result
+
+
+    def _create(self, options: dict[str, Any]) -> Any:
+        try:
+            return self.client.chat.completions.create(**options)
+        except BadRequestError as error:
+            # Found by the evals: gpt-oss models sometimes try to call a built-in tool even when we
+            # offered none, and Groq rejects that answer with a 400. Each try is sampled fresh,
+            # so we try once more before giving up.
+            if "tools" in options or "Tool choice is none" not in str(error):
+                raise
+            logger.warning("The model called a tool that wasn't offered; retrying once")
+            return self.client.chat.completions.create(**options)
 
 
 def _usage(response: Any) -> dict[str, int]:

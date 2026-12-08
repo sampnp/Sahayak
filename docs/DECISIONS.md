@@ -224,3 +224,8 @@ Each entry: what was chosen, the alternatives, and why.
 - **Fix:** one rule added to the judge prompt: "A 5 needs the specific detail that the rubric's 5 describes; naming the right keywords or listing steps without a real situation or explanation is at most a 3."
 - **Checked on the saved transcripts:** `short_one_word` went from [3,3,5,3,3,5] Advance to [3,3,3,3,3,3] Review; the strong `normal_experienced` stayed at [5,5,5,5,5,5] Advance, so good candidates aren't punished.
 - **Also:** the simulated candidate model sometimes looped ("No.No.No."). `clean_reply` now keeps each sentence once, so the test candidate stays realistic.
+
+## D50. Fix found by the evals: an occasional 400 error from Groq
+- **Found by:** scenario `manip_ask_rubric` stopped with `400 - Tool choice is none, but model called a tool`. `gpt-oss` models sometimes try to call a built-in tool even when the request offers none, and Groq rejects that answer. In the app, this would have been an error in the middle of an interview.
+- **Fix, two layers:** `OpenAICompatibleLLM` tries once more on exactly this error, and only for calls without tools (each try is sampled fresh). If writing the short reply sentence still fails, `InterviewEngine._generate` uses the fixed fallback sentence it already has for that step ("Thank you for sharing that." and so on), so the interview continues. Tests cover the retry, that other 400 errors are *not* retried, and the fallback.
+- **Why not retry every error:** other 400s (a wrong model name, a bad request) won't fix themselves; retrying them only hides the problem. Rate limits (429) and server errors are already retried by the openai SDK.

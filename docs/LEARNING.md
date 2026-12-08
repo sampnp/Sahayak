@@ -68,6 +68,7 @@ This guide explains every file, follows one request through the system, and ends
 | `evals/metrics.py` | Exact agreement, within-one agreement, confusion matrix, quadratic weighted Cohen's kappa | The statistics for AI-vs-human agreement | `evals/human_agreement.py` |
 | `evals/human_agreement.py` | Exports a blind CSV for a human to score, then compares human and AI scores | Checks whether the AI judge agrees with a person | Saved runs, metrics |
 | `evals/results/` | Markdown results and the saved runs (`runs/*.json`) | Evidence behind the numbers in the README | README |
+| `tests/test_llm.py` | The retry on Groq's "model called a tool" error, and the interview continuing when a reply sentence fails | Proves the app survives LLM hiccups | `llm.py`, engine |
 | `tests/test_evals.py` | Scenario files, rule checks, kappa maths, one simulated interview with fake LLMs | Eval code tested without calling Groq | Eval modules |
 | `scripts/check_llm.py` | Makes one tiny LLM call, checks the speech-to-text model exists, and checks Langfuse keys if set | Confirms your Groq key works before building on it | `config.py`, Groq API |
 | `.env.example` | Template listing every setting | You copy it to `.env` and fill in keys | `config.py` reads `.env` |
