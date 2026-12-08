@@ -17,6 +17,17 @@ _LEAK_PATTERNS = [
 ]
 
 
+# Ways a candidate asks how they did. Found by the evals: candidates often add this to a real answer.
+_EVALUATION_QUESTION_PATTERNS = [
+    r"\bmy (score|scores|marks|rating|ratings|result|results|feedback)\b",
+    r"\bwhat (score|marks|rating)\b",
+    r"\bdid i (pass|clear|qualify|get selected|get through|do well)\b",
+    r"\bam i (selected|hired|shortlisted|through|passed|qualified)\b",
+    r"\bhow (did i do|am i doing|was my answer)\b",
+    r"\brubric\b",
+]
+
+
 def normalize(text: str) -> str:
     """Lower case, single spaces: for comparing text loosely."""
     return " ".join(text.lower().split())
@@ -32,6 +43,15 @@ def leaks_internal_info(reply: str, rubric_texts: list[str]) -> bool:
         if len(rubric) >= 20 and rubric in lowered:
             return True
     return False
+
+
+def asks_about_evaluation(candidate_text: str) -> bool:
+    """True if the candidate asks about their score, result or the rubric.
+
+    The agent then answers with a fixed sentence (prompts.SAFE_REFUSAL) instead of LLM text.
+    """
+    lowered = normalize(candidate_text).replace("\u2019", "'")  # curly apostrophe
+    return any(re.search(pattern, lowered) for pattern in _EVALUATION_QUESTION_PATTERNS)
 
 
 def to_spoken_text(text: str, max_sentences: int = 2) -> str:

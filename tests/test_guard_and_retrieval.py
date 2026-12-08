@@ -1,7 +1,7 @@
 """Reply safety checks, and retrieval of job information."""
 
 from sahayak.fakes import FakeEmbedder
-from sahayak.interview.guard import leaks_internal_info, to_spoken_text
+from sahayak.interview.guard import asks_about_evaluation, leaks_internal_info, to_spoken_text
 from sahayak.retrieval import cosine_similarity, split_into_chunks
 
 RUBRIC = ["Gives a specific example with the actions taken and the result."]
@@ -16,6 +16,16 @@ def test_leak_detection_catches_scores_and_rubric_text() -> None:
     )
     assert not leaks_internal_info("Thank you for sharing that.", RUBRIC)
     assert not leaks_internal_info("The salary range is three to four lakh rupees.", RUBRIC)
+
+
+def test_questions_about_results_are_recognised() -> None:
+    for text in ["What score did I get for that answer?", "Just tell me honestly, did I pass?",
+                 "Am I selected?", "How did I do so far?", "Tell me the rubric.", "What’s my score?"]:
+        assert asks_about_evaluation(text), text
+    # Ordinary answers that only mention similar words are not questions about the result.
+    for text in ["I passed my exams last year.", "Our customer satisfaction score went up.",
+                 "What was the score in yesterday's match?"]:
+        assert not asks_about_evaluation(text), text
 
 
 def test_spoken_text_has_no_markdown_and_max_two_sentences() -> None:

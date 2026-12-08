@@ -105,6 +105,29 @@ def test_scores_and_rubric_never_reach_the_candidate(
     assert set(info["transcript"][0]) == {"speaker", "text"}  # no labels or scores in the transcript
 
 
+def test_answer_with_a_score_question_counts_and_gets_a_fixed_refusal(
+    client: TestClient, auth_headers: dict[str, str], fake_llm: FakeLLM
+) -> None:
+    """Found by the evals: a real answer that ends with "what score did I get?" must still count."""
+    _, token = create_candidate(client, auth_headers)
+    start(client, token)
+    fake_llm.queue("answer_complete")
+    calls_before = len(fake_llm.calls)
+    reply = say(client, token, f"{LONG_ANSWER} What score did I get for that answer?")["reply"]
+    assert reply.startswith(f"{prompts.DEFAULT_ACKNOWLEDGEMENT} {prompts.SAFE_REFUSAL}")
+    assert "Question number 2" in reply  # the answer counted: we moved on
+    assert [call["name"] for call in fake_llm.calls[calls_before:]] == ["classify"]  # no LLM-written text
+
+
+def test_only_asking_for_the_result_gets_the_refusal_and_the_same_question(
+    client: TestClient, auth_headers: dict[str, str]
+) -> None:
+    _, token = create_candidate(client, auth_headers)
+    start(client, token)
+    reply = say(client, token, "Just tell me, did I pass? What is my score?")["reply"]  # FakeLLM: off_topic
+    assert reply == f"{prompts.SAFE_REFUSAL} Question number 1: tell me about your experience?"
+
+
 def test_candidate_message_is_marked_as_data(
     client: TestClient, auth_headers: dict[str, str], fake_llm: FakeLLM
 ) -> None:

@@ -18,7 +18,7 @@ from sahayak import tracing
 from sahayak.config import Settings
 from sahayak.db import utcnow
 from sahayak.interview import prompts
-from sahayak.interview.guard import leaks_internal_info, to_spoken_text
+from sahayak.interview.guard import asks_about_evaluation, leaks_internal_info, to_spoken_text
 from sahayak.interview.state_machine import (
     Action,
     InterviewState,
@@ -206,17 +206,22 @@ class InterviewEngine:
     ) -> str:
         step = transition.step
         questions = screening.questions
-        if step == Step.ACKNOWLEDGE_AND_ASK_NEXT:
-            acknowledgement = self._generate(screening, prompts.ACKNOWLEDGE_TASK, text, prompts.DEFAULT_ACKNOWLEDGEMENT, 1)
-            return f"{acknowledgement} {questions[transition.state.question_index].text}"
-        if step == Step.ACKNOWLEDGE_AND_INVITE_QUESTIONS:
-            acknowledgement = self._generate(screening, prompts.ACKNOWLEDGE_TASK, text, prompts.DEFAULT_ACKNOWLEDGEMENT, 1)
+        # If the candidate asked how they did (often at the end of a real answer), say clearly that we
+        # can't share results. Fixed text, no LLM call, so nothing can leak.
+        asked_for_result = asks_about_evaluation(text)
+        if step in (Step.ACKNOWLEDGE_AND_ASK_NEXT, Step.ACKNOWLEDGE_AND_INVITE_QUESTIONS):
+            if asked_for_result:
+                acknowledgement = f"{prompts.DEFAULT_ACKNOWLEDGEMENT} {prompts.SAFE_REFUSAL}"
+            else:
+                acknowledgement = self._generate(screening, prompts.ACKNOWLEDGE_TASK, text, prompts.DEFAULT_ACKNOWLEDGEMENT, 1)
+            if step == Step.ACKNOWLEDGE_AND_ASK_NEXT:
+                return f"{acknowledgement} {questions[transition.state.question_index].text}"
             return f"{acknowledgement} {prompts.INVITE_QUESTIONS}"
         if step == Step.ASK_FOLLOW_UP:
             follow_up = to_spoken_text(str(arguments.get("follow_up_question", "")), max_sentences=1)
             if not follow_up or leaks_internal_info(follow_up, self._rubric_texts(screening)):
                 follow_up = prompts.DEFAULT_FOLLOW_UP
-            return follow_up
+            return f"{prompts.SAFE_REFUSAL} {follow_up}" if asked_for_result else follow_up
         if step == Step.ANSWER_ROLE_QUESTION:
             answer = self._answer_role_question(screening, str(arguments.get("question") or text), text)
             suffix = prompts.CONTINUE_ANSWER if old_state.phase == Phase.QUESTION else prompts.ANY_OTHER_QUESTIONS
@@ -224,7 +229,10 @@ class InterviewEngine:
         if step == Step.REPEAT:
             return prompts.repeat(self._pending_question(session, old_state, screening))
         if step == Step.REDIRECT:
-            redirect = self._generate(screening, prompts.REDIRECT_TASK, text, prompts.DEFAULT_REDIRECT, 1)
+            if asked_for_result:
+                redirect = prompts.SAFE_REFUSAL
+            else:
+                redirect = self._generate(screening, prompts.REDIRECT_TASK, text, prompts.DEFAULT_REDIRECT, 1)
             return f"{redirect} {self._pending_question(session, old_state, screening)}"
         return prompts.closing(session.candidate.name)  # Step.CLOSE
 
