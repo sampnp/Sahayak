@@ -37,3 +37,6 @@ Run from C:\projects\sahayak. The virtual environment is .venv (Python 3.12, cre
 - Demo data: `.venv\Scripts\python -m scripts.seed_demo`
 - Voice model (optional, also auto-downloads): `.venv\Scripts\python -m scripts.download_voice_models`
 - Voice latency report: `.venv\Scripts\python -m scripts.latency_report`
+- Evals (simulated interviews, resumable): `.venv\Scripts\python -m evals.run --limit 5`
+- Scorer consistency: `.venv\Scripts\python -m evals.consistency`
+- Human agreement: `.venv\Scripts\python -m evals.human_agreement export`, fill evals/human_labels.csv, then `... compare`

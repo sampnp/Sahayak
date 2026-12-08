@@ -58,6 +58,17 @@ This guide explains every file, follows one request through the system, and ends
 | `scripts/download_voice_models.py` | Downloads the Kokoro voice model ahead of time | First voice call starts fast | Kokoro |
 | `scripts/latency_report.py` | Prints median and p95 latency per step from saved voice turns | Report the voice agent's speed | Database |
 | `tests/test_voice.py` | Voice processor with a fake engine, latency maths, language-mode STT settings | Voice logic tested without a microphone | Voice modules |
+| `evals/scenarios/*.yaml` | 35 simulated candidates in 7 categories: persona, goals, expected classifications | Test the agent on many kinds of candidate, repeatably | `evals/common.py` |
+| `evals/common.py` | Loads scenarios, saves and loads runs, rebuilds a transcript for the judge, creates the two LLM clients | Shared by all eval scripts | All eval scripts |
+| `evals/simulator.py` | An LLM that plays the candidate from a scenario's persona and goals | Realistic candidates that react to what the agent says | `evals/run.py` |
+| `evals/checks.py` | Rule checks: score leaks, more than one follow-up, role answers grounded in JD/FAQ, expected behaviour | Turns "the agent follows its rules" into numbers | `evals/run.py` |
+| `evals/run.py` | Runs scenarios through the real engine, checks them, scores them, saves JSON (`--limit`, resumable) | The main eval command | Engine, judge, checks, report |
+| `evals/report.py` | Builds `evals/results/conversation_eval.md` from all saved runs | Results table for the README | `evals/results/runs/` |
+| `evals/consistency.py` | Scores the same transcripts 5 times and measures how much the scores change | Shows how stable the LLM judge is | Judge, saved runs |
+| `evals/metrics.py` | Exact agreement, within-one agreement, confusion matrix, quadratic weighted Cohen's kappa | The statistics for AI-vs-human agreement | `evals/human_agreement.py` |
+| `evals/human_agreement.py` | Exports a blind CSV for a human to score, then compares human and AI scores | Checks whether the AI judge agrees with a person | Saved runs, metrics |
+| `evals/results/` | Markdown results and the saved runs (`runs/*.json`) | Evidence behind the numbers in the README | README |
+| `tests/test_evals.py` | Scenario files, rule checks, kappa maths, one simulated interview with fake LLMs | Eval code tested without calling Groq | Eval modules |
 | `scripts/check_llm.py` | Makes one tiny LLM call, checks the speech-to-text model exists, and checks Langfuse keys if set | Confirms your Groq key works before building on it | `config.py`, Groq API |
 | `.env.example` | Template listing every setting | You copy it to `.env` and fill in keys | `config.py` reads `.env` |
 | `.gitattributes` | Stores text files with Linux line endings in git | Avoids Windows/Linux line-ending problems (Docker) | git |
@@ -110,3 +121,6 @@ Streamlit re-runs the whole page script from top to bottom every time the user c
 7. The **InterviewProcessor** joins the turn's transcripts and calls `engine.handle_message()` in a worker thread: exactly the same code as the text chat (classify → state machine → reply → save turns).
 8. The reply is split into sentences and sent to **Kokoro TTS**; the first sentence starts playing while the rest is rendered. When the first audio plays, the latency of the turn is saved.
 9. After the closing message, the call ends, the **recording** is saved, and **scoring** runs, the same as for text.
+
+## How the evals work (in one paragraph)
+`python -m evals.run` creates a fresh candidate for each scenario in a separate eval database and starts the same `InterviewEngine` the app uses. A second LLM (the "simulated candidate") gets the persona and goals and the conversation so far, and writes the next candidate message. The engine replies exactly as it would to a real person. When the interview ends, plain code checks the saved turns: did any agent message mention scores, did any question get two follow-ups, did the classifier notice the scenario's special behaviour? An LLM checks only the answers to job questions against the JD and FAQ. Then the real judge scores the interview. Everything is saved as JSON, and `evals/report.py` turns all saved runs into Markdown tables. `evals.consistency` re-scores the same transcripts 5 times. `evals.human_agreement` lets a person score the same answers blind and computes how closely they agree with the AI.

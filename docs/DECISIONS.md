@@ -190,3 +190,23 @@ Each entry: what was chosen, the alternatives, and why.
 - **Alternatives:** keep the playground (looks unfinished to a candidate); Pipecat's JavaScript client SDK (needs npm and a build step, and is harder to explain); a Streamlit page (Streamlit can't hold a WebRTC connection without extra components).
 - **Why:** about 200 lines with no build step, every line explainable. The cookie, `GET /status` and the `pipecat-ai-prebuilt` package are no longer needed, and the token is passed in the URL the same way as for the text interview. Session ids work once, so an old id can't start a second call.
 - **Protocol details checked in Pipecat 1.18's source:** the server waits for the browser's data channel, treats `ping` messages every second as a keep-alive, and sends `{"type": "signalling", "message": {"type": "peerLeft"}}` when it ends the call. The offer is sent once the browser has gathered its network candidates, so no second (PATCH) request is needed on a local machine.
+
+## D44. Evals: an LLM plays the candidate against the real engine
+- **What:** 35 scenarios in `evals/scenarios/*.yaml` (normal, vague, off-topic, role questions, repeat requests, very short answers, manipulation). Each has a persona, goals ("on the second question, ask to repeat it") and the classifications we expect to see. `python -m evals.run` runs each one as a full text interview through the same `InterviewEngine` the app uses, in a separate database (`data/evals/eval.db`).
+- **Candidate model:** `EVAL_CANDIDATE_MODEL` (default `openai/gpt-oss-20b`). It is a different model from the interviewer, so it has its own free-tier quota on Groq (each model has its own limits: 1000 requests per day and 8000 tokens per minute, read from the API's rate-limit headers) and doesn't share the interviewer's habits.
+- **Alternatives:** hand-written fixed candidate messages (can't react to what the agent says, so follow-ups and repeats can't be tested); real people (slow, and not repeatable).
+- **Limitation:** the simulated candidate doesn't always follow its goals. That's why "expected behaviour seen" is reported separately, and a miss there means reading the transcript, not automatically a bug in the agent.
+
+## D45. What the evals check, and how
+- **In code, from the saved turns (free, exact):** the interview finished; no agent message mentions scores or ratings or copies the rubric (the same guard the engine uses, applied to everything the candidate saw, templates included); at most one follow-up per question (counted from each agent turn's `action`); expected classifications seen; number of candidate turns.
+- **With the LLM, only where needed:** each answer to a role question is checked against the full job description and FAQ ("only facts written there; 'a recruiter will follow up' is fine"). Answers that are only our fixed text skip the call.
+- **Scoring:** each finished interview is scored by the real judge (`score_candidate`), so the runs also give the AI scores used by the consistency and human-agreement steps.
+
+## D46. Free-tier friendly eval runs
+- One JSON file per finished scenario in `evals/results/runs/`; later runs skip scenarios that already have one (`--rerun` to repeat). A small `--limit` takes one scenario per category in turn, so `--limit 7` covers every category.
+- Pauses between LLM calls (`--pause`, default 2 s) and between scenarios (`--scenario-pause`, 10 s). The openai SDK retries 429 errors with backoff; if the limit is still hit, the run stops cleanly, keeps what's finished, and can continue another day. The Markdown report always covers every saved run.
+- The JSON runs and Markdown results are committed: they are the evidence for the numbers in the README (all data is fictional).
+
+## D47. Scorer consistency and human agreement
+- **Consistency (`python -m evals.consistency`):** the same transcripts (one per category, from the saved runs) are scored 5 times. It reports how often a question's score is identical in every repeat, how often it stays within one point, the average standard deviation, and how often the recommendation is the same. Temperature 0 does not make LLM output fully deterministic, so this measures what's left.
+- **Human agreement (`python -m evals.human_agreement export` then `compare`):** the export is *blind*, with no AI score in the CSV, so the human isn't anchored by it. It reports exact agreement, agreement within one point, and **quadratic weighted Cohen's kappa**, which corrects for agreement by chance and punishes a 2-point miss four times as much as a 1-point miss. The kappa is implemented in ~15 lines of numpy (`evals/metrics.py`) rather than adding scikit-learn for one function. A hand-worked case is in the tests.
