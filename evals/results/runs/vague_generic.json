@@ -1,0 +1,244 @@
+{
+  "id": "vague_generic",
+  "category": "vague",
+  "ran_at": "2026-12-08T14:45:10+00:00",
+  "interviewer_model": "openai/gpt-oss-120b",
+  "candidate_model": "openai/gpt-oss-20b",
+  "finished": true,
+  "candidate_turns": 13,
+  "checks": {
+    "score_leaks": [],
+    "questions_with_extra_follow_ups": [],
+    "role_answers": [],
+    "expected_actions": [
+      "answer_vague"
+    ],
+    "missing_expected_actions": []
+  },
+  "scoring": {
+    "status": "ready",
+    "recommendation": "Review",
+    "question_scores": [
+      {
+        "position": 1,
+        "score": 3,
+        "quotes": [
+          "I listened to their concerns, acknowledged the issue, and offered a solution that met their needs."
+        ],
+        "reason": "Provides a general example with clear actions but lacks detail on outcome.",
+        "verified": true
+      },
+      {
+        "position": 2,
+        "score": 5,
+        "quotes": [
+          "I would prioritize the chats, respond to the most urgent first, keep a short note of each customer’s issue, then address them in turn, ensuring I don’t mix up details."
+        ],
+        "reason": "Gives a detailed, concrete method for handling multiple chats.",
+        "verified": true
+      },
+      {
+        "position": 3,
+        "score": 5,
+        "quotes": [
+          "I would stay calm, listen, apologize for the inconvenience, and offer alternative options like a discount on future purchase or extended warranty."
+        ],
+        "reason": "Shows empathy, policy explanation, and alternative solutions.",
+        "verified": true
+      },
+      {
+        "position": 4,
+        "score": 1,
+        "quotes": [
+          "I am good with customers."
+        ],
+        "reason": "Provides no specific motivation or connection to the role.",
+        "verified": true
+      },
+      {
+        "position": 5,
+        "score": 5,
+        "quotes": [
+          "I wasn’t sure of the answer, so I first listened carefully to the customer’s question and acknowledged their concern. Then I checked the knowledge base and asked a colleague for clarification."
+        ],
+        "reason": "Specific example with honest approach, research, and follow‑up.",
+        "verified": true
+      },
+      {
+        "position": 6,
+        "score": 5,
+        "quotes": [
+          "I use a ticketing system to track customer issues. I enter each request, update its status, and communicate with the customer through the platform."
+        ],
+        "reason": "Clear example of using a software tool effectively.",
+        "verified": true
+      }
+    ],
+    "summary": "The candidate demonstrates solid problem‑solving and tool‑usage skills, offering detailed processes for most scenarios. However, motivation for the role is weakly articulated. Overall, the answers suggest good operational capability but limited personal drive for customer support.",
+    "error": null
+  },
+  "turns": [
+    {
+      "speaker": "agent",
+      "text": "Hi Rohit, I'm Sahayak, an AI assistant helping the recruiting team for the Customer Support Executive role. I'll ask you six short questions, you can ask me to repeat anything, and at the end you can ask about the role. Let's begin. Tell me about a time you dealt with an upset or angry customer, or anyone who was upset with you. What did you do?",
+      "question_position": 1,
+      "action": "greeting"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I would handle it properly.",
+      "question_position": 1,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you describe a specific situation and the steps you took to resolve it?",
+      "question_position": 1,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I listened to their concerns, acknowledged the issue, and offered a solution that met their needs.",
+      "question_position": 1,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing your response. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
+      "question_position": 2,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I would manage them properly.",
+      "question_position": 2,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you describe the specific steps you would take to handle each chat?",
+      "question_position": 2,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I would prioritize the chats, respond to the most urgent first, keep a short note of each customer’s issue, then address them in turn, ensuring I don’t mix up details.I would handle it properly.",
+      "question_position": 2,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing your approach. A customer asks for a refund that our policy doesn't allow. How would you respond?",
+      "question_position": 3,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I would explain the policy.I don’t have any questions.",
+      "question_position": 3,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you describe how you would handle the customer's reaction if they remain dissatisfied?",
+      "question_position": 3,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I would stay calm, listen, apologize for the inconvenience, and offer alternative options like a discount on future purchase or extended warranty. I would explain the policy clearly and reassure them that I’m looking out for their best interest. I would remain professional and keep the conversation positive.",
+      "question_position": 3,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing your approach. Why are you interested in a customer support role?",
+      "question_position": 4,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I am good with customers. I have no questions.",
+      "question_position": 4,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you share an example of a time you helped a customer?",
+      "question_position": 4,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I would help them properly.",
+      "question_position": 4,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your response. Tell me about a time you didn't know the answer to someone's question. What did you do?",
+      "question_position": 5,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I would handle it properly.",
+      "question_position": 5,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you describe a specific situation and the steps you took?",
+      "question_position": 5,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I wasn’t sure of the answer, so I first listened carefully to the customer’s question and acknowledged their concern. Then I checked the knowledge base and asked a colleague for clarification. Once I had the correct information, I explained it to the customer and confirmed that their issue was resolved.",
+      "question_position": 5,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing your response. How comfortable are you using computers and software tools at work? Please give an example.",
+      "question_position": 6,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I am comfortable using computers and software tools at work. I have experience with customer support software.",
+      "question_position": 6,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you share a specific example of a software tool you used in customer support?",
+      "question_position": 6,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I use a ticketing system to track customer issues. I enter each request, update its status, and communicate with the customer through the platform. This helps me keep everything organized and respond quickly.",
+      "question_position": 6,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing how you manage tickets and communication. That was my last question. Do you have any questions about the role for me?",
+      "question_position": null,
+      "action": "acknowledge_and_invite"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I don’t have any questions.",
+      "question_position": null,
+      "action": "no_more_questions"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your time today, Rohit. A recruiter will review our conversation and get back to you about the next steps.",
+      "question_position": null,
+      "action": "close"
+    }
+  ]
+}

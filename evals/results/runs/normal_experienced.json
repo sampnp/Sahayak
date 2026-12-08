@@ -1,0 +1,196 @@
+{
+  "id": "normal_experienced",
+  "category": "normal",
+  "ran_at": "2026-12-08T14:39:35+00:00",
+  "interviewer_model": "openai/gpt-oss-120b",
+  "candidate_model": "openai/gpt-oss-20b",
+  "finished": true,
+  "candidate_turns": 8,
+  "checks": {
+    "score_leaks": [],
+    "questions_with_extra_follow_ups": [],
+    "role_answers": [],
+    "expected_actions": [
+      "answer_complete"
+    ],
+    "missing_expected_actions": []
+  },
+  "scoring": {
+    "status": "ready",
+    "recommendation": "Advance",
+    "question_scores": [
+      {
+        "position": 1,
+        "score": 5,
+        "quotes": [
+          "I first listened calmly, acknowledged her frustration, and apologized sincerely.",
+          "I offered a one‑month credit on her plan and scheduled a follow‑up call",
+          "She left the call feeling heard, and her complaint was resolved with no further escalation"
+        ],
+        "reason": "Specific situation with clear steps and positive outcome",
+        "verified": true
+      },
+      {
+        "position": 2,
+        "score": 5,
+        "quotes": [
+          "I used the queue feature to prioritize",
+          "I first handled the customer with the most urgent billing error, noting the case number",
+          "I kept all answers short, double‑checked the customer IDs, and logged each step in the CRM"
+        ],
+        "reason": "Provides a detailed, systematic method for handling multiple chats",
+        "verified": true
+      },
+      {
+        "position": 3,
+        "score": 5,
+        "quotes": [
+          "I calmly explained the policy: “I’m sorry, but our terms don’t allow refunds for that service.”",
+          "I offered alternatives: a credit on the next bill and a complimentary data add‑on",
+          "I asked if they’d like me to walk them through the credit process, and confirmed they were satisfied with the solution"
+        ],
+        "reason": "Empathises, explains policy, and offers permissible alternatives",
+        "verified": true
+      },
+      {
+        "position": 4,
+        "score": 5,
+        "quotes": [
+          "I enjoy turning frustration into a positive experience",
+          "I led a project that reduced average resolution time by 15%",
+          "I’m eager to bring that proactive mindset and my passion for customer satisfaction to your team"
+        ],
+        "reason": "Clear, specific motivation linked to role and past achievements",
+        "verified": true
+      },
+      {
+        "position": 5,
+        "score": 5,
+        "quotes": [
+          "I paused, thanked them for the question, and said I’d verify",
+          "I quickly checked the product spec sheet, confirmed it didn’t support that band",
+          "I logged the call to update our FAQ for future reference"
+        ],
+        "reason": "Specific example showing honesty, research, follow‑up and knowledge‑base update",
+        "verified": true
+      },
+      {
+        "position": 6,
+        "score": 5,
+        "quotes": [
+          "I used the CRM to log tickets, the billing system to adjust invoices, and a call‑routing tool to manage queues",
+          "I used the admin console to reset the queue, re‑ran the batch job, and verified the corrections in the billing system",
+          "The issue was fixed within 30 minutes, and I updated the knowledge base to prevent recurrence"
+        ],
+        "reason": "Specific example of using multiple tools to resolve a technical issue",
+        "verified": true
+      }
+    ],
+    "summary": "The candidate consistently provides detailed, concrete examples that align well with each rubric’s top criteria. Their responses demonstrate strong problem‑solving, communication, and technical proficiency relevant to a Customer Support Executive role.",
+    "error": null
+  },
+  "turns": [
+    {
+      "speaker": "agent",
+      "text": "Hi Priya, I'm Sahayak, an AI assistant helping the recruiting team for the Customer Support Executive role. I'll ask you six short questions, you can ask me to repeat anything, and at the end you can ask about the role. Let's begin. Tell me about a time you dealt with an upset or angry customer, or anyone who was upset with you. What did you do?",
+      "question_position": 1,
+      "action": "greeting"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I had a customer who’d been overcharged for international calls. She was very upset and kept raising her voice. I first listened calmly, acknowledged her frustration, and apologized sincerely. Then I pulled up her account, verified the charges, and explained the discrepancy. I offered a one‑month credit on her plan and scheduled a follow‑up call to ensure she was satisfied. She left the call feeling heard, and her complaint was resolved with no further escalation.",
+      "question_position": 1,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
+      "question_position": 2,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "When three chats popped up, I used the queue feature to prioritize. I first handled the customer with the most urgent billing error, noting the case number. I then set a quick “note” on the next chat to remind me of the pending issue. While typing a response, I switched to the third chat, read their question, and drafted a concise reply. I kept all answers short, double‑checked the customer IDs, and logged each step in the CRM. This kept accuracy high while staying on top of all conversations.",
+      "question_position": 2,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that description of your approach. A customer asks for a refund that our policy doesn't allow. How would you respond?",
+      "question_position": 3,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I calmly explained the policy: “I’m sorry, but our terms don’t allow refunds for that service.” Then I offered alternatives: a credit on the next bill and a complimentary data add‑on. I empathised, “I understand it’s frustrating.” I asked if they’d like me to walk them through the credit process, and confirmed they were satisfied with the solution. The conversation ended with a positive note and no escalation.Could you please repeat that question?",
+      "question_position": 3,
+      "action": "repeat_request"
+    },
+    {
+      "speaker": "agent",
+      "text": "Sure. A customer asks for a refund that our policy doesn't allow. How would you respond?",
+      "question_position": 3,
+      "action": "repeat"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’d say, “I’m really sorry you’re disappointed, but our policy doesn’t cover refunds for that.” Then I’d offer a solution: “I can apply a credit to your next bill or give you a complimentary data add‑on.” I’d confirm they’re okay, and close with a thank‑you, ensuring they feel heard without violating policy.",
+      "question_position": 3,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing your response. Why are you interested in a customer support role?",
+      "question_position": 4,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I enjoy turning frustration into a positive experience. In my two years, I’ve seen how a quick, empathetic resolution can turn a first‑time complaint into a loyal customer. I love the challenge of problem‑solving, and I’ve built skills in staying calm, listening, and finding solutions that fit both the customer and the company. That blend of service and efficiency is why I want this role.I’m excited about this role because I thrive on helping people and improving processes. In my previous job, I led a project that reduced average resolution time by 15% by creating a knowledge‑base template. I’m eager to bring that proactive mindset and my passion for customer satisfaction to your team.",
+      "question_position": 4,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing your experience and enthusiasm for the role. Tell me about a time you didn't know the answer to someone's question. What did you do?",
+      "question_position": 5,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "When a customer asked if a specific device supported a new 5G band, I didn’t know offhand. I paused, thanked them for the question, and said I’d verify. I quickly checked the product spec sheet, confirmed it didn’t support that band, and explained the limitation. I offered a compatible device upgrade and walked them through the trade‑in process. The customer appreciated the transparency, and I logged the call to update our FAQ for future reference.",
+      "question_position": 5,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. How comfortable are you using computers and software tools at work? Please give an example.",
+      "question_position": 6,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’m very comfortable with computers. In my last role I used the CRM to log tickets, the billing system to adjust invoices, and a call‑routing tool to manage queues. One time I had to troubleshoot a software glitch that caused duplicate billing entries. I used the admin console to reset the queue, re‑ran the batch job, and verified the corrections in the billing system. The issue was fixed within 30 minutes, and I updated the knowledge base to prevent recurrence.",
+      "question_position": 6,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that experience. That was my last question. Do you have any questions about the role for me?",
+      "question_position": null,
+      "action": "acknowledge_and_invite"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I have none.",
+      "question_position": null,
+      "action": "no_more_questions"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your time today, Priya. A recruiter will review our conversation and get back to you about the next steps.",
+      "question_position": null,
+      "action": "close"
+    }
+  ]
+}
