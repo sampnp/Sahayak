@@ -16,6 +16,8 @@ Step 3, compare:
 
 import argparse
 import csv
+import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +26,7 @@ from evals.metrics import SCORES, confusion_matrix, exact_agreement, weighted_ka
 
 LABELS_PATH = EVALS_DIR / "human_labels.csv"
 REPORT_PATH = RESULTS_DIR / "human_agreement.md"
+SUMMARY_PATH = RESULTS_DIR / "human_agreement.json"  # the numbers, for the README
 COLUMNS = ["scenario_id", "question", "question_text", "candidate_answer", "human_score"]
 
 
@@ -136,6 +139,18 @@ def main() -> None:
         print("Fewer than 2 answers have a human_score. Fill in more of the CSV first.")
         return
     REPORT_PATH.write_text(build_report(pairs), encoding="utf-8")
+    ai, human = [pair[2] for pair in pairs], [pair[3] for pair in pairs]
+    kappa = weighted_kappa(ai, human)
+    summary = {
+        "answers": len(pairs),
+        "exact": exact_agreement(ai, human),
+        "within_one": within_one(ai, human),
+        "kappa": None if math.isnan(kappa) else kappa,
+    }
+    SUMMARY_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    from evals.readme_results import update_readme
+
+    update_readme()
     print(f"Compared {len(pairs)} answers. Report: {REPORT_PATH}")
 
 

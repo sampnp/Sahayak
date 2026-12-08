@@ -114,10 +114,10 @@ Stop with `Ctrl+C`, or `docker compose down`. Your data stays in Docker volumes;
 
 ## Evaluations (optional)
 
-Groq's free tier allows each model 1000 requests a day and 8000 tokens a minute, so the eval scripts pause between calls and can be continued on another day.
+Groq's free tier allows each model 8,000 tokens a minute and 200,000 tokens a day. One simulated interview with its scoring uses roughly 15,000 to 18,000 tokens, so about 11 interviews fit in a day. The scripts pause between calls, stop cleanly at the daily limit, and continue where they left off the next time you run them. The README's results section updates itself after each run.
 
 ```powershell
-.venv\Scripts\python -m evals.run --limit 7          # 7 simulated interviews, one per category (~3 min each)
+.venv\Scripts\python -m evals.run --limit 7          # 7 simulated interviews, one per category (a few minutes each)
 .venv\Scripts\python -m evals.run --limit 7          # run again later: continues with the next ones
 .venv\Scripts\python -m evals.consistency            # score 3 transcripts 5 times each
 .venv\Scripts\python -m evals.human_agreement export # then fill human_score in evals\human_labels.csv

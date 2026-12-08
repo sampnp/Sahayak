@@ -140,9 +140,15 @@ def main() -> None:
         if stopped:
             break
 
+    if not any(result["scorings"] for result in results):
+        print("Nothing was scored, so no report was written. Run again when the rate limit resets.")
+        return
     RAW_PATH.write_text(json.dumps(results, indent=2), encoding="utf-8")
     REPORT_PATH.write_text(build_report(results, args.repeats, settings.llm_model), encoding="utf-8")
     print(f"Report: {REPORT_PATH}")
+    from evals.readme_results import update_readme  # imported here: readme_results imports this module
+
+    update_readme()
 
 
 if __name__ == "__main__":

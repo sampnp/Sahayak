@@ -67,7 +67,18 @@ flowchart LR
 ## Results
 
 <!-- RESULTS:START -->
-_Eval results are being collected; see `evals/results/`._
+**Conversation evals:** 11 of 35 simulated interviews run so far (an LLM plays the candidate against the real engine; [details](evals/results/conversation_eval.md)).
+
+| Check | Result |
+|---|---|
+| Interviews completed | 11/11 (100%) |
+| Agent messages leaking scores or the rubric | 0 |
+| Questions with more than one follow-up | 0 |
+| Answers to job questions grounded in the JD/FAQ | 3/3 (100%) |
+| Scenario behaviour recognised (repeat, off-topic, vague...) | 10/10 (100%) |
+| Average candidate turns per interview | 9.5 |
+
+**AI judge vs a human:** waiting for human labels (`python -m evals.human_agreement`).
 <!-- RESULTS:END -->
 
 **Voice latency** (real browser test, 13 turns, end of the candidate's speech → first audio of the reply):

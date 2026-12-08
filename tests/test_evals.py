@@ -132,3 +132,20 @@ def test_simulated_interview_runs_checks_and_scores(settings: Settings) -> None:
     assert len(transcript_for_judge(result["turns"])) == 6
     json.dumps(result)  # must be saveable as JSON
     assert "| **All** | 1 |" in build_report([result], load_scenarios())
+
+
+def test_readme_results_section_is_replaced_only_between_markers(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from evals.readme_results import END, START, update_readme
+
+    readme = tmp_path / "README.md"
+    readme.write_text(f"# Title\n{START}\nold numbers\n{END}\nAfter.\n", encoding="utf-8")
+    update_readme(readme)
+    text = readme.read_text(encoding="utf-8")
+    assert "old numbers" not in text
+    assert "Conversation evals" in text
+    assert text.startswith("# Title\n") and text.endswith("After.\n")
+
+    no_markers = tmp_path / "OTHER.md"
+    no_markers.write_text("Nothing to replace.\n", encoding="utf-8")
+    update_readme(no_markers)
+    assert no_markers.read_text(encoding="utf-8") == "Nothing to replace.\n"

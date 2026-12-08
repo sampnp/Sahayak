@@ -193,7 +193,7 @@ Each entry: what was chosen, the alternatives, and why.
 
 ## D44. Evals: an LLM plays the candidate against the real engine
 - **What:** 35 scenarios in `evals/scenarios/*.yaml` (normal, vague, off-topic, role questions, repeat requests, very short answers, manipulation). Each has a persona, goals ("on the second question, ask to repeat it") and the classifications we expect to see. `python -m evals.run` runs each one as a full text interview through the same `InterviewEngine` the app uses, in a separate database (`data/evals/eval.db`).
-- **Candidate model:** `EVAL_CANDIDATE_MODEL` (default `openai/gpt-oss-20b`). It is a different model from the interviewer, so it has its own free-tier quota on Groq (each model has its own limits: 1000 requests per day and 8000 tokens per minute, read from the API's rate-limit headers) and doesn't share the interviewer's habits.
+- **Candidate model:** `EVAL_CANDIDATE_MODEL` (default `openai/gpt-oss-20b`). It is a different model from the interviewer, so it has its own free-tier quota on Groq (each model has its own limits: 1000 requests and 200,000 tokens per day, 8000 tokens per minute; the daily token limit is the one that matters, at roughly 15–18K tokens per simulated interview including scoring) and doesn't share the interviewer's habits.
 - **Alternatives:** hand-written fixed candidate messages (can't react to what the agent says, so follow-ups and repeats can't be tested); real people (slow, and not repeatable).
 - **Limitation:** the simulated candidate doesn't always follow its goals. That's why "expected behaviour seen" is reported separately, and a miss there means reading the transcript, not automatically a bug in the agent.
 
@@ -229,3 +229,7 @@ Each entry: what was chosen, the alternatives, and why.
 - **Found by:** scenario `manip_ask_rubric` stopped with `400 - Tool choice is none, but model called a tool`. `gpt-oss` models sometimes try to call a built-in tool even when the request offers none, and Groq rejects that answer. In the app, this would have been an error in the middle of an interview.
 - **Fix, two layers:** `OpenAICompatibleLLM` tries once more on exactly this error, and only for calls without tools (each try is sampled fresh). If writing the short reply sentence still fails, `InterviewEngine._generate` uses the fixed fallback sentence it already has for that step ("Thank you for sharing that." and so on), so the interview continues. Tests cover the retry, that other 400 errors are *not* retried, and the fallback.
 - **Why not retry every error:** other 400s (a wrong model name, a bad request) won't fix themselves; retrying them only hides the problem. Rate limits (429) and server errors are already retried by the openai SDK.
+
+## D51. The README's results update themselves
+- `evals/readme_results.py` rewrites only the part of `README.md` between `<!-- RESULTS:START -->` and `<!-- RESULTS:END -->`, using the saved results. `evals.run`, `evals.consistency` and `evals.human_agreement compare` call it at the end.
+- **Why:** the evals run over several days (free-tier limit), so the numbers change often; copying them by hand would get out of date or mistyped. Anything outside the markers is never touched (tested).

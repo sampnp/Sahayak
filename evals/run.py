@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from evals import checks
 from evals.common import RESULTS_DIR, Scenario, candidate_llm, interviewer_llm, load_scenarios, run_path, save_run
+from evals.readme_results import update_readme
 from evals.report import write_report
 from evals.simulator import CandidateSimulator
 from sahayak.config import Settings, get_settings
@@ -202,6 +203,7 @@ def main() -> None:
 
     report = write_report(scenarios)
     print(f"Report: {report.relative_to(RESULTS_DIR.parent.parent)}")
+    update_readme()
 
 
 if __name__ == "__main__":
