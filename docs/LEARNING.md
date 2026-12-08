@@ -52,7 +52,9 @@ This guide explains every file, follows one request through the system, and ends
 | `sahayak/voice/latency.py` | Timestamps each step of a turn and computes STT / LLM / TTS / total milliseconds | Measures how fast the voice agent responds | Interview processor |
 | `sahayak/voice/speech.py` | Picks the speech-to-text model, URL and language for English or bilingual screenings | Lets a custom Hinglish model plug in via `.env` | `bot.py` |
 | `sahayak/voice/recording.py` | Writes the recorded audio to a WAV file | The recruiter can listen to the interview | `bot.py` |
-| `sahayak/api/voice.py` | `GET /voice/{token}`, `POST /start`, `POST/PATCH /sessions/{id}/api/offer` | Connects Pipecat's prebuilt browser client to our pipeline, tied to the candidate | `bot.py` |
+| `sahayak/api/voice.py` | `GET /voice/{token}` (the voice page), `POST /voice/{token}/session`, `POST /voice/sessions/{id}/offer` | Serves the candidate's voice page and connects its WebRTC call to our pipeline, tied to the candidate | `bot.py` |
+| `sahayak/voice/static/voice.html`, `voice.css` | The candidate's voice page: tips, Start / End call, status line, conversation | A simple page that looks like part of Sahayak, not a developer tool | `voice.js` |
+| `sahayak/voice/static/voice.js` | Gets the microphone, opens the WebRTC call, shows who is speaking, reloads the conversation | The browser side of the voice interview, in plain JavaScript with no build step | `api/voice.py`, `api/interview.py` |
 | `scripts/download_voice_models.py` | Downloads the Kokoro voice model ahead of time | First voice call starts fast | Kokoro |
 | `scripts/latency_report.py` | Prints median and p95 latency per step from saved voice turns | Report the voice agent's speed | Database |
 | `tests/test_voice.py` | Voice processor with a fake engine, latency maths, language-mode STT settings | Voice logic tested without a microphone | Voice modules |
@@ -99,8 +101,8 @@ This guide explains every file, follows one request through the system, and ends
 Streamlit re-runs the whole page script from top to bottom every time the user clicks or types. Anything that must survive a re-run (the login token, the chosen candidate) is kept in `st.session_state`, a dictionary per browser tab. After an action that changes data we call `st.rerun()` so the page reloads fresh data from the API. The chat page doesn't keep its own copy of the conversation: it reloads the transcript from the API, so the database is the single source of truth.
 
 ## Following one spoken answer through the voice pipeline
-1. The candidate clicks **Start voice interview**. `GET /voice/<token>` checks the link and consent, sets a cookie and opens Pipecat's prebuilt client at `/voice-client/`.
-2. The client calls `POST /start` (we map a new session id to the candidate from the cookie) and sends a WebRTC offer to `/sessions/<id>/api/offer`. Pipecat's `SmallWebRTCRequestHandler` answers, and `run_voice_interview()` starts the pipeline.
+1. The candidate clicks **Start voice interview** on the text page. A new tab opens `GET /voice/<token>`, our voice page. Its script loads the role and conversation from `GET /interview/<token>`.
+2. The candidate clicks **Start**. The page asks for the microphone, calls `POST /voice/<token>/session` (link, consent and status checked; a one-time session id is returned) and sends a WebRTC offer to `POST /voice/sessions/<id>/offer`. Pipecat's `SmallWebRTCRequestHandler` answers, and `run_voice_interview()` starts the pipeline. A data channel carries "who is speaking" events to the page's status line.
 3. When the browser connects, the processor calls `engine.start()` and the greeting is spoken by Kokoro.
 4. The candidate talks. **Silero VAD** marks speech start/stop. If the agent was talking, the turn start causes an **interruption** and the agent goes quiet.
 5. **Groq Whisper** turns each speech segment into text (`TranscriptionFrame`).

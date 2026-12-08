@@ -156,7 +156,7 @@ Each entry: what was chosen, the alternatives, and why.
 - **Finding:** Kokoro renders a whole text before playing it. A reply like "Thank you for sharing that. <long question>" took 3.4 s to the first sound.
 - **Chosen:** split the reply into sentences and send one TTS frame per sentence. In the same test, time to first audio fell to 1.0 s and the total from 6.3 s to 3.7 s.
 
-## D36. Linking the voice session to the candidate (cookie)
+## D36. Linking the voice session to the candidate (cookie) — replaced by D43
 - **Problem:** Pipecat's prebuilt browser client always calls `POST /start` and `/sessions/{id}/api/offer` and cannot send our link token.
 - **Chosen:** the candidate page links to `GET /voice/{token}`, which checks the link and consent and stores the token in a one-hour, `HttpOnly`, `SameSite=Strict` cookie, then redirects to the prebuilt client at `/voice-client/`. `POST /start` reads the cookie and maps a new voice session id to the candidate.
 - **Why:** no changes to the prebuilt client's JavaScript, and the token never appears in page scripts.
@@ -175,10 +175,18 @@ Each entry: what was chosen, the alternatives, and why.
 
 ## D41. Bug fixes from the first browser voice test
 - **Bug:** after a voice interview ended, a second connection (the voice tab reconnecting, or Connect clicked again) started a new call that only said "this interview is already finished", and its 4 seconds of audio **overwrote** the real recording.
-- **Fixes:** `POST /start` refuses finished interviews (409), so no call starts; a call only saves audio if it actually held the interview (`ran_interview`); recordings are **appended** to the existing file, so a candidate who reconnects mid-interview keeps one complete recording. Tests cover all three.
+- **Fixes:** `POST /start` (now `POST /voice/{token}/session`) refuses finished interviews (409), so no call starts; a call only saves audio if it actually held the interview (`ran_interview`); recordings are **appended** to the existing file, so a candidate who reconnects mid-interview keeps one complete recording. Tests cover all three.
 - **Also:** creating the Kokoro service (loading, or downloading the model the first time) blocked the server's event loop; it now runs in a worker thread. The audio player moved to the top of the report page so it's easy to find.
 
-## D42. Only SmallWebRTC in the voice client's menu
+## D42. Only SmallWebRTC in the voice client's menu — replaced by D43
 - Pipecat's prebuilt client is a developer "playground" with a transport menu (SmallWebRTC, Daily, WebSocket, Twilio, LiveKit, Media over QUIC). Only SmallWebRTC is implemented here; the others need extra services or accounts.
 - The client asks `GET /status` which transports the server has and filters the menu, so the API answers `{"transports": ["webrtc"]}` and candidates see only SmallWebRTC.
 - **Limitation / future work:** the playground still shows developer panels (events, metrics, video). A real product would use a small custom candidate page built with Pipecat's JavaScript client.
+
+## D43. Our own candidate voice page instead of Pipecat's prebuilt playground
+- **Problem:** the prebuilt client is a developer tool: transport menu, event logs, metrics and a bot video panel. Candidates should see a simple page that looks like part of Sahayak.
+- **Chosen:** one small page in plain HTML, CSS and JavaScript (`sahayak/voice/static/`), served by the API at `GET /voice/{token}`. It shows the role, short tips, a recording reminder, one Start / End call button, a status line ("Listening…", "Thinking…", "Interviewer is speaking…", "Your turn") and the conversation so far.
+- **How it works:** `POST /voice/{token}/session` checks the link, consent and status and returns a one-time session id. The page sends its WebRTC offer (microphone audio plus a data channel) to `POST /voice/sessions/{id}/offer`, which Pipecat's `SmallWebRTCRequestHandler` answers. The status line comes from Pipecat's RTVI events on the data channel (`user-started-speaking`, `bot-started-speaking`, …); the conversation is reloaded from our own `GET /interview/{token}` whenever the agent starts speaking.
+- **Alternatives:** keep the playground (looks unfinished to a candidate); Pipecat's JavaScript client SDK (needs npm and a build step, and is harder to explain); a Streamlit page (Streamlit can't hold a WebRTC connection without extra components).
+- **Why:** about 200 lines with no build step, every line explainable. The cookie, `GET /status` and the `pipecat-ai-prebuilt` package are no longer needed, and the token is passed in the URL the same way as for the text interview. Session ids work once, so an old id can't start a second call.
+- **Protocol details checked in Pipecat 1.18's source:** the server waits for the browser's data channel, treats `ping` messages every second as a keep-alive, and sends `{"type": "signalling", "message": {"type": "peerLeft"}}` when it ends the call. The offer is sent once the browser has gathered its network candidates, so no second (PATCH) request is needed on a local machine.
