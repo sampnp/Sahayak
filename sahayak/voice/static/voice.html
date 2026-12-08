@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voice interview · Sahayak</title>
+  <link rel="stylesheet" href="/voice-static/voice.css">
+</head>
+<body>
+  <main class="card">
+    <header>
+      <p class="brand">Sahayak · Voice interview</p>
+      <h1 id="role">Loading…</h1>
+      <p id="greeting" class="muted"></p>
+    </header>
+
+    <!-- Shown when the link is wrong, consent is missing, etc. -->
+    <p id="error" class="notice error" hidden></p>
+
+    <!-- Before the call -->
+    <section id="before" hidden>
+      <ul class="tips">
+        <li>Find a quiet place. Headphones help the agent hear you clearly.</li>
+        <li>Speak naturally. The agent waits until you finish, so it's fine to pause and think.</li>
+        <li>You can ask to repeat a question, and ask about the role at the end.</li>
+        <li>As explained in the notice you accepted, this call is recorded for the recruiter.</li>
+      </ul>
+      <button id="start" class="primary">Start voice interview</button>
+    </section>
+
+    <!-- During the call -->
+    <section id="during" hidden>
+      <div class="status-row">
+        <span id="status" class="status"><span class="dot"></span><span id="status-text">Connecting…</span></span>
+        <button id="end" class="secondary">End call</button>
+      </div>
+    </section>
+
+    <!-- After the call -->
+    <p id="after" class="notice" hidden></p>
+
+    <section id="transcript-box" hidden>
+      <h2>Conversation</h2>
+      <ol id="transcript"></ol>
+    </section>
+  </main>
+
+  <!-- Plays the agent's voice. -->
+  <audio id="agent-audio" autoplay></audio>
+  <script src="/voice-static/voice.js"></script>
+</body>
+</html>

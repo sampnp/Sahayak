@@ -9,7 +9,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from pipecat_ai_prebuilt.frontend import PipecatPrebuiltUI
+from fastapi.staticfiles import StaticFiles
 
 from sahayak.api import auth, candidates, interview, screenings, voice
 from sahayak.db import current_database_url
@@ -35,8 +35,8 @@ app.include_router(screenings.router)
 app.include_router(candidates.router)
 app.include_router(interview.router)
 app.include_router(voice.router)
-# Pipecat's ready-made browser client for voice interviews (static files).
-app.mount("/voice-client", PipecatPrebuiltUI, name="voice-client")
+# The script and styles of our candidate voice page (the page itself is GET /voice/{token}).
+app.mount("/voice-static", StaticFiles(directory=voice.STATIC_DIR), name="voice-static")
 
 
 @app.get("/health", tags=["health"])

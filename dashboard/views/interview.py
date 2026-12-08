@@ -48,7 +48,7 @@ def show_chat(token: str, info: dict) -> None:
         st.write("You can continue this interview by voice. It picks up where you are now.")
         st.link_button("Start voice interview", f"{PUBLIC_API_URL}/voice/{token}", type="primary")
         st.caption(
-            "Opens a new tab. Click Connect and allow the microphone. Use headphones if you can. "
+            "Opens a new tab. Click Start and allow the microphone. Use headphones if you can. "
             "When you finish, come back here and refresh to see the conversation."
         )
 

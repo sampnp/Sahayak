@@ -1,27 +1,25 @@
-"""Voice interview endpoints, connecting Pipecat's prebuilt browser client to our pipeline.
+"""Voice interview endpoints: our own candidate voice page plus WebRTC signalling.
 
 How a voice session starts:
-1. The candidate page links to GET /voice/{token}. We check the link and consent, store the
-   token in a short-lived cookie, and redirect to the prebuilt client at /voice-client/.
-2. The prebuilt client calls POST /start (a fixed path in that client). We read the cookie,
-   create a voice session id and remember which candidate it belongs to.
-3. The client sends its WebRTC offer to /sessions/{id}/api/offer. Pipecat's request handler
-   answers it, and once the connection exists we start the voice pipeline for that candidate.
+1. The candidate page links to GET /voice/{token}, which serves our voice page
+   (sahayak/voice/static/voice.html). The page reads the interview info from
+   GET /interview/{token}, the same endpoint the text chat uses.
+2. When the candidate clicks Start, the page calls POST /voice/{token}/session. We check the
+   link, consent and status, and return a one-time voice session id for that candidate.
+3. The page sends its WebRTC offer to POST /voice/sessions/{id}/offer. Pipecat's request
+   handler answers it, and once the connection exists we start the voice pipeline.
 """
 
 import asyncio
 import uuid
+from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import FileResponse
 from pipecat.transports.smallwebrtc.connection import SmallWebRTCConnection
-from pipecat.transports.smallwebrtc.request_handler import (
-    IceCandidate,
-    SmallWebRTCPatchRequest,
-    SmallWebRTCRequest,
-    SmallWebRTCRequestHandler,
-)
+from pipecat.transports.smallwebrtc.request_handler import SmallWebRTCRequest, SmallWebRTCRequestHandler
+from pydantic import BaseModel
 
 from sahayak.api.deps import DbDep
 from sahayak.api.interview import get_candidate_by_token
@@ -30,80 +28,53 @@ from sahayak.voice.bot import run_voice_interview
 
 router = APIRouter(tags=["voice interview"])
 
-VOICE_COOKIE = "sahayak_voice_token"
+STATIC_DIR = Path(__file__).resolve().parent.parent / "voice" / "static"
 webrtc_handler = SmallWebRTCRequestHandler()
 voice_sessions: dict[str, int] = {}  # voice session id -> candidate id (in memory, local app)
 _running_bots: set[asyncio.Task] = set()  # keep references so tasks aren't garbage-collected
 
 
+class WebRTCOffer(BaseModel):
+    """What the browser sends: its session description (SDP), which lists its audio and network details."""
+
+    sdp: str
+    type: str
+
+
 @router.get("/voice/{token}", include_in_schema=False)
-def open_voice_interview(token: str, db: DbDep) -> RedirectResponse:
+def voice_page(token: str) -> FileResponse:
+    """The candidate's voice page. All checks happen in the API calls the page makes."""
+    return FileResponse(STATIC_DIR / "voice.html")
+
+
+@router.post("/voice/{token}/session")
+def start_voice_session(token: str, db: DbDep) -> dict[str, str]:
+    """Create a one-time voice session id for the candidate with this link."""
     candidate = get_candidate_by_token(token, db)
     if candidate.consent is None:
         raise HTTPException(status_code=403, detail="Please accept the notice on the interview page first")
     if candidate.status in (CandidateStatus.COMPLETED, CandidateStatus.SCORED):
         raise HTTPException(status_code=409, detail="This interview is already finished")
-    response = RedirectResponse("/voice-client/")
-    # httponly: page scripts can't read it; samesite=strict: other sites can't send it.
-    response.set_cookie(VOICE_COOKIE, token, max_age=3600, httponly=True, samesite="strict")
-    return response
-
-
-@router.get("/status", include_in_schema=False)
-def voice_status() -> dict[str, list[str]]:
-    """The prebuilt client asks which transports exist and lists only these in its menu.
-
-    We only support SmallWebRTC ("webrtc"); Daily, LiveKit, Twilio, etc. need other services.
-    """
-    return {"transports": ["webrtc"]}
-
-
-@router.post("/start", include_in_schema=False)
-def start_voice_session(request: Request, db: DbDep) -> dict[str, Any]:
-    """Called by the prebuilt client. Ties a new voice session to the candidate in the cookie."""
-    token = request.cookies.get(VOICE_COOKIE)
-    if not token:
-        raise HTTPException(status_code=401, detail="Open the voice interview from your interview link")
-    candidate = get_candidate_by_token(token, db)
-    if candidate.consent is None:
-        raise HTTPException(status_code=403, detail="Consent is required")
-    if candidate.status in (CandidateStatus.COMPLETED, CandidateStatus.SCORED):
-        # The prebuilt client may try to reconnect after the call ends: don't start a new call.
-        raise HTTPException(status_code=409, detail="This interview is already finished")
     session_id = str(uuid.uuid4())
     voice_sessions[session_id] = candidate.id
-    return {"sessionId": session_id}
+    return {"session_id": session_id}
 
 
-@router.post("/sessions/{session_id}/api/offer", include_in_schema=False)
-async def webrtc_offer(session_id: str, request: Request) -> Any:
-    candidate_id = voice_sessions.get(session_id)
+@router.post("/voice/sessions/{session_id}/offer")
+async def webrtc_offer(session_id: str, offer: WebRTCOffer) -> Any:
+    """Answer the browser's WebRTC offer and start the voice pipeline for that candidate."""
+    # pop: each session id works once, so an old id can't start a second call.
+    candidate_id = voice_sessions.pop(session_id, None)
     if candidate_id is None:
-        raise HTTPException(status_code=404, detail="Unknown voice session")
-    body = await request.json()
-    offer = SmallWebRTCRequest(
-        sdp=body["sdp"], type=body["type"], pc_id=body.get("pc_id"), restart_pc=body.get("restart_pc")
-    )
+        raise HTTPException(status_code=404, detail="Unknown or already used voice session")
+    request = SmallWebRTCRequest(sdp=offer.sdp, type=offer.type)
 
     async def on_connection(connection: SmallWebRTCConnection) -> None:
         bot = asyncio.create_task(run_voice_interview(connection, candidate_id))
         _running_bots.add(bot)
         bot.add_done_callback(_running_bots.discard)
 
-    return await webrtc_handler.handle_web_request(request=offer, webrtc_connection_callback=on_connection)
-
-
-@router.patch("/sessions/{session_id}/api/offer", include_in_schema=False)
-async def webrtc_ice_candidates(session_id: str, request: Request) -> dict[str, str]:
-    """The browser sends extra network candidates (ICE) after the offer."""
-    if session_id not in voice_sessions:
-        raise HTTPException(status_code=404, detail="Unknown voice session")
-    body = await request.json()
-    patch = SmallWebRTCPatchRequest(
-        pc_id=body["pc_id"], candidates=[IceCandidate(**candidate) for candidate in body.get("candidates", [])]
-    )
-    await webrtc_handler.handle_patch_request(patch)
-    return {"status": "success"}
+    return await webrtc_handler.handle_web_request(request=request, webrtc_connection_callback=on_connection)
 
 
 async def close_voice_connections() -> None:

@@ -137,20 +137,36 @@ def test_call_to_a_finished_interview_is_not_recorded() -> None:
     assert processor.finished is True  # the call ends straight away
 
 
-def test_voice_start_refused_after_the_interview_ends(client, auth_headers) -> None:  # type: ignore[no-untyped-def]
+def test_voice_session_refused_after_the_interview_ends(client, auth_headers) -> None:  # type: ignore[no-untyped-def]
     from sahayak.db import session_factory
     from sahayak.models import Candidate
     from tests.conftest import create_candidate
 
     candidate_id, token = create_candidate(client, auth_headers)
     client.post(f"/interview/{token}/start", json={"accept_consent": True})
-    assert client.get(f"/voice/{token}", follow_redirects=False).status_code == 307
+    assert "session_id" in client.post(f"/voice/{token}/session").json()
     with session_factory()() as db:
         db.get(Candidate, candidate_id).status = "completed"
         db.commit()
-    response = client.post("/start", json={"transport": "webrtc"})  # cookie set by /voice/{token}
-    assert response.status_code == 409
+    assert client.post(f"/voice/{token}/session").status_code == 409
 
 
-def test_voice_client_is_offered_only_smallwebrtc(client) -> None:  # type: ignore[no-untyped-def]
-    assert client.get("/status").json() == {"transports": ["webrtc"]}
+def test_voice_session_needs_consent(client, auth_headers) -> None:  # type: ignore[no-untyped-def]
+    from tests.conftest import create_candidate
+
+    _candidate_id, token = create_candidate(client, auth_headers)
+    assert client.post(f"/voice/{token}/session").status_code == 403
+    assert client.post("/voice/not-a-real-token/session").status_code == 404
+
+
+def test_unknown_voice_session_is_rejected(client) -> None:  # type: ignore[no-untyped-def]
+    response = client.post("/voice/sessions/made-up-id/offer", json={"sdp": "v=0", "type": "offer"})
+    assert response.status_code == 404
+
+
+def test_voice_page_and_its_files_are_served(client) -> None:  # type: ignore[no-untyped-def]
+    page = client.get("/voice/any-token")
+    assert page.status_code == 200
+    assert "Start voice interview" in page.text
+    assert client.get("/voice-static/voice.js").status_code == 200
+    assert client.get("/voice-static/voice.css").status_code == 200
