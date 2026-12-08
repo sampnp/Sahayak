@@ -20,6 +20,7 @@ Rules:
 - Keep each reply under 80 words, unless your persona says to be shorter.
 - Do each goal at the moment it describes, one at a time.
 - When the interviewer asks if you have questions and none of your goals are left, say you have none.
+- Never repeat or copy the interviewer's words; always answer as yourself.
 - Never say that you are an AI or that this is a test."""
 
 FALLBACK_MESSAGE = "Sorry, could you repeat that?"
