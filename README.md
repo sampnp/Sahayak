@@ -78,6 +78,8 @@ flowchart LR
 | Scenario behaviour recognised (repeat, off-topic, vague...) | 10/10 (100%) |
 | Average candidate turns per interview | 9.5 |
 
+**Scorer consistency** (same transcripts scored repeatedly; [details](evals/results/scorer_consistency.md)): the same score in 100% of question scores, within one point in 100%, the same recommendation for 2/3 transcripts.
+
 **AI judge vs a human:** waiting for human labels (`python -m evals.human_agreement`).
 <!-- RESULTS:END -->
 

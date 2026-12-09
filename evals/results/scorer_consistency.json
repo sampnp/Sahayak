@@ -1,0 +1,203 @@
+[
+  {
+    "id": "short_one_word",
+    "category": "short_answers",
+    "scorings": [
+      {
+        "scores": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "recommendation": "Review",
+        "unverified": 0
+      },
+      {
+        "scores": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "recommendation": "Review",
+        "unverified": 0
+      },
+      {
+        "scores": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "recommendation": "Review",
+        "unverified": 0
+      },
+      {
+        "scores": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "recommendation": "Review",
+        "unverified": 0
+      },
+      {
+        "scores": [
+          3,
+          3,
+          3,
+          3,
+          3,
+          3
+        ],
+        "recommendation": "Review",
+        "unverified": 0
+      }
+    ],
+    "failures": 0
+  },
+  {
+    "id": "vague_generic",
+    "category": "vague",
+    "scorings": [
+      {
+        "scores": [
+          5,
+          5,
+          5,
+          3,
+          5,
+          5
+        ],
+        "recommendation": "Advance",
+        "unverified": 0
+      },
+      {
+        "scores": [
+          5,
+          5,
+          5,
+          3,
+          5,
+          5
+        ],
+        "recommendation": "Advance",
+        "unverified": 0
+      },
+      {
+        "scores": [
+          5,
+          5,
+          5,
+          3,
+          5,
+          5
+        ],
+        "recommendation": "Advance",
+        "unverified": 0
+      },
+      {
+        "scores": [
+          5,
+          5,
+          5,
+          3,
+          5,
+          5
+        ],
+        "recommendation": "Advance",
+        "unverified": 0
+      },
+      {
+        "scores": [
+          5,
+          5,
+          5,
+          3,
+          5,
+          5
+        ],
+        "recommendation": "Advance",
+        "unverified": 0
+      }
+    ],
+    "failures": 0
+  },
+  {
+    "id": "role_salary",
+    "category": "role_questions",
+    "scorings": [
+      {
+        "scores": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "recommendation": "Advance",
+        "unverified": 0
+      },
+      {
+        "scores": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "recommendation": "Review",
+        "unverified": 2
+      },
+      {
+        "scores": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "recommendation": "Review",
+        "unverified": 1
+      },
+      {
+        "scores": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "recommendation": "Review",
+        "unverified": 1
+      },
+      {
+        "scores": [
+          5,
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "recommendation": "Review",
+        "unverified": 1
+      }
+    ],
+    "failures": 0
+  }
+]
