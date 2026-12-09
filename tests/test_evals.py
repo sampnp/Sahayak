@@ -149,3 +149,20 @@ def test_readme_results_section_is_replaced_only_between_markers(tmp_path) -> No
     no_markers.write_text("Nothing to replace.\n", encoding="utf-8")
     update_readme(no_markers)
     assert no_markers.read_text(encoding="utf-8") == "Nothing to replace.\n"
+
+
+def test_consistency_picks_one_per_recommendation_lowest_scores_first() -> None:
+    from evals.consistency import pick_runs
+
+    def run(run_id: str, recommendation: str, scores: list[int]) -> dict:
+        question_scores = [{"score": s} for s in scores]
+        return {"id": run_id, "scoring": {"status": "ready", "recommendation": recommendation, "question_scores": question_scores}}
+
+    runs = [
+        run("strong", "Advance", [5, 5, 5]),
+        run("good", "Advance", [4, 5, 4]),
+        run("weak", "Not now", [1, 2, 1]),
+        run("unscored", "Review", [3, 3, 3]) | {"scoring": {"status": "failed"}},
+        run("middle", "Review", [3, 3, 4]),
+    ]
+    assert [r["id"] for r in pick_runs(runs, 3)] == ["weak", "middle", "good"]

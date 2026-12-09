@@ -26,13 +26,22 @@ REPORT_PATH = RESULTS_DIR / "scorer_consistency.md"
 RAW_PATH = RESULTS_DIR / "scorer_consistency.json"
 
 
+def average_score(run: dict[str, Any]) -> float:
+    return mean(entry["score"] for entry in run["scoring"]["question_scores"])
+
+
 def pick_runs(runs: list[dict[str, Any]], count: int) -> list[dict[str, Any]]:
-    """Finished runs, one category at a time, so the transcripts are different kinds of candidate."""
-    by_category: dict[str, list[dict[str, Any]]] = {}
-    for run in runs:
-        if run["finished"]:
-            by_category.setdefault(run["category"], []).append(run)
-    mixed = [run for group in zip_longest(*by_category.values()) for run in group if run is not None]
+    """Scored runs, one per recommendation first (Advance, Review, Not now), lowest scores first.
+
+    A candidate who gets 5 on everything is easy to score the same way every time, so that
+    tells us little. Borderline candidates (scores of 2 to 4) are where a judge can waver.
+    """
+    scored = [run for run in runs if (run.get("scoring") or {}).get("status") == "ready"]
+    scored.sort(key=average_score)  # most borderline (lowest) first
+    by_recommendation: dict[str, list[dict[str, Any]]] = {}
+    for run in scored:
+        by_recommendation.setdefault(run["scoring"]["recommendation"], []).append(run)
+    mixed = [run for group in zip_longest(*by_recommendation.values()) for run in group if run is not None]
     return mixed[:count]
 
 
