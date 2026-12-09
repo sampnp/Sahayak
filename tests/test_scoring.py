@@ -47,6 +47,15 @@ def test_quote_check_ignores_case_spaces_and_curly_quotes() -> None:
     assert not quote_in_transcript("I", lines)  # too short to be evidence
 
 
+def test_quote_check_treats_hyphen_and_dash_variants_as_the_same() -> None:
+    # Found by the scorer-consistency eval: the answer had a non-breaking hyphen, the judge's quote a
+    # normal one, so a correct quote failed and a good score was marked unverified.
+    non_breaking_hyphen, em_dash = chr(0x2011), chr(0x2014)
+    answer = f"I value empathy and proactive problem{non_breaking_hyphen}solving {em_dash} always."
+    assert quote_in_transcript("proactive problem-solving", [answer])
+    assert quote_in_transcript("problem-solving - always", [answer])
+
+
 # ---------- Recommendation (decided by code) ----------
 @pytest.mark.parametrize(
     ("scores", "verified", "expected"),

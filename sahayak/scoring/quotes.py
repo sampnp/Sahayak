@@ -2,12 +2,21 @@
 
 import re
 
-# Curly quotes and apostrophes typed by phones or written by the LLM count as straight ones.
-_SAME_CHARACTERS = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'})
+# Characters that look alike but are different in the text: phones, Word and LLMs often type the
+# fancy versions, while the judge may copy the plain ones (or the other way round).
+_SAME_CHARACTERS = str.maketrans(
+    {
+        "\u2018": "'", "\u2019": "'",  # curly single quotes
+        "\u201c": '"', "\u201d": '"',  # curly double quotes
+        "\u2010": "-", "\u2011": "-", "\u2012": "-",  # hyphens, incl. the non-breaking one
+        "\u2013": "-", "\u2014": "-", "\u2212": "-",  # en dash, em dash, minus sign
+        "\u00a0": " ",  # non-breaking space
+    }
+)
 
 
 def normalize_for_match(text: str) -> str:
-    """Lower case, straight quotes, single spaces, and no quote marks or dots around the ends."""
+    """Lower case, plain quotes and hyphens, single spaces, no quote marks or dots around the ends."""
     text = " ".join(text.translate(_SAME_CHARACTERS).lower().split())
     return re.sub(r"^[\s\"'.…,]+|[\s\"'.…,]+$", "", text)
 

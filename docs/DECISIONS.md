@@ -233,3 +233,8 @@ Each entry: what was chosen, the alternatives, and why.
 ## D51. The README's results update themselves
 - `evals/readme_results.py` rewrites only the part of `README.md` between `<!-- RESULTS:START -->` and `<!-- RESULTS:END -->`, using the saved results. `evals.run`, `evals.consistency` and `evals.human_agreement compare` call it at the end.
 - **Why:** the evals run over several days (free-tier limit), so the numbers change often; copying them by hand would get out of date or mistyped. Anything outside the markers is never touched (tested).
+
+## D52. Fix found by the consistency eval: dash characters broke quote checks
+- **Found by:** `role_salary` scored all 5s in every repeat, yet the recommendation flipped between Advance (2 of 5) and Review (3 of 5), because one quote was "unverified" in some repeats. The answer contained `problem‑solving` with a **non-breaking hyphen** (U+2011, typed by phones, Word and LLMs); the judge's quote used a normal hyphen, so the exact-match check failed.
+- **Fix:** `normalize_for_match` (scoring/quotes.py) already treated curly and straight quotes as equal; it now also maps all hyphen and dash variants (U+2010–U+2014, minus sign) to `-` and a non-breaking space to a space. Confirmed with the real function before and after, and covered by a test.
+- **Why it matters beyond evals:** real candidates paste text from phones and documents, and one false "unverified" quote is enough to turn Advance into Review.
