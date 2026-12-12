@@ -52,7 +52,7 @@ This guide explains every file, follows one request through the system, and ends
 | `.github/workflows/tests.yml` | Runs pytest on GitHub for every push | Catches broken code automatically | Tests |
 | `tests/test_seed.py`, `tests/test_tracing.py` | Seed works and is repeatable; tracing is a no-op without keys | Safety nets | Seed, tracing |
 | `sahayak/voice/bot.py` | Builds the Pipecat pipeline for one candidate and runs it; saves latency, the recording, then starts scoring | The voice "glue": audio in → text → engine → speech out | Pipecat, engine, database |
-| `sahayak/voice/interview_processor.py` | Custom Pipecat processor: collects transcripts, calls the engine at the end of the turn, speaks the reply sentence by sentence, ends the call | Interview logic stays in one place (the engine) | Engine (via bot.py), TTS |
+| `sahayak/voice/interview_processor.py` | Custom Pipecat processor: collects transcripts, calls the engine at the end of the turn, speaks the reply sentence by sentence (a long first sentence split at a comma, so audio starts sooner), ends the call | Interview logic stays in one place (the engine) | Engine (via bot.py), TTS |
 | `sahayak/voice/latency.py` | Timestamps each step of a turn and computes STT / LLM / TTS / total milliseconds | Measures how fast the voice agent responds | Interview processor |
 | `sahayak/voice/speech.py` | Picks the speech-to-text model, URL and language for English or bilingual screenings | Lets a custom Hinglish model plug in via `.env` | `bot.py` |
 | `sahayak/voice/recording.py` | Writes the recorded audio to a WAV file | The recruiter can listen to the interview | `bot.py` |
@@ -125,7 +125,7 @@ Streamlit re-runs the whole page script from top to bottom every time the user c
 5. **Groq Whisper** turns each speech segment into text (`TranscriptionFrame`).
 6. Pipecat's **turn processor** waits `VOICE_END_OF_TURN_SECONDS` of silence. If the candidate continues, it's the same turn; otherwise it sends our `CandidateTurnEndedFrame`.
 7. The **InterviewProcessor** joins the turn's transcripts and calls `engine.handle_message()` in a worker thread: exactly the same code as the text chat (classify → state machine → reply → save turns).
-8. The reply is split into sentences and sent to **Kokoro TTS**; the first sentence starts playing while the rest is rendered. When the first audio plays, the latency of the turn is saved.
+8. The reply is split into sentences (a long first sentence also at a comma, D56) and sent to **Kokoro TTS**; the first piece starts playing while the rest is rendered. When the first audio plays, the latency of the turn is saved.
 9. After the closing message, the call ends, the **recording** is saved, and **scoring** runs, the same as for text.
 
 ## How the evals work (in one paragraph)
@@ -216,7 +216,7 @@ Streamlit re-runs the whole page script from top to bottom every time the user c
     If the candidate starts speaking while the agent is talking, the VAD start-of-turn strategy interrupts the pipeline: the agent's audio stops and the new turn is processed.
 
 15. **What was your voice latency, and how did you improve it?**
-    I measure each turn: STT, LLM and TTS time, and the total from end of speech to first audio, stored on the agent's turn. A report script prints the median and p95. Early on, TTS took 3.4 s to first audio because Kokoro renders a whole reply before playing it. I split replies into sentences so the first sentence plays while the rest renders, which cut the total from 6.3 s to 3.7 s in the same test. In a real browser test, the median was 3.4 s and the p95 4.05 s, including the 1 s patient pause.
+    I measure each turn: STT, LLM and TTS time, and the total from end of speech to first audio, stored on the agent's turn. A report script prints the median and p95. Early on, TTS took 3.4 s to first audio because Kokoro renders a whole reply before playing it. I split replies into sentences so the first sentence plays while the rest renders, which cut the total from 6.3 s to 3.7 s in the same test. In a real browser test, the median was 3.4 s and the p95 4.05 s, including the 1 s patient pause. Then I broke that down: 1.2 s is the deliberate listening wait, 1 s is two LLM calls in a row, 0.8 s is rendering the first sentence. So instead of token streaming (which wouldn't help, because most replies are templates), I had the classifier write the acknowledgement inside its tool call, one call instead of two (1160 → 787 ms), and split a long first sentence at a comma so the first audio is shorter (for example 1548 → 474 ms). I measured each change on its own and checked with eval interviews that the quality didn't drop.
 
 16. **Tell me about a bug you found in the voice part.**
     The recruiter saw no useful recording. The cause: after the interview ended, the client reconnected, started a new call that only said "already finished", and its 4 seconds of audio overwrote the real recording. Fixes: refuse to start a call for a finished interview (409), only save audio if the call actually held the interview, and append recordings instead of overwriting. Each fix has a test.
@@ -264,10 +264,10 @@ Streamlit re-runs the whole page script from top to bottom every time the user c
 **Trade-offs and next steps**
 
 29. **What are the main limitations?**
-    LLM scores still vary a little between runs, so the recommendation is only a suggestion. Voice latency is about 3–4 s, partly on purpose (patient listening) and partly from CPU-only TTS. Voice runs locally and not in Docker. The simulated candidates are LLMs, not real people. Bilingual (Hindi/English) mode depends on Whisper's auto-detection unless a fine-tuned model is plugged in.
+    LLM scores still vary a little between runs, so the recommendation is only a suggestion. Voice latency was 3.4 s median before the D55/D56 speed-ups, partly on purpose (1.2 s of patient listening) and partly from CPU-only TTS. Voice runs locally and not in Docker. The simulated candidates are LLMs, not real people. Bilingual (Hindi/English) mode depends on Whisper's auto-detection unless a fine-tuned model is plugged in.
 
 30. **What would you build next?**
-    Phone interviews (telephony transport in Pipecat), a fine-tuned Hinglish speech model for bilingual screenings (the STT settings already accept any OpenAI-compatible endpoint), streaming LLM replies to cut latency, and more human-labelled data to calibrate the judge. (Recruiter analytics is done: see D53.)
+    Phone interviews (telephony transport in Pipecat), a fine-tuned Hinglish speech model for bilingual screenings (the STT settings already accept any OpenAI-compatible endpoint), a shorter or adaptive end-of-turn wait tested with real candidates, and more human-labelled data to calibrate the judge. (Recruiter analytics is done: see D53.)
 
 **Added later**
 

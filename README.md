@@ -68,16 +68,16 @@ flowchart LR
 ## Results
 
 <!-- RESULTS:START -->
-**Conversation evals:** 11 of 35 simulated interviews run so far (an LLM plays the candidate against the real engine; [details](evals/results/conversation_eval.md)).
+**Conversation evals:** 13 of 35 simulated interviews run so far (an LLM plays the candidate against the real engine; [details](evals/results/conversation_eval.md)).
 
 | Check | Result |
 |---|---|
-| Interviews completed | 11/11 (100%) |
+| Interviews completed | 13/13 (100%) |
 | Agent messages leaking scores or the rubric | 0 |
 | Questions with more than one follow-up | 0 |
-| Answers to job questions grounded in the JD/FAQ | 3/3 (100%) |
+| Answers to job questions grounded in the JD/FAQ | 4/4 (100%) |
 | Scenario behaviour recognised (repeat, off-topic, vague...) | 10/10 (100%) |
-| Average candidate turns per interview | 9.5 |
+| Average candidate turns per interview | 9.2 |
 
 **Scorer consistency** (same transcripts scored repeatedly; [details](evals/results/scorer_consistency.md)): the same score in 100% of question scores, within one point in 100%, the same recommendation for 2/3 transcripts.
 
@@ -92,6 +92,8 @@ flowchart LR
 | Interview engine (LLM classify + reply) | 1144 ms | 1928 ms |
 | Text-to-speech to first audio (Kokoro, CPU) | 844 ms | 2272 ms |
 | **Total** (includes the 1 s "patient listening" pause) | **3405 ms** | **4050 ms** |
+
+That test was before two speed-ups, each measured on its own: a normal answer now needs one LLM call instead of two (engine 1160 → 787 ms median, [D55](docs/DECISIONS.md)), and a long first sentence is split at a comma so audio starts sooner (first audio 1.3–1.8 s → 0.5–1.2 s on long first sentences, [D56](docs/DECISIONS.md)). A new end-to-end browser test is still to do.
 
 ## Quick start (Windows)
 
@@ -128,7 +130,7 @@ The full list, with alternatives and reasons, is in **[docs/DECISIONS.md](docs/D
 ## Limitations
 
 - The AI's recommendation is a suggestion; LLM scores still vary a little between runs (measured in `evals/results/scorer_consistency.md`).
-- Voice latency is about 3–4 s, partly on purpose (patient listening) and partly from CPU-only TTS.
+- Voice latency was 3.4 s median before the D55/D56 speed-ups, partly on purpose (1.2 s of patient listening) and partly from CPU-only TTS.
 - Voice works when running locally, not in Docker (WebRTC needs UDP ports that Docker Desktop doesn't forward).
 - The eval candidates are simulated by an LLM, not real people, and the human-agreement check depends on how many answers a person has labelled.
 - Bilingual (Hindi/English) screenings rely on Whisper's language auto-detection unless a fine-tuned model is configured.
@@ -137,7 +139,7 @@ The full list, with alternatives and reasons, is in **[docs/DECISIONS.md](docs/D
 
 - **Telephony:** let candidates call in by phone (Pipecat supports telephony transports).
 - **Bilingual speech model:** plug in my own fine-tuned Hinglish speech-to-text model through the existing `STT_MODEL_BILINGUAL` / `STT_BASE_URL_BILINGUAL` settings.
-- Stream LLM replies into TTS to cut latency further.
+- A shorter or adaptive end-of-turn wait (the largest remaining part of the voice delay), tested with real candidates so it doesn't cut people off.
 - Calibrate the judge with more human-labelled answers.
 
 ## Project docs
