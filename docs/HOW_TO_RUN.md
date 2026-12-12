@@ -126,8 +126,9 @@ Groq's free tier allows each model 8,000 tokens a minute and 200,000 tokens a da
 .venv\Scripts\python -m evals.run --limit 7          # 7 simulated interviews, one per category (a few minutes each)
 .venv\Scripts\python -m evals.run --limit 7          # run again later: continues with the next ones
 .venv\Scripts\python -m evals.consistency            # score 3 transcripts 5 times each
-.venv\Scripts\python -m evals.human_agreement export # then fill human_score in evals\human_labels.csv
-.venv\Scripts\python -m evals.human_agreement compare
+.venv\Scripts\python -m evals.human_agreement export # writes evals\human_labels.csv (answers to score)
+.venv\Scripts\python -m streamlit run evals/label_app.py --server.port 8502   # score them at http://localhost:8502
+.venv\Scripts\python -m evals.human_agreement compare # or use the button at the end of the scoring page
 ```
 
 Results are written to `evals\results\` as Markdown.

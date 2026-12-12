@@ -268,3 +268,10 @@ Each entry: what was chosen, the alternatives, and why.
 - **Measured on this CPU (median of 3, Kokoro):** first audio for "That's a good question, and a recruiter will follow up…" 1548 → 474 ms; a role answer starting with the salary 1787 → 1169 ms; "Thanks for walking me through that call, …" 1269 → 493 ms. Short first sentences ("Thank you for sharing that.", ~410 ms) are unchanged.
 - **Not changed:** the 1.2 s patient-listening wait. It's the biggest part, but it exists so thinking pauses don't cut candidates off (D35). Shortening it is a product decision, not a speed fix.
 - **To confirm end to end:** do a voice interview and run `python -m scripts.latency_report`. The README table is from the last real browser test, before D55/D56.
+
+## D57. A small scoring page for the human labels
+- **Problem:** scoring 66 long answers in `human_labels.csv` with Excel was hard. Each answer was squeezed into one cell, the rubric was in another file, and apostrophes showed as `Iâ€™m`, because the CSV had no encoding marker and Excel guessed an old Windows encoding. Excel also locks the file while it's open, so nothing else can save it.
+- **Chosen:** `evals/label_app.py`, a Streamlit page (port 8502) that shows one answer at a time with its question and the 1/3/5 rubric, five score buttons, Previous/Next, and a progress bar. Each click saves straight into the CSV, so the labelling can stop and continue any time. It never shows the AI's score. The comparison button at the end runs the same `compare()` as the command line.
+- **Also:** the CSV is now written as `utf-8-sig` (with the marker), so Excel displays it correctly for anyone who still prefers Excel. If Excel has the file open, the page says so instead of crashing.
+- **Alternatives:** an `.xlsx` with wrapped text (better than CSV, but the rubric is still elsewhere and Excel still locks the file); a page in the recruiter dashboard (mixes an eval tool into the product); a terminal prompt (long answers are hard to read there). A separate small page keeps the eval tooling in `evals/` and reuses Streamlit, which the project already has.
+
