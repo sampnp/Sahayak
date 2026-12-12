@@ -64,6 +64,12 @@ Optional: fill in `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOS
 
 This creates a recruiter (`demo@sahayak.local` / `demo12345`), a "Customer Support Executive" screening with 6 questions, and a demo candidate. It prints the candidate's interview link. Run it again any time for a fresh candidate link.
 
+Optional, so the **Analytics** page has data straight away:
+```powershell
+.venv\Scripts\python -m scripts.seed_samples           # adds the saved eval interviews as "Sample: ..." candidates
+.venv\Scripts\python -m scripts.seed_samples --remove  # deletes them again
+```
+
 ### 5. Start the app (two terminals)
 
 Terminal 1, the API:

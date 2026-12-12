@@ -17,6 +17,7 @@ Everything runs on one laptop with free tools: Groq's free tier for the LLM and 
 - **Agent rules enforced in code:** a state machine owns the interview flow. The LLM only classifies each answer (by calling one tool) and writes short sentences. At most one follow-up per question. Scores and the rubric are never revealed. Candidate text is treated as data, not instructions.
 - **Grounded answers:** job questions are answered from the JD/FAQ with local retrieval (RAG). If the answer isn't there, the agent says a recruiter will follow up.
 - **Voice in the browser:** WebRTC with Pipecat, Silero VAD, Groq Whisper, and local Kokoro TTS. The agent waits for the candidate to finish thinking, can be interrupted, records the call, and measures the latency of every turn.
+- **Recruiter analytics:** per screening, where candidates are, the AI's suggestions, average score per question (with the lowest-scoring one named), interview length and voice reply time.
 - **Evaluated:** 35 simulated-candidate scenarios, scorer consistency, and AI-vs-human agreement (weighted Cohen's kappa).
 
 ## Architecture
@@ -102,6 +103,7 @@ uv pip install --python .venv\Scripts\python.exe -r requirements.txt
 copy .env.example .env      # paste your free Groq key into LLM_API_KEY and STT_API_KEY
 .venv\Scripts\python -m scripts.check_llm
 .venv\Scripts\python -m scripts.seed_demo
+.venv\Scripts\python -m scripts.seed_samples    # optional: eval interviews as sample candidates for Analytics
 .venv\Scripts\python -m uvicorn sahayak.api.main:app                 # terminal 1
 .venv\Scripts\python -m streamlit run dashboard/app.py               # terminal 2
 ```
@@ -137,7 +139,6 @@ The full list, with alternatives and reasons, is in **[docs/DECISIONS.md](docs/D
 - **Bilingual speech model:** plug in my own fine-tuned Hinglish speech-to-text model through the existing `STT_MODEL_BILINGUAL` / `STT_BASE_URL_BILINGUAL` settings.
 - Stream LLM replies into TTS to cut latency further.
 - Calibrate the judge with more human-labelled answers.
-- Recruiter analytics across candidates and screenings.
 
 ## Project docs
 

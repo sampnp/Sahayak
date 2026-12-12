@@ -11,12 +11,13 @@ This guide explains every file, follows one request through the system, and ends
 | `sahayak/security.py` | Password hashing (bcrypt), JWT login tokens, random candidate link tokens | Keeps all security code small and in one place | `api/auth.py`, `api/deps.py`, `api/candidates.py` |
 | `sahayak/migrate.py` | Runs Alembic migrations from Python code | The API calls it at startup so the tables always exist | `alembic.ini`, `migrations/` |
 | `alembic.ini`, `migrations/env.py` | Alembic settings; tells Alembic which database and tables | Migrations = version control for the database structure | `config.py`, `models.py` |
-| `migrations/versions/*.py` | One file per database change (first one creates all tables) | Lets an existing database be upgraded safely | Alembic |
+| `migrations/versions/*.py` | One file per database change (first one creates all tables; the voice-channel one only fixes data, D54) | Lets an existing database be upgraded safely | Alembic |
 | `sahayak/schemas.py` | Pydantic shapes of API requests/responses, with validation (e.g. 5 to 8 questions) | Separates "what the API shows" from "what the database stores" | API routers |
 | `sahayak/api/main.py` | Creates the FastAPI app, runs migrations at startup, adds the routers | The entry point: `uvicorn sahayak.api.main:app` | All routers |
 | `sahayak/api/deps.py` | Shared dependencies: DB session, settings, "who is logged in", ownership checks | Avoids repeating the same checks in every endpoint | All routers |
 | `sahayak/api/auth.py` | `/auth/register`, `/auth/login`, `/auth/me` | Recruiter accounts | `security.py`, `models.Recruiter` |
-| `sahayak/api/screenings.py` | Create, list and get screenings with their questions and rubric | The recruiter defines what the interview asks | `models.Screening`, `models.Question` |
+| `sahayak/api/screenings.py` | Create, list and get screenings with their questions and rubric; analytics per screening | The recruiter defines what the interview asks | `models.Screening`, `models.Question` |
+| `sahayak/analytics.py` | Counts and averages across all candidates of a screening: statuses, suggestions, scores per question, interview length, voice reply time | The recruiter sees patterns, not just one candidate | `models.py`, `api/screenings.py` |
 | `sahayak/api/candidates.py` | Add/list candidates with links, get a report, delete all candidate data | The recruiter's candidate workflow | `models.Candidate`, `Report`, `Turn` |
 | `sahayak/llm.py` | The only code that calls the LLM: `complete()` returns text or one tool call | Swap providers via `.env`; tests swap in a FakeLLM | Groq (OpenAI-compatible API), the engine |
 | `sahayak/fakes.py` | `FakeLLM` (keyword rules or queued tool calls) and `FakeEmbedder` (bag of words) | Tests run offline, fast and predictable | Tests |
@@ -41,9 +42,12 @@ This guide explains every file, follows one request through the system, and ends
 | `dashboard/views/screenings.py` | List screenings, create one (questions + 1/3/5 rubric, JD, FAQ, language) | Recruiter sets up the interview | `/screenings` |
 | `dashboard/views/candidates.py` | Add candidates, copy links, see status and suggestion | Recruiter's candidate dashboard | `/screenings/{id}/candidates` |
 | `dashboard/views/report.py` | Summary, scores with quotes (unverified badge), transcript, audio, delete | Evidence-based review; final decision stays with the recruiter | `/candidates/{id}/report`, `/recording`, `DELETE` |
+| `dashboard/views/analytics.py` | KPI numbers, a status chart, average score per question (chart + table) | Recruiters compare candidates and spot hard questions | `/screenings/{id}/analytics` |
 | `dashboard/views/interview.py` | Candidate page: consent notice, then chat | The candidate experience (text) | `/interview/{token}` endpoints |
 | `sahayak/tracing.py` | Optional Langfuse tracing: `generation()` per LLM call, `span()` per turn/scoring run | See exactly what the LLM was asked and answered, and how long it took | `llm.py`, engine, scoring |
 | `scripts/seed_demo.py` | Creates the demo recruiter, the Customer Support Executive screening and a demo candidate link | The demo works right away | Database |
+| `scripts/seed_samples.py` | Loads the saved eval interviews as "Sample: ..." candidates (`--remove` deletes them) | The Analytics page has real data without new LLM calls | `evals/results/runs/`, database |
+| `tests/test_analytics.py` | Counts, averages, lowest question, median time and latency on hand-made data; ownership | Proves the numbers are right | `analytics.py` |
 | `Dockerfile`, `docker-compose.yml`, `.dockerignore` | Container setup: API + dashboard + PostgreSQL | Run everything with one command (optional) | Whole app |
 | `.github/workflows/tests.yml` | Runs pytest on GitHub for every push | Catches broken code automatically | Tests |
 | `tests/test_seed.py`, `tests/test_tracing.py` | Seed works and is repeatable; tracing is a no-op without keys | Safety nets | Seed, tracing |
@@ -263,4 +267,9 @@ Streamlit re-runs the whole page script from top to bottom every time the user c
     LLM scores still vary a little between runs, so the recommendation is only a suggestion. Voice latency is about 3–4 s, partly on purpose (patient listening) and partly from CPU-only TTS. Voice runs locally and not in Docker. The simulated candidates are LLMs, not real people. Bilingual (Hindi/English) mode depends on Whisper's auto-detection unless a fine-tuned model is plugged in.
 
 30. **What would you build next?**
-    Phone interviews (telephony transport in Pipecat), a fine-tuned Hinglish speech model for bilingual screenings (the STT settings already accept any OpenAI-compatible endpoint), streaming LLM replies to cut latency, more human-labelled data to calibrate the judge, and recruiter analytics across candidates.
+    Phone interviews (telephony transport in Pipecat), a fine-tuned Hinglish speech model for bilingual screenings (the STT settings already accept any OpenAI-compatible endpoint), streaming LLM replies to cut latency, and more human-labelled data to calibrate the judge. (Recruiter analytics is done: see D53.)
+
+**Added later**
+
+31. **What does the analytics page show, and how did building it help?**
+    Per screening: where candidates are (invited, in progress, finished), the AI's suggestions, the average score and the spread of 1s to 5s per question, the median interview length and the median voice reply time. It's computed in plain Python over the screening's rows, which is fast enough for hundreds of candidates and easy to test. Building it found a real bug: it showed "0 voice interviews" but "14 voice replies measured". Voice interviews were saved as text, because the consent step creates the session before the voice call resumes it. I fixed the engine, added a test that fails without the fix, and wrote a data migration for the rows already saved (D54).

@@ -35,6 +35,7 @@ Run from C:\projects\sahayak. The virtual environment is .venv (Python 3.12, cre
 - Run the API: `.venv\Scripts\python -m uvicorn sahayak.api.main:app --reload` (docs at http://localhost:8000/docs)
 - Run the dashboard (second terminal): `.venv\Scripts\python -m streamlit run dashboard/app.py` (http://localhost:8501)
 - Demo data: `.venv\Scripts\python -m scripts.seed_demo`
+- Sample candidates for Analytics (from saved evals): `.venv\Scripts\python -m scripts.seed_samples` (`--remove` to delete)
 - Voice model (optional, also auto-downloads): `.venv\Scripts\python -m scripts.download_voice_models`
 - Voice latency report: `.venv\Scripts\python -m scripts.latency_report`
 - Evals (simulated interviews, resumable): `.venv\Scripts\python -m evals.run --limit 5`
