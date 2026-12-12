@@ -71,9 +71,8 @@ def test_interview_continues_when_the_reply_sentence_fails(
     app.dependency_overrides[llm_dependency] = ReplyFailsLLM
     _, token = create_candidate(client, auth_headers)
     client.post(f"/interview/{token}/start", json={"accept_consent": True})
-    response = client.post(
-        f"/interview/{token}/message", json={"text": "I handled forty calls a day and solved most problems quickly."}
-    )
+    # Off topic: the redirect sentence is written by a separate "reply" call, which fails here.
+    response = client.post(f"/interview/{token}/message", json={"text": "Did you watch the cricket match yesterday?"})
     assert response.status_code == 200
-    assert response.json()["reply"].startswith(prompts.DEFAULT_ACKNOWLEDGEMENT)
-    assert "Question number 2" in response.json()["reply"]
+    assert response.json()["reply"].startswith(prompts.DEFAULT_REDIRECT)
+    assert "Question number 1" in response.json()["reply"]

@@ -71,7 +71,7 @@ class FakeLLM:
             )
         if len(text.split()) < 6:
             return ToolCall("answer_vague", {"follow_up_question": "Could you give a specific example?"})
-        return ToolCall("answer_complete")
+        return ToolCall("answer_complete", {"acknowledgement": self.reply_text})
 
 
 class FakeEmbedder:

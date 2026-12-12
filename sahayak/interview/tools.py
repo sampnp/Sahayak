@@ -14,8 +14,21 @@ _NO_ARGUMENTS: dict[str, Any] = {"type": "object", "properties": {}}
 _TOOL_SPECS: dict[Action, tuple[str, dict[str, Any]]] = {
     Action.ANSWER_COMPLETE: (
         "The candidate answered the current question well enough to move on "
-        "(even if the answer is weak, or they honestly say they don't know).",
-        _NO_ARGUMENTS,
+        "(even if the answer is weak, or they honestly say they don't know). "
+        "Also write the sentence the interviewer says before moving on.",
+        {
+            "type": "object",
+            "properties": {
+                "acknowledgement": {
+                    "type": "string",
+                    "description": (
+                        "ONE short spoken sentence (max 15 words) that neutrally thanks the candidate "
+                        "for the answer. No praise, no judgement, no question, no mention of scores."
+                    ),
+                }
+            },
+            "required": ["acknowledgement"],
+        },
     ),
     Action.ANSWER_VAGUE: (
         "The candidate tried to answer, but the answer is too vague, very short or incomplete. "

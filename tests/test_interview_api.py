@@ -10,7 +10,7 @@ from sahayak.fakes import FakeEmbedder, FakeLLM
 from sahayak.interview import prompts
 from sahayak.interview.engine import InterviewEngine
 from sahayak.models import Candidate, Turn
-from tests.conftest import create_candidate
+from tests.conftest import create_candidate, screening_payload
 
 LONG_ANSWER = "I handled about forty customer calls a day at my last job and solved most issues."
 
@@ -169,3 +169,39 @@ def test_continuing_by_voice_makes_it_a_voice_interview(
         engine.start(candidate, channel="voice")  # what the voice bot does
         engine.start(candidate, channel="text")  # a later page refresh doesn't switch it back
         assert [session.channel for session in candidate.sessions] == ["voice"]
+
+
+def test_a_normal_answer_needs_one_llm_call(client: TestClient, auth_headers: dict[str, str], fake_llm: FakeLLM) -> None:
+    """The classifier writes the acknowledgement inside answer_complete, so no second call (D55)."""
+    _, token = create_candidate(client, auth_headers)
+    start(client, token)
+    fake_llm.queue("answer_complete", acknowledgement="Thanks, that's helpful to hear.")
+    calls_before = len(fake_llm.calls)
+    reply = say(client, token, LONG_ANSWER)["reply"]
+    assert reply.startswith("Thanks, that's helpful to hear. Question number 2")
+    assert [call["name"] for call in fake_llm.calls[calls_before:]] == ["classify"]
+
+
+def test_missing_acknowledgement_uses_the_fixed_sentence(
+    client: TestClient, auth_headers: dict[str, str], fake_llm: FakeLLM
+) -> None:
+    _, token = create_candidate(client, auth_headers)
+    start(client, token)
+    fake_llm.queue("answer_complete", acknowledgement="**  **")  # nothing left after markdown cleanup
+    assert say(client, token, LONG_ANSWER)["reply"].startswith(f"{prompts.DEFAULT_ACKNOWLEDGEMENT} Question number 2")
+
+
+def test_classifier_is_told_the_language_for_bilingual_screenings(
+    client: TestClient, auth_headers: dict[str, str], fake_llm: FakeLLM
+) -> None:
+    payload = screening_payload()
+    payload["language_mode"] = "bilingual"
+    screening = client.post("/screenings", json=payload, headers=auth_headers).json()
+    candidate = client.post(
+        f"/screenings/{screening['id']}/candidates", json={"name": "Asha"}, headers=auth_headers
+    ).json()
+    token = candidate["link"].split("token=")[1]
+    start(client, token)
+    say(client, token, LONG_ANSWER)
+    classify_call = next(call for call in fake_llm.calls if call["name"] == "classify")
+    assert "Hinglish" in classify_call["messages"][-1]["content"]

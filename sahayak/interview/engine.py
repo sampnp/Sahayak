@@ -189,7 +189,8 @@ class InterviewEngine:
                 "role": "user",
                 "content": (
                     f"{situation}\n"
-                    f'Agent\'s last message: "{self._last_agent_text(session)}"\n\n'
+                    f'Agent\'s last message: "{self._last_agent_text(session)}"\n'
+                    f"{prompts.classifier_language_note(screening.language_mode)}\n\n"
                     f"Candidate's latest message:\n{prompts.wrap_candidate_message(text)}"
                 ),
             },
@@ -218,7 +219,7 @@ class InterviewEngine:
             if asked_for_result:
                 acknowledgement = f"{prompts.DEFAULT_ACKNOWLEDGEMENT} {prompts.SAFE_REFUSAL}"
             else:
-                acknowledgement = self._generate(screening, prompts.ACKNOWLEDGE_TASK, text, prompts.DEFAULT_ACKNOWLEDGEMENT, 1)
+                acknowledgement = self._acknowledgement(arguments, screening)
             if step == Step.ACKNOWLEDGE_AND_ASK_NEXT:
                 return f"{acknowledgement} {questions[transition.state.question_index].text}"
             return f"{acknowledgement} {prompts.INVITE_QUESTIONS}"
@@ -240,6 +241,20 @@ class InterviewEngine:
                 redirect = self._generate(screening, prompts.REDIRECT_TASK, text, prompts.DEFAULT_REDIRECT, 1)
             return f"{redirect} {self._pending_question(session, old_state, screening)}"
         return prompts.closing(session.candidate.name)  # Step.CLOSE
+
+    def _acknowledgement(self, arguments: dict[str, Any], screening: Screening) -> str:
+        """The sentence the classifier wrote inside answer_complete (D55): no second LLM call.
+
+        Other ways of moving on (a second follow-up turned into "move on", the safety stop) carry
+        no sentence, so they use the fixed one.
+        """
+        acknowledgement = to_spoken_text(str(arguments.get("acknowledgement") or ""), max_sentences=1)
+        if not acknowledgement:
+            return prompts.DEFAULT_ACKNOWLEDGEMENT
+        if leaks_internal_info(acknowledgement, self._rubric_texts(screening)):
+            logger.warning("Blocked an acknowledgement that mentioned evaluation details")
+            return prompts.SAFE_REFUSAL
+        return acknowledgement
 
     def _answer_role_question(self, screening: Screening, question: str, original_text: str) -> str:
         chunks = self._search(screening, question)
