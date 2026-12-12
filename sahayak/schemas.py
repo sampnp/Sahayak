@@ -123,6 +123,34 @@ class ReportOut(BaseModel):
     has_recording: bool = False
 
 
+# ---------- Analytics (one screening, all its candidates) ----------
+class QuestionStats(BaseModel):
+    position: int
+    text: str
+    answered: int  # how many ready reports scored this question
+    average_score: float | None  # None until at least one answer is scored
+    score_counts: dict[int, int]  # {1: how many 1s, ..., 5: how many 5s}
+    unverified: int  # scores whose quotes were not found in the transcript
+
+
+class ScreeningAnalytics(BaseModel):
+    screening_id: int
+    role: str
+    total_candidates: int
+    status_counts: dict[str, int]  # invited | in_progress | completed | scored
+    completion_rate: float | None  # finished / started (0-1); None if nobody started
+    scored_candidates: int
+    failed_reports: int
+    recommendation_counts: dict[str, int]  # Advance | Review | Not now
+    questions: list[QuestionStats]
+    lowest_scoring_position: int | None  # the question with the lowest average score
+    channel_counts: dict[str, int]  # text | voice interviews
+    median_interview_minutes: float | None
+    voice_turns_measured: int
+    voice_latency_median_ms: int | None  # candidate stops speaking -> agent's first audio
+    voice_latency_p95_ms: int | None
+
+
 # ---------- Candidate interview (public, identified by the link token) ----------
 class ChatTurn(BaseModel):
     """What the candidate may see of the conversation: who said what. Nothing else."""
