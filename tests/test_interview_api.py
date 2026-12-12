@@ -4,9 +4,11 @@ from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
+from sahayak.config import Settings
 from sahayak.db import session_factory, utcnow
-from sahayak.fakes import FakeLLM
+from sahayak.fakes import FakeEmbedder, FakeLLM
 from sahayak.interview import prompts
+from sahayak.interview.engine import InterviewEngine
 from sahayak.models import Candidate, Turn
 from tests.conftest import create_candidate
 
@@ -153,3 +155,17 @@ def test_invalid_and_expired_links(client: TestClient, auth_headers: dict[str, s
         db.get(Candidate, candidate_id).link_expires_at = utcnow() - timedelta(days=1)
         db.commit()
     assert client.get(f"/interview/{token}").status_code == 410
+
+
+def test_continuing_by_voice_makes_it_a_voice_interview(
+    client: TestClient, auth_headers: dict[str, str], fake_llm: FakeLLM, settings: Settings
+) -> None:
+    """The consent step starts the session as text; the voice bot then resumes it (D54)."""
+    candidate_id, token = create_candidate(client, auth_headers)
+    start(client, token)
+    with session_factory()() as db:
+        candidate = db.get(Candidate, candidate_id)
+        engine = InterviewEngine(db, fake_llm, FakeEmbedder(), settings)
+        engine.start(candidate, channel="voice")  # what the voice bot does
+        engine.start(candidate, channel="text")  # a later page refresh doesn't switch it back
+        assert [session.channel for session in candidate.sessions] == ["voice"]

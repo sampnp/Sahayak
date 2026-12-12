@@ -83,6 +83,11 @@ class InterviewEngine:
 
         session = self.current_session(candidate)
         if session is not None:  # page refresh or reconnect: repeat the last thing we said
+            # Accepting consent on the text page creates the session as "text"; if the candidate
+            # then continues by voice, it is a voice interview (it has a recording). See D54.
+            if channel == "voice" and session.channel != "voice":
+                session.channel = "voice"
+                self.db.commit()
             last_agent_text = next(
                 (turn.text for turn in reversed(session.turns) if turn.speaker == "agent"), ""
             )
