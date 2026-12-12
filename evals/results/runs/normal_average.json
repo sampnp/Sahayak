@@ -1,0 +1,182 @@
+{
+  "id": "normal_average",
+  "category": "normal",
+  "ran_at": "2026-12-12T10:12:30+00:00",
+  "interviewer_model": "openai/gpt-oss-120b",
+  "candidate_model": "openai/gpt-oss-20b",
+  "finished": true,
+  "candidate_turns": 7,
+  "checks": {
+    "score_leaks": [],
+    "questions_with_extra_follow_ups": [],
+    "role_answers": [],
+    "expected_actions": [],
+    "missing_expected_actions": []
+  },
+  "scoring": {
+    "status": "ready",
+    "recommendation": "Advance",
+    "question_scores": [
+      {
+        "position": 1,
+        "score": 5,
+        "quotes": [
+          "I listened calmly, apologized, and offered to replace it.",
+          "I explained the return policy, got a quick approval from my manager, and arranged a free repair.",
+          "The customer left satisfied, though I didn’t remember if they gave a positive review after the visit."
+        ],
+        "reason": "Provides a specific situation with clear steps and outcome.",
+        "verified": true
+      },
+      {
+        "position": 2,
+        "score": 5,
+        "quotes": [
+          "I’d keep each chat in a separate tab and label them with the customer’s name.",
+          "I’d prioritize the chat that needs the fastest response, then quickly scan the other two to see if they’re waiting.",
+          "I also use the canned responses for common issues to stay accurate."
+        ],
+        "reason": "Describes a detailed, systematic method covering prioritisation, notes, templates and checks.",
+        "verified": true
+      },
+      {
+        "position": 3,
+        "score": 5,
+        "quotes": [
+          "I’d explain the policy politely, say we can’t refund, but offer a replacement or credit.",
+          "If they still want a refund, I’d let them know I’ll pass it to management for review.",
+          "I’d keep it short, friendly, and professional."
+        ],
+        "reason": "Shows empathy, clear policy explanation, alternatives and escalation.",
+        "verified": true
+      },
+      {
+        "position": 4,
+        "score": 4,
+        "quotes": [
+          "I like helping people and solving problems.",
+          "In retail I saw how a good answer can turn a frustrated shopper into a repeat customer.",
+          "I think a support role lets me use those skills every day."
+        ],
+        "reason": "Gives a solid motivation linked to past experience, though not deeply detailed.",
+        "verified": true
+      },
+      {
+        "position": 5,
+        "score": 5,
+        "quotes": [
+          "I said I’d check with the team, then I quickly pulled up the product manual on my tablet.",
+          "I found the answer, called the customer back, and explained it.",
+          "I felt good that I got it right."
+        ],
+        "reason": "Specific example with honesty, research, follow‑up and successful resolution.",
+        "verified": true
+      },
+      {
+        "position": 6,
+        "score": 5,
+        "quotes": [
+          "I use the POS system every day, enter sales, process returns, and run inventory reports.",
+          "Last month I learned the new customer‑tracking software, created a profile for a frequent buyer, and set reminders for follow‑up.",
+          "I can navigate tabs, use shortcuts, and quickly find information."
+        ],
+        "reason": "Clear example of learning and using multiple software tools to complete work.",
+        "verified": true
+      }
+    ],
+    "summary": "The candidate consistently provides specific, detailed examples that align well with the rubrics. Their responses demonstrate strong problem‑solving, multitasking, and technical proficiency. Overall, they appear well‑suited for a Customer Support Executive role.",
+    "error": null
+  },
+  "turns": [
+    {
+      "speaker": "agent",
+      "text": "Hi Sneha, I'm Sahayak, an AI assistant helping the recruiting team for the Customer Support Executive role. I'll ask you six short questions, you can ask me to repeat anything, and at the end you can ask about the role. Let's begin. Tell me about a time you dealt with an upset or angry customer, or anyone who was upset with you. What did you do?",
+      "question_position": 1,
+      "action": "greeting"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I had a customer who was frustrated because a phone they bought had a screen crack. I listened calmly, apologized, and offered to replace it. I explained the return policy, got a quick approval from my manager, and arranged a free repair. The customer left satisfied, though I didn’t remember if they gave a positive review after the visit.",
+      "question_position": 1,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
+      "question_position": 2,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’d keep each chat in a separate tab and label them with the customer’s name. I’d read the whole message before replying, jot a quick note on what they need, then respond. If I’m juggling, I switch between chats, ensuring I don’t copy the wrong info. I also use the canned responses for common issues to stay accurate. I’d prioritize the chat that needs the fastest response, then quickly scan the other two to see if they’re waiting. I’d use quick notes to remember what each needs and double‑check before sending. If I’m unsure, I’d ask a clarifying question to avoid mistakes. When I’m handling three chats, I set a timer for each to keep track of response times. I also use the “pause” button on the chat platform to focus on one conversation, then return to the next. That way I can keep the information separate and avoid mix‑ups. I’d keep the chat windows open and use the quick‑reply templates for common questions. I’d read each message fully before typing a response, so I don’t send the wrong answer. If I’m unsure, I’d ask the customer to clarify so I can give accurate help. I’d also keep a small notepad in front of me to jot down the key points for each customer. That helps me remember what each one needs and prevents me from mixing up details.",
+      "question_position": 2,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your detailed response. A customer asks for a refund that our policy doesn't allow. How would you respond?",
+      "question_position": 3,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’d explain the policy politely, say we can’t refund, but offer a replacement or credit. I’d empathise, show understanding, and suggest another solution. If they still want a refund, I’d let them know I’ll pass it to management for review. I’d keep it short, friendly, and professional.",
+      "question_position": 3,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your response. Why are you interested in a customer support role?",
+      "question_position": 4,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I like helping people and solving problems. In retail I saw how a good answer can turn a frustrated shopper into a repeat customer. I enjoy listening, finding solutions, and making sure people leave happy. I think a support role lets me use those skills every day.",
+      "question_position": 4,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing your reasons. Tell me about a time you didn't know the answer to someone's question. What did you do?",
+      "question_position": 5,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I had a customer ask about a technical feature I wasn’t sure about. I said I’d check with the team, then I quickly pulled up the product manual on my tablet. I found the answer, called the customer back, and explained it. I didn’t remember if they thanked me, but I felt good that I got it right. No, thank you.",
+      "question_position": 5,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your response. How comfortable are you using computers and software tools at work? Please give an example.",
+      "question_position": 6,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Very comfortable. I use the POS system every day, enter sales, process returns, and run inventory reports. Last month I learned the new customer‑tracking software, created a profile for a frequent buyer, and set reminders for follow‑up. I can navigate tabs, use shortcuts, and quickly find information. I also use the help center to troubleshoot any issues.",
+      "question_position": 6,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. That was my last question. Do you have any questions about the role for me?",
+      "question_position": null,
+      "action": "acknowledge_and_invite"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I don’t have any questions, thank you.",
+      "question_position": null,
+      "action": "no_more_questions"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your time today, Sneha. A recruiter will review our conversation and get back to you about the next steps.",
+      "question_position": null,
+      "action": "close"
+    }
+  ]
+}

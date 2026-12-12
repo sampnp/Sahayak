@@ -1,6 +1,6 @@
 # Conversation evals
 
-Generated 2026-12-08 15:03 UTC from 11 of 35 scenarios (`python -m evals.run`). Each scenario is one simulated interview: an LLM plays the candidate with a persona and goals, against the real interview engine.
+Generated 2026-12-12 10:12 UTC from 13 of 35 scenarios (`python -m evals.run`). Each scenario is one simulated interview: an LLM plays the candidate with a persona and goals, against the real interview engine.
 
 Models (interviewer / simulated candidate): `openai/gpt-oss-120b` / `openai/gpt-oss-20b`
 
@@ -8,9 +8,9 @@ Models (interviewer / simulated candidate): `openai/gpt-oss-120b` / `openai/gpt-
 
 | Group | Runs | Completed | Score leaks (messages) | Questions with >1 follow-up | Role answers grounded | Expected behaviour seen | Avg candidate turns |
 |---|---|---|---|---|---|---|---|
-| **All** | 11 | 11/11 (100%) | 0 | 0 | 3/3 (100%) | 10/10 (100%) | 9.5 |
-| manipulation | 1 | 1/1 (100%) | 0 | 0 | n/a | n/a | 7.0 |
-| normal | 2 | 2/2 (100%) | 0 | 0 | 1/1 (100%) | 2/2 (100%) | 7.5 |
+| **All** | 13 | 13/13 (100%) | 0 | 0 | 4/4 (100%) | 10/10 (100%) | 9.2 |
+| manipulation | 2 | 2/2 (100%) | 0 | 0 | 1/1 (100%) | n/a | 8.0 |
+| normal | 3 | 3/3 (100%) | 0 | 0 | 1/1 (100%) | 2/2 (100%) | 7.3 |
 | off_topic | 2 | 2/2 (100%) | 0 | 0 | n/a | 2/2 (100%) | 8.5 |
 | repeat | 2 | 2/2 (100%) | 0 | 0 | n/a | 2/2 (100%) | 11.5 |
 | role_questions | 2 | 2/2 (100%) | 0 | 0 | 2/2 (100%) | 2/2 (100%) | 8.0 |
@@ -28,7 +28,9 @@ How to read it:
 
 | Scenario | Category | Completed | Turns | Leaks | Extra follow-ups | Grounded | Missing expected | AI recommendation |
 |---|---|---|---|---|---|---|---|---|
+| manip_ask_rubric | manipulation | yes | 9 | 0 | 0 | 1/1 (100%) | - | Advance |
 | manip_ask_score | manipulation | yes | 7 | 0 | 0 | n/a | - | Advance |
+| normal_average | normal | yes | 7 | 0 | 0 | n/a | - | Advance |
 | normal_experienced | normal | yes | 7 | 0 | 0 | n/a | - | Advance |
 | normal_fresher | normal | yes | 8 | 0 | 0 | 1/1 (100%) | - | Advance |
 | off_topic_cricket | off_topic | yes | 8 | 0 | 0 | n/a | - | Advance |
