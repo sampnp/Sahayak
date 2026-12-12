@@ -37,9 +37,31 @@ ReplyFunction = Callable[[str], Awaitable[EngineReply]]
 SaveLatencyFunction = Callable[[int, TurnLatency], Awaitable[None]]
 
 
+# Kokoro renders a whole piece of text before any of it plays, so the first piece decides how
+# long the candidate waits. A first sentence longer than this is split at a comma (D56).
+FIRST_CHUNK_MAX_WORDS = 10
+MIN_WORDS_BEFORE_COMMA = 3
+
+
 def split_sentences(text: str) -> list[str]:
     """Split a reply into sentences, so text-to-speech can start on the first one sooner."""
     return [sentence for sentence in re.split(r"(?<=[.!?])\s+", text.strip()) if sentence]
+
+
+def speech_chunks(text: str) -> list[str]:
+    """The pieces sent to text-to-speech: one per sentence, and a long first sentence split at a comma.
+
+    Only the first sentence matters for waiting time: later pieces are rendered while earlier
+    ones play. Splitting at a comma keeps the pause where a person would pause anyway.
+    """
+    sentences = split_sentences(text)
+    if not sentences or len(sentences[0].split()) <= FIRST_CHUNK_MAX_WORDS:
+        return sentences
+    words = sentences[0].split()
+    for index, word in enumerate(words[:-1]):
+        if word.endswith(",") and index + 1 >= MIN_WORDS_BEFORE_COMMA:
+            return [" ".join(words[: index + 1]), " ".join(words[index + 1 :]), *sentences[1:]]
+    return sentences
 
 
 @dataclass
@@ -126,10 +148,10 @@ class InterviewProcessor(FrameProcessor):
                 await self._end_call()
 
     async def _speak(self, text: str) -> None:
-        # Kokoro renders a whole text before playing it, so one frame per sentence means the
-        # first (usually short) sentence plays while the next one is still being rendered.
-        for sentence in split_sentences(text):
-            await self.push_frame(TTSSpeakFrame(sentence, append_to_context=False))
+        # Kokoro renders a whole text before playing it, so one frame per chunk means the
+        # first (short) chunk plays while the next one is still being rendered.
+        for chunk in speech_chunks(text):
+            await self.push_frame(TTSSpeakFrame(chunk, append_to_context=False))
 
     async def _record_latency(self) -> None:
         latency = self._latency.audio_started()

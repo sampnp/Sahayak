@@ -15,7 +15,7 @@ from pipecat.tests.utils import SleepFrame, run_test
 from sahayak.config import Settings
 from sahayak.interview.engine import EngineReply
 from sahayak.interview.state_machine import Phase
-from sahayak.voice.interview_processor import CandidateTurnEndedFrame, InterviewProcessor
+from sahayak.voice.interview_processor import CandidateTurnEndedFrame, InterviewProcessor, speech_chunks, split_sentences
 from sahayak.voice.latency import LatencyTracker, TurnLatency
 from sahayak.voice.speech import stt_config_for
 
@@ -170,3 +170,20 @@ def test_voice_page_and_its_files_are_served(client) -> None:  # type: ignore[no
     assert "Start voice interview" in page.text
     assert client.get("/voice-static/voice.js").status_code == 200
     assert client.get("/voice-static/voice.css").status_code == 200
+
+
+def test_long_first_sentence_is_split_at_a_comma() -> None:
+    """Kokoro renders a whole chunk before it plays, so a short first chunk means sooner audio (D56)."""
+    long_first = "That's a good question, and a recruiter will follow up with you on it. Anything else?"
+    assert speech_chunks(long_first) == [
+        "That's a good question,",
+        "and a recruiter will follow up with you on it.",
+        "Anything else?",
+    ]
+    # Short first sentences, and commas too near the start, are left alone.
+    assert speech_chunks("Thank you, Asha. Next question?") == ["Thank you, Asha.", "Next question?"]
+    no_good_comma = "Sure, could you tell me a little more about how you handled that difficult customer call?"
+    assert speech_chunks(no_good_comma) == [no_good_comma]
+    # Only the first sentence is split: later ones render while earlier ones play.
+    later = "Thanks. Tell me about a time you helped a customer, and what you did to solve their problem."
+    assert speech_chunks(later) == split_sentences(later)
