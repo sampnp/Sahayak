@@ -166,3 +166,13 @@ def test_consistency_picks_one_per_recommendation_lowest_scores_first() -> None:
         run("middle", "Review", [3, 3, 4]),
     ]
     assert [r["id"] for r in pick_runs(runs, 3)] == ["weak", "middle", "good"]
+
+
+def test_labels_are_saved_with_the_excel_marker_and_read_back(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    from evals.human_agreement import read_labels, write_labels
+
+    path = tmp_path / "labels.csv"
+    rows = [{"scenario_id": "s1", "question": "1", "question_text": "Q?", "candidate_answer": "I’m fine", "human_score": "4"}]
+    write_labels(rows, path)
+    assert path.read_bytes().startswith(b"\xef\xbb\xbf")  # the marker that makes Excel read UTF-8
+    assert read_labels(path) == rows

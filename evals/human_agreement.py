@@ -6,10 +6,12 @@ Step 1, export the answers to score:
   with the question, the candidate's answer and an empty human_score column. The AI's score is
   NOT in the file, so the human isn't influenced by it ("blind" labelling).
 
-Step 2, open the CSV (Excel or VS Code), read each answer with the rubric in
-  scripts/seed_demo.py, and type a score from 1 to 5 in human_score. Save it as CSV.
+Step 2, score the answers on the small scoring page (one answer at a time, rubric shown,
+  every click saved straight into the CSV):
+    .venv\\Scripts\\python -m streamlit run evals/label_app.py --server.port 8502
+  (Typing scores into the CSV in Excel also works.)
 
-Step 3, compare:
+Step 3, compare (the page has a button for this too):
     .venv\\Scripts\\python -m evals.human_agreement compare
   Writes evals/results/human_agreement.md: exact agreement, within one point, weighted kappa.
 """
@@ -54,6 +56,15 @@ def read_labels(path: Path) -> list[dict[str, str]]:
     # utf-8-sig: Excel adds an invisible marker at the start of CSV files it saves.
     with path.open(encoding="utf-8-sig", newline="") as file:
         return list(csv.DictReader(file))
+
+
+def write_labels(rows: list[dict[str, Any]], path: Path = LABELS_PATH) -> None:
+    # utf-8-sig adds the same invisible marker, so Excel shows apostrophes and quotes correctly
+    # (without it Excel guesses an old Windows encoding and shows "Iâ€™m" instead of "I'm").
+    with path.open("w", encoding="utf-8-sig", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def pair_scores(labels: list[dict[str, str]], runs: list[dict[str, Any]]) -> list[tuple[str, int, int, int]]:
@@ -109,35 +120,14 @@ def build_report(pairs: list[tuple[str, int, int, int]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Compare the AI judge's scores with human scores.")
-    parser.add_argument("step", choices=["export", "compare"])
-    parser.add_argument("--force", action="store_true", help="export: overwrite a CSV that already has human scores")
-    args = parser.parse_args()
-    runs = load_runs()
-
-    if args.step == "export":
-        if LABELS_PATH.exists() and not args.force and any(r.get("human_score") for r in read_labels(LABELS_PATH)):
-            print(f"{LABELS_PATH} already has human scores. Use --force to overwrite it.")
-            return
-        rows = export_rows(runs)
-        if not rows:
-            print("No scored simulated interviews yet. Run: python -m evals.run --limit 5")
-            return
-        with LABELS_PATH.open("w", encoding="utf-8", newline="") as file:
-            writer = csv.DictWriter(file, fieldnames=COLUMNS)
-            writer.writeheader()
-            writer.writerows(rows)
-        print(f"Wrote {len(rows)} answers to {LABELS_PATH}. Fill in human_score (1-5), then run the compare step.")
-        return
-
+def compare() -> str:
+    """Compare the human scores in the CSV with the AI judge's, write the report, return a message."""
     if not LABELS_PATH.exists():
-        print("No labels yet. Run the export step first.")
-        return
+        return "No labels yet. Run the export step first."
+    runs = load_runs()
     pairs = pair_scores(read_labels(LABELS_PATH), runs)
     if len(pairs) < 2:
-        print("Fewer than 2 answers have a human_score. Fill in more of the CSV first.")
-        return
+        return "Fewer than 2 answers have a human_score. Score more answers first."
     REPORT_PATH.write_text(build_report(pairs), encoding="utf-8")
     ai, human = [pair[2] for pair in pairs], [pair[3] for pair in pairs]
     kappa = weighted_kappa(ai, human)
@@ -151,7 +141,28 @@ def main() -> None:
     from evals.readme_results import update_readme
 
     update_readme()
-    print(f"Compared {len(pairs)} answers. Report: {REPORT_PATH}")
+    return f"Compared {len(pairs)} answers. Report: {REPORT_PATH}"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Compare the AI judge's scores with human scores.")
+    parser.add_argument("step", choices=["export", "compare"])
+    parser.add_argument("--force", action="store_true", help="export: overwrite a CSV that already has human scores")
+    args = parser.parse_args()
+
+    if args.step == "export":
+        if LABELS_PATH.exists() and not args.force and any(r.get("human_score") for r in read_labels(LABELS_PATH)):
+            print(f"{LABELS_PATH} already has human scores. Use --force to overwrite it.")
+            return
+        rows = export_rows(load_runs())
+        if not rows:
+            print("No scored simulated interviews yet. Run: python -m evals.run --limit 5")
+            return
+        write_labels(rows)
+        print(f"Wrote {len(rows)} answers to {LABELS_PATH}. Fill in human_score (1-5), then run the compare step.")
+        return
+
+    print(compare())
 
 
 if __name__ == "__main__":
