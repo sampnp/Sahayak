@@ -9,7 +9,7 @@ Everyone else sees the recruiter pages (after logging in).
 import streamlit as st
 
 from navigation import register
-from views import candidates, interview, login, report, screenings
+from views import analytics, candidates, interview, login, report, screenings
 
 st.set_page_config(page_title="Sahayak", page_icon="🎙️", layout="wide")
 
@@ -24,6 +24,7 @@ elif st.session_state.get("token"):
             register("screenings", st.Page(screenings.render, title="Screenings", url_path="screenings", default=True)),
             register("candidates", st.Page(candidates.render, title="Candidates", url_path="candidates")),
             register("report", st.Page(report.render, title="Report", url_path="report")),
+            register("analytics", st.Page(analytics.render, title="Analytics", url_path="analytics")),
         ]
     )
     with st.sidebar:
