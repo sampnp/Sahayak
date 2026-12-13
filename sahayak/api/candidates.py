@@ -21,7 +21,7 @@ from sahayak.config import Settings
 from sahayak.db import utcnow
 from sahayak.llm import LLM
 from sahayak.models import Candidate, CandidateStatus, InterviewSession, InvalidStatusChange, Turn
-from sahayak.scoring.service import score_candidate_in_background
+from sahayak.scoring.service import interview_config, score_candidate_in_background
 from sahayak.schemas import CandidateCreate, CandidateOut, QuestionScoreOut, ReportOut, TurnOut
 from sahayak.security import hash_link_token, new_link_token
 
@@ -139,7 +139,9 @@ def get_report(
         .where(InterviewSession.candidate_id == candidate.id)
         .order_by(Turn.id)
     )
-    questions = {question.position: question.text for question in candidate.screening.questions}
+    # The questions as they were asked (the snapshot), even if the screening changed later.
+    questions = {item["position"]: item["text"] for item in interview_config(candidate)["questions"]}
+    session = candidate.sessions[0] if candidate.sessions else None
     report = candidate.report
     scores = []
     if report is not None and report.status == "ready":
@@ -158,6 +160,10 @@ def get_report(
         scores=scores,
         transcript=[TurnOut.model_validate(turn) for turn in turns],
         has_recording=recording_file(candidate, settings) is not None,
+        prompt_version=session.prompt_version if session else None,
+        interview_model=session.model if session else None,
+        judge_version=report.judge_version if report else None,
+        judge_model=report.model if report else None,
     )
 
 

@@ -29,6 +29,7 @@ from evals.report import write_report
 from evals.simulator import CandidateSimulator
 from sahayak.config import Settings, get_settings
 from sahayak.db import configure_database, utcnow
+from sahayak.interview import prompts
 from sahayak.interview.engine import InterviewEngine
 from sahayak.llm import LLM
 from sahayak.migrate import upgrade_database
@@ -121,6 +122,7 @@ def run_scenario(
             "question_scores": report.question_scores,
             "summary": report.summary,
             "error": report.error,
+            "judge_version": report.judge_version,
         }
 
     return {
@@ -129,6 +131,7 @@ def run_scenario(
         "ran_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "interviewer_model": settings.llm_model,
         "candidate_model": settings.eval_candidate_model,
+        "prompt_version": prompts.PROMPT_VERSION,  # older runs don't have this (saved before D63)
         "finished": candidate.status in (CandidateStatus.COMPLETED, CandidateStatus.SCORED),
         "candidate_turns": candidate_turns,
         "checks": {

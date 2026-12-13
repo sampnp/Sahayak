@@ -64,6 +64,11 @@ def show_report(report: dict, token: str) -> None:
     st.badge(f"Suggestion: {recommendation}", color=RECOMMENDATION_COLORS.get(recommendation, "blue"))
     st.caption("This is a suggestion based on the scores. You make the final decision.")
     st.write(report["summary"])
+    if report.get("judge_version"):
+        st.caption(
+            f"Interview: {report['prompt_version'] or 'unknown'} prompts, {report['interview_model'] or 'unknown'} · "
+            f"Scoring: {report['judge_version']}, {report['judge_model']}"
+        )
 
     st.subheader("Scores")
     for item in report["scores"]:

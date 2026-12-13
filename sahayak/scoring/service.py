@@ -1,6 +1,7 @@
 """Score a finished interview and save the report. Runs as a background task after the interview."""
 
 import logging
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -10,18 +11,29 @@ from sahayak.config import Settings
 from sahayak.db import session_factory
 from sahayak.llm import LLM
 from sahayak.models import Candidate, CandidateStatus, InterviewSession, Report, Turn
-from sahayak.scoring.judge import QuestionTranscript, judge_interview
+from sahayak.scoring.judge import JUDGE_VERSION, QuestionTranscript, judge_interview
 
 logger = logging.getLogger(__name__)
+
+
+def interview_config(candidate: Candidate) -> dict[str, Any]:
+    """The setup this interview ran with: the snapshot saved at its start (D63).
+
+    Interviews from before snapshots existed fall back to the screening as it is now.
+    """
+    for session in candidate.sessions:
+        if session.config_snapshot:
+            return session.config_snapshot
+    return candidate.screening.snapshot()
 
 
 def collect_transcript(db: Session, candidate: Candidate) -> list[QuestionTranscript]:
     """Group the candidate's turns by question, ready for the judge."""
     questions = {
-        question.position: QuestionTranscript(
-            question.position, question.text, question.rubric_1, question.rubric_3, question.rubric_5
+        item["position"]: QuestionTranscript(
+            item["position"], item["text"], item["rubric_1"], item["rubric_3"], item["rubric_5"]
         )
-        for question in candidate.screening.questions
+        for item in interview_config(candidate)["questions"]
     }
     turns = db.scalars(
         select(Turn).join(InterviewSession).where(InterviewSession.candidate_id == candidate.id).order_by(Turn.id)
@@ -41,10 +53,11 @@ def score_candidate(db: Session, candidate: Candidate, llm: LLM, settings: Setti
     db.commit()
     try:
         with tracing.span("score_interview", f"candidate-{candidate.id}") as trace:
+            config = interview_config(candidate)
             scored = judge_interview(
                 llm,
-                candidate.screening.role,
-                candidate.screening.required_skills,
+                config["role"],
+                config["required_skills"],
                 collect_transcript(db, candidate),
                 max_tokens=settings.scoring_max_tokens,
             )
@@ -58,6 +71,8 @@ def score_candidate(db: Session, candidate: Candidate, llm: LLM, settings: Setti
     report.question_scores = scored.question_scores
     report.summary = scored.summary
     report.recommendation = scored.recommendation
+    report.judge_version = JUDGE_VERSION
+    report.model = settings.llm_model
     report.status = "ready"
     candidate.move_to(CandidateStatus.SCORED)
     db.commit()

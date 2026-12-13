@@ -122,6 +122,11 @@ class ReportOut(BaseModel):
     scores: list[QuestionScoreOut] = Field(default_factory=list)
     transcript: list[TurnOut] = Field(default_factory=list)
     has_recording: bool = False
+    # Traceability (D63): which prompts and models produced this interview and report.
+    prompt_version: str | None = None
+    interview_model: str | None = None
+    judge_version: str | None = None
+    judge_model: str | None = None
 
 
 # ---------- Analytics (one screening, all its candidates) ----------

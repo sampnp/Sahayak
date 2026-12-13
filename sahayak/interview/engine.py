@@ -111,7 +111,15 @@ class InterviewEngine:
             screening.language_mode,
             screening.questions[0].text,
         )
-        session = InterviewSession(channel=channel, state=state.phase, question_index=0, follow_up_used=False)
+        session = InterviewSession(
+            channel=channel,
+            state=state.phase,
+            question_index=0,
+            follow_up_used=False,
+            config_snapshot=screening.snapshot(),
+            prompt_version=prompts.PROMPT_VERSION,
+            model=self.settings.llm_model,
+        )
         session.turns.append(Turn(speaker="agent", text=text, question_position=1, action="greeting"))
         candidate.sessions.append(session)  # saved together with the candidate (cascade)
         candidate.move_to(CandidateStatus.IN_PROGRESS)

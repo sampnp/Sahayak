@@ -4,6 +4,9 @@ Fixed parts (greeting, the questions themselves, closing) are templates, so they
 always correct and cost no LLM call. The LLM writes only the short flexible parts.
 """
 
+# Saved with every interview, so a result can be traced to the prompts that produced it.
+# Change it whenever this file changes: tests/test_prompt_versions.py fails until you do (D63).
+PROMPT_VERSION = "interviewer-v1"
 CONSENT_NOTICE_VERSION = "v1"
 CONSENT_NOTICE = (
     "Before we start, please note:\n"

@@ -73,6 +73,26 @@ class Screening(Base):
     )
     chunks: Mapped[list["DocumentChunk"]] = relationship(cascade="all, delete-orphan")
 
+    def snapshot(self) -> dict[str, Any]:
+        """Everything an interview depends on, saved when it starts, so later changes can't alter it (D63)."""
+        return {
+            "role": self.role,
+            "required_skills": list(self.required_skills),
+            "job_description": self.job_description,
+            "company_faq": self.company_faq,
+            "language_mode": self.language_mode,
+            "questions": [
+                {
+                    "position": question.position,
+                    "text": question.text,
+                    "rubric_1": question.rubric_1,
+                    "rubric_3": question.rubric_3,
+                    "rubric_5": question.rubric_5,
+                }
+                for question in self.questions
+            ],
+        }
+
 
 class Question(Base):
     """One interview question with its scoring rubric (what a 1, 3 and 5 answer looks like)."""
@@ -155,6 +175,11 @@ class InterviewSession(Base):
     follow_up_used: Mapped[bool] = mapped_column(Boolean, default=False)  # for current question
     started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Saved at the start (D63): the screening as it was (Screening.snapshot), the prompt version and
+    # the model. Empty for interviews from before snapshots existed.
+    config_snapshot: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    prompt_version: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    model: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     candidate: Mapped[Candidate] = relationship(back_populates="sessions")
     turns: Mapped[list["Turn"]] = relationship(
@@ -206,6 +231,9 @@ class Report(Base):
     # One entry per question: {"position", "score", "quotes", "reason", "verified"}.
     question_scores: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Which judge (JUDGE_VERSION) and model wrote this report (D63).
+    judge_version: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    model: Mapped[str | None] = mapped_column(String(100), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 

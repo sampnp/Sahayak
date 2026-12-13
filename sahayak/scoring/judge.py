@@ -19,6 +19,11 @@ from sahayak.llm import LLM, Message
 from sahayak.scoring.quotes import quote_in_transcript
 
 
+# Saved with every report: the prompt, the retry rules and the recommendation rule in this file.
+# Change it whenever this file changes: tests/test_prompt_versions.py fails until you do (D63).
+JUDGE_VERSION = "judge-v1"
+
+
 class JudgeError(RuntimeError):
     """The judge did not return usable output, even after a retry."""
 
