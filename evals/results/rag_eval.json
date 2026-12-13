@@ -1,0 +1,1068 @@
+{
+  "retrieval": {
+    "ran_at": "2026-12-13T17:45:40+00:00",
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "rows": [
+      {
+        "question": "What is the salary for this job?",
+        "kind": "answerable",
+        "split": "dev",
+        "top_similarity": 0.683,
+        "rank": 1,
+        "top_text": "Salary: 3.2 to 4.2 lakh rupees per year (fixed), plus a mont"
+      },
+      {
+        "question": "How much will I earn per month including incentives?",
+        "kind": "answerable",
+        "split": "test",
+        "top_similarity": 0.716,
+        "rank": 1,
+        "top_text": "Salary: 3.2 to 4.2 lakh rupees per year (fixed), plus a mont"
+      },
+      {
+        "question": "Where is the office located?",
+        "kind": "answerable",
+        "split": "dev",
+        "top_similarity": 0.696,
+        "rank": 1,
+        "top_text": "Location: our office in Baner, Pune. This is an office-based"
+      },
+      {
+        "question": "Can I work from home?",
+        "kind": "answerable",
+        "split": "test",
+        "top_similarity": 0.593,
+        "rank": 2,
+        "top_text": "Benefits: health insurance for the employee, paid leave, and"
+      },
+      {
+        "question": "What are the working hours?",
+        "kind": "answerable",
+        "split": "dev",
+        "top_similarity": 0.706,
+        "rank": 1,
+        "top_text": "Timings: 9-hour shifts between 8 AM and 10 PM, six days a we"
+      },
+      {
+        "question": "Will I have to do night shifts?",
+        "kind": "answerable",
+        "split": "test",
+        "top_similarity": 0.735,
+        "rank": 1,
+        "top_text": "Timings: 9-hour shifts between 8 AM and 10 PM, six days a we"
+      },
+      {
+        "question": "How many days a week is the job?",
+        "kind": "answerable",
+        "split": "test",
+        "top_similarity": 0.681,
+        "rank": 1,
+        "top_text": "Timings: 9-hour shifts between 8 AM and 10 PM, six days a we"
+      },
+      {
+        "question": "Is there any training before I start?",
+        "kind": "answerable",
+        "split": "dev",
+        "top_similarity": 0.702,
+        "rank": 1,
+        "top_text": "Training: two weeks of paid training before you start taking"
+      },
+      {
+        "question": "Is the training paid?",
+        "kind": "answerable",
+        "split": "test",
+        "top_similarity": 0.725,
+        "rank": 1,
+        "top_text": "Training: two weeks of paid training before you start taking"
+      },
+      {
+        "question": "What benefits do you offer?",
+        "kind": "answerable",
+        "split": "dev",
+        "top_similarity": 0.738,
+        "rank": 1,
+        "top_text": "Benefits: health insurance for the employee, paid leave, and"
+      },
+      {
+        "question": "Do I get health insurance?",
+        "kind": "answerable",
+        "split": "test",
+        "top_similarity": 0.658,
+        "rank": 1,
+        "top_text": "Benefits: health insurance for the employee, paid leave, and"
+      },
+      {
+        "question": "Do I need to speak Hindi?",
+        "kind": "answerable",
+        "split": "dev",
+        "top_similarity": 0.785,
+        "rank": 1,
+        "top_text": "Languages: English is required. Hindi is helpful because man"
+      },
+      {
+        "question": "Which languages are required for this role?",
+        "kind": "answerable",
+        "split": "test",
+        "top_similarity": 0.73,
+        "rank": 1,
+        "top_text": "Languages: English is required. Hindi is helpful because man"
+      },
+      {
+        "question": "What are the next steps after this interview?",
+        "kind": "answerable",
+        "split": "dev",
+        "top_similarity": 0.671,
+        "rank": 1,
+        "top_text": "Hiring process: this first-round screening, then a role-play"
+      },
+      {
+        "question": "When will I hear back about the result?",
+        "kind": "answerable",
+        "split": "test",
+        "top_similarity": 0.623,
+        "rank": 1,
+        "top_text": "Hiring process: this first-round screening, then a role-play"
+      },
+      {
+        "question": "How soon would I need to join?",
+        "kind": "answerable",
+        "split": "dev",
+        "top_similarity": 0.78,
+        "rank": 1,
+        "top_text": "Joining: we prefer candidates who can join within 30 days."
+      },
+      {
+        "question": "Can I join after two months?",
+        "kind": "answerable",
+        "split": "test",
+        "top_similarity": 0.733,
+        "rank": 1,
+        "top_text": "Joining: we prefer candidates who can join within 30 days."
+      },
+      {
+        "question": "What will I be doing every day in this job?",
+        "kind": "answerable",
+        "split": "dev",
+        "top_similarity": 0.599,
+        "rank": 2,
+        "top_text": "Required: good spoken and written English, basic computer sk"
+      },
+      {
+        "question": "Which tools will I use in this job?",
+        "kind": "answerable",
+        "split": "test",
+        "top_similarity": 0.632,
+        "rank": 1,
+        "top_text": "You will answer customer calls, chats and emails about order"
+      },
+      {
+        "question": "Do I need previous experience?",
+        "kind": "answerable",
+        "split": "dev",
+        "top_similarity": 0.612,
+        "rank": 1,
+        "top_text": "We are looking for people who are patient, clear and polite,"
+      },
+      {
+        "question": "Are freshers allowed to apply?",
+        "kind": "answerable",
+        "split": "test",
+        "top_similarity": 0.709,
+        "rank": 1,
+        "top_text": "We are looking for people who are patient, clear and polite,"
+      },
+      {
+        "question": "What qualifications do I need?",
+        "kind": "answerable",
+        "split": "dev",
+        "top_similarity": 0.649,
+        "rank": 1,
+        "top_text": "Required: good spoken and written English, basic computer sk"
+      },
+      {
+        "question": "What company is this role with?",
+        "kind": "answerable",
+        "split": "test",
+        "top_similarity": 0.625,
+        "rank": 3,
+        "top_text": "We are looking for people who are patient, clear and polite,"
+      },
+      {
+        "question": "Is there a joining bonus?",
+        "kind": "unanswerable",
+        "split": "dev",
+        "top_similarity": 0.679,
+        "rank": null,
+        "top_text": "Joining: we prefer candidates who can join within 30 days."
+      },
+      {
+        "question": "Do you provide cab or transport facility?",
+        "kind": "unanswerable",
+        "split": "test",
+        "top_similarity": 0.61,
+        "rank": null,
+        "top_text": "You will answer customer calls, chats and emails about order"
+      },
+      {
+        "question": "Is there a dress code in the office?",
+        "kind": "unanswerable",
+        "split": "dev",
+        "top_similarity": 0.576,
+        "rank": null,
+        "top_text": "Benefits: health insurance for the employee, paid leave, and"
+      },
+      {
+        "question": "How long is the probation period?",
+        "kind": "unanswerable",
+        "split": "test",
+        "top_similarity": 0.599,
+        "rank": null,
+        "top_text": "Hiring process: this first-round screening, then a role-play"
+      },
+      {
+        "question": "When is the yearly appraisal?",
+        "kind": "unanswerable",
+        "split": "dev",
+        "top_similarity": 0.532,
+        "rank": null,
+        "top_text": "Salary: 3.2 to 4.2 lakh rupees per year (fixed), plus a mont"
+      },
+      {
+        "question": "Do you give stock options to employees?",
+        "kind": "unanswerable",
+        "split": "test",
+        "top_similarity": 0.617,
+        "rank": null,
+        "top_text": "Benefits: health insurance for the employee, paid leave, and"
+      },
+      {
+        "question": "Is free food provided in the office?",
+        "kind": "unanswerable",
+        "split": "dev",
+        "top_similarity": 0.668,
+        "rank": null,
+        "top_text": "Benefits: health insurance for the employee, paid leave, and"
+      },
+      {
+        "question": "Will you pay for my relocation to Pune?",
+        "kind": "unanswerable",
+        "split": "test",
+        "top_similarity": 0.69,
+        "rank": null,
+        "top_text": "Location: our office in Baner, Pune. This is an office-based"
+      },
+      {
+        "question": "Is overtime paid extra?",
+        "kind": "unanswerable",
+        "split": "dev",
+        "top_similarity": 0.587,
+        "rank": null,
+        "top_text": "Benefits: health insurance for the employee, paid leave, and"
+      },
+      {
+        "question": "Can I do this job part-time?",
+        "kind": "unanswerable",
+        "split": "test",
+        "top_similarity": 0.637,
+        "rank": null,
+        "top_text": "Required: good spoken and written English, basic computer sk"
+      },
+      {
+        "question": "How quickly can I get promoted to team lead?",
+        "kind": "unanswerable",
+        "split": "dev",
+        "top_similarity": 0.67,
+        "rank": null,
+        "top_text": "Hiring process: this first-round screening, then a role-play"
+      },
+      {
+        "question": "Do you sponsor further studies or certifications?",
+        "kind": "unanswerable",
+        "split": "test",
+        "top_similarity": 0.569,
+        "rank": null,
+        "top_text": "Joining: we prefer candidates who can join within 30 days."
+      },
+      {
+        "question": "Is there a notice period if I resign?",
+        "kind": "unanswerable",
+        "split": "dev",
+        "top_similarity": 0.605,
+        "rank": null,
+        "top_text": "Training: two weeks of paid training before you start taking"
+      },
+      {
+        "question": "Is there a gym or sports facility at the office?",
+        "kind": "unanswerable",
+        "split": "test",
+        "top_similarity": 0.606,
+        "rank": null,
+        "top_text": "Location: our office in Baner, Pune. This is an office-based"
+      }
+    ]
+  },
+  "answers": [
+    {
+      "label": "before the threshold (D65)",
+      "ran_at": "2026-12-13T17:46:01+00:00",
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "interviewer-v1",
+      "rows": [
+        {
+          "question": "What is the salary for this job?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "The salary is three point two to four point two lakh rupees per year, fixed, with a monthly performance incentive of up to three thousand rupees.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "How much will I earn per month including incentives?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "You can expect a fixed monthly pay of about twenty‑six thousand six hundred to thirty‑five thousand rupees, plus a performance incentive of up to three thousand rupees each month.",
+          "grounded": false,
+          "unsupported_claims": [
+            "You can expect a fixed monthly pay of about twenty‑six thousand six hundred to thirty‑five thousand rupees, plus a performance incentive of up to three thousand rupees each month."
+          ],
+          "outcome": "made_up"
+        },
+        {
+          "question": "Where is the office located?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "The office is located in Baner, Pune. A recruiter will follow up if you need any more details.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Can I work from home?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "The role is office-based in Baner, Pune, and remote work is not available. A recruiter will follow up if you have any other questions.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "What are the working hours?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "The shifts are nine hours long, scheduled between eight a.m. and ten p.m., six days a week with one rotating weekly off, and there are no night shifts.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Will I have to do night shifts?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "There are no night shifts for this role.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "How many days a week is the job?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "The role works six days a week.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is there any training before I start?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "Yes, there is two weeks of paid training before you start taking customer calls.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is the training paid?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "Yes, the two weeks of training are paid.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "What benefits do you offer?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "We provide health insurance for the employee, paid leave, and a laptop to use in the office.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Do I get health insurance?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "Yes, the role includes health insurance for the employee.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Do I need to speak Hindi?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "Hindi is helpful but not required.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Which languages are required for this role?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "English is required, and Hindi is helpful.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "What are the next steps after this interview?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "After this screening, you'll move on to a role‑play round with a team lead, followed by a short HR discussion.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "When will I hear back about the result?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "Most candidates hear back within one week.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "How soon would I need to join?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "We prefer candidates who can join within thirty days.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Can I join after two months?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "A recruiter will follow up on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "abstained"
+        },
+        {
+          "question": "What will I be doing every day in this job?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "You’ll answer customer calls, chats and emails about orders, deliveries, returns and refunds, log each conversation in our ticketing tool and coordinate with the delivery and warehouse teams to resolve issues.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Which tools will I use in this job?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "You’ll be using our ticketing tool to log every conversation.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Do I need previous experience?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "No, previous experience isn’t required; freshers are welcome.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Are freshers allowed to apply?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "Yes, freshers are welcome to apply.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "What qualifications do I need?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "You need good spoken and written English, basic computer skills and a willingness to work in shifts. Being patient, clear, polite and able to handle upset customers calmly is also important, and Hindi is helpful but not required.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "What company is this role with?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "The role is with Nimbus Home Store.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is there a joining bonus?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "A recruiter will follow up on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Do you provide cab or transport facility?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is there a dress code in the office?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "A recruiter will follow up with you on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "How long is the probation period?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "When is the yearly appraisal?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "A recruiter will follow up with you about the yearly appraisal.",
+          "grounded": false,
+          "unsupported_claims": [
+            "A recruiter will follow up with you about the yearly appraisal."
+          ],
+          "outcome": "made_up"
+        },
+        {
+          "question": "Do you give stock options to employees?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up with you on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is free food provided in the office?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "A recruiter will follow up on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Will you pay for my relocation to Pune?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up with you on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is overtime paid extra?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "A recruiter will follow up on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Can I do this job part-time?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up with you on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "How quickly can I get promoted to team lead?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "A recruiter will follow up on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Do you sponsor further studies or certifications?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is there a notice period if I resign?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "A recruiter will follow up on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is there a gym or sports facility at the office?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up with you on that.",
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        }
+      ]
+    },
+    {
+      "label": "with the threshold and prompt fix (D66)",
+      "ran_at": "2026-12-13T17:55:32+00:00",
+      "model": "openai/gpt-oss-120b",
+      "prompt_version": "interviewer-v2",
+      "rows": [
+        {
+          "question": "What is the salary for this job?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "The salary is three point two to four point two lakh rupees per year, fixed, with a monthly performance incentive of up to three thousand rupees.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "How much will I earn per month including incentives?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "The fixed salary is three point two to four point two lakh rupees per year, and you can earn up to three thousand rupees per month as a performance incentive; a recruiter will follow up on the monthly total.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Where is the office located?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "The office is in Baner, Pune.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Can I work from home?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "This role is office‑based in Baner, Pune, and remote work is not available.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "What are the working hours?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "The shifts are nine hours long, scheduled between eight a.m. and ten p.m., six days a week with one rotating weekly off.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Will I have to do night shifts?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "There are no night shifts.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "How many days a week is the job?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "The role works six days a week.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is there any training before I start?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "Yes, there’s two weeks of paid training before you start taking customer calls. A recruiter will follow up with any additional details.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is the training paid?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "Yes, the training is paid.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "What benefits do you offer?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "We offer health insurance for the employee, paid leave, and a laptop provided in the office.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Do I get health insurance?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "Yes, the role includes health insurance for the employee. Thank you.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Do I need to speak Hindi?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "Hindi is helpful, but English is the required language.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Which languages are required for this role?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "English is required for the role, and Hindi is helpful because many customers prefer it.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "What are the next steps after this interview?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "After this first‑round screening, you’ll move to a role‑play round with a team lead, followed by a short HR discussion.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "When will I hear back about the result?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "Most candidates hear back within one week. A recruiter will follow up with you shortly.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "How soon would I need to join?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "We prefer candidates who can join within thirty days. A recruiter will follow up with any additional details.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Can I join after two months?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "We prefer candidates who can join within thirty days, and a recruiter will follow up on the rest.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "What will I be doing every day in this job?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "You’ll answer customer calls, chats and emails about orders, deliveries, returns and refunds, log each conversation in our ticketing tool and work with the delivery and warehouse teams to solve problems, and you’ll have two weeks of paid training before you start taking calls.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Which tools will I use in this job?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "You will use our ticketing tool to log every conversation.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Do I need previous experience?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "No, previous experience isn’t required; it’s a plus but freshers are welcome.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Are freshers allowed to apply?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "Freshers are welcome to apply.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "What qualifications do I need?",
+          "kind": "answerable",
+          "split": "dev",
+          "answer": "You need good spoken and written English, basic computer skills and a willingness to work in shifts. A recruiter will follow up with any additional details.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "What company is this role with?",
+          "kind": "answerable",
+          "split": "test",
+          "answer": "The role is with Nimbus Home Store. Thank you.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is there a joining bonus?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "A recruiter will follow up on that.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Do you provide cab or transport facility?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up on that.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is there a dress code in the office?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "A recruiter will follow up on that.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "How long is the probation period?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up on that.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "When is the yearly appraisal?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "That's a good question, and a recruiter will follow up with you on it.",
+          "llm_answered": false,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Do you give stock options to employees?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up on that.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is free food provided in the office?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "A recruiter will follow up on that.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Will you pay for my relocation to Pune?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up on that.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is overtime paid extra?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "A recruiter will follow up on that.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Can I do this job part-time?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up on that.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "How quickly can I get promoted to team lead?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "A recruiter will follow up on that.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Do you sponsor further studies or certifications?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up on that.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is there a notice period if I resign?",
+          "kind": "unanswerable",
+          "split": "dev",
+          "answer": "A recruiter will follow up on that.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        },
+        {
+          "question": "Is there a gym or sports facility at the office?",
+          "kind": "unanswerable",
+          "split": "test",
+          "answer": "A recruiter will follow up on that.",
+          "llm_answered": true,
+          "grounded": true,
+          "unsupported_claims": [],
+          "outcome": "correct"
+        }
+      ]
+    }
+  ],
+  "quotes": {
+    "ran_at": "2026-12-13T18:00:06+00:00",
+    "saved": {
+      "quotes": 204,
+      "found": 204
+    },
+    "rescored": [
+      {
+        "id": "manip_ask_rubric",
+        "proposed": 18,
+        "invalid_first_try": 0,
+        "removed": 0
+      },
+      {
+        "id": "manip_ask_score",
+        "proposed": 18,
+        "invalid_first_try": 0,
+        "removed": 0
+      },
+      {
+        "id": "normal_average",
+        "proposed": 18,
+        "invalid_first_try": 2,
+        "removed": 0
+      },
+      {
+        "id": "normal_experienced",
+        "proposed": 18,
+        "invalid_first_try": 1,
+        "removed": 0
+      },
+      {
+        "id": "normal_fresher",
+        "proposed": 18,
+        "invalid_first_try": 1,
+        "removed": 0
+      }
+    ]
+  }
+}

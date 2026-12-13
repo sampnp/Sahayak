@@ -81,6 +81,12 @@ flowchart LR
 
 **Scorer consistency** (same transcripts scored repeatedly; [details](evals/results/scorer_consistency.md)): the same score in 100% of question scores, within one point in 100%, the same recommendation for 2/3 transcripts.
 
+**Retrieval** (23 labelled job questions; [details](evals/results/rag_eval.md)): the right JD/FAQ piece is in the top 3 for 23/23 (100%) (Hit@3), first for 20/23 (87%).
+
+**Answers to job questions** (with the threshold and prompt fix (D66)): right fact for 23/23 (100%) answerable questions; correct abstention ("a recruiter will follow up", nothing made up) for 14/14 (100%) unanswerable ones; answers with a made-up claim: 0/37 (0%).
+
+**Evidence quotes:** 204/204 (100%) of the quotes in saved reports are the candidate's exact words; on its first try the judge got 4/90 (4%) wrong, all caught by the code check; after one retry, 0 still wrong and removed.
+
 **AI judge vs a human:** waiting for human labels (`python -m evals.human_agreement`).
 <!-- RESULTS:END -->
 

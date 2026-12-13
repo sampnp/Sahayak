@@ -86,11 +86,12 @@ def rag_lines() -> list[str]:
         q = raw["quotes"]
         proposed = sum(r["proposed"] for r in q.get("rescored", []))
         invalid = sum(r["invalid_first_try"] for r in q.get("rescored", []))
+        removed = sum(r["removed"] for r in q.get("rescored", []))
         lines += [
             "",
             f"**Evidence quotes:** {rag_eval.ratio(q['saved']['found'], q['saved']['quotes'])} of the quotes in saved "
             f"reports are the candidate's exact words; on its first try the judge got {rag_eval.ratio(invalid, proposed)} "
-            "wrong, which the code check caught (retried, then removed).",
+            f"wrong, all caught by the code check; after one retry, {removed} still wrong and removed.",
         ]
     return lines
 
