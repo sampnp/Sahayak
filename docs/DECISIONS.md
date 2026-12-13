@@ -311,3 +311,13 @@ Each entry: what was chosen, the alternatives, and why.
 - **Not changed:** the voice pipeline. It handles one turn at a time under a lock and never resends, so there is nothing to repeat there.
 - **Alternatives:** a time window ("ignore the same text within 5 seconds", which is fragile and wrong for real repeats); locking the session while the LLM runs (with SQLite this would block every other interview's writes for that time).
 
+## D61. Isolation tests: between recruiters and between roles
+- **Why:** ownership checks existed (`get_owned_screening`, `get_owned_candidate`, D7) but only a few endpoints were tested, and nothing tested that one role's facts can't reach another role's candidate.
+- **Chosen:** `tests/test_isolation.py`:
+  - every recruiter endpoint with a screening or candidate id is called with another recruiter's login and must return 404 (not 403, so ids of other recruiters' data can't even be confirmed). Afterwards the owner's data must be unchanged;
+  - the same endpoints without a login, with a candidate's link token, or with a fake token must return 401: a link is not a login;
+  - two roles with conflicting facts (3–4 lakh in Pune vs 9–12 lakh in Bengaluru): each candidate gets only their own role's facts, and the other role's text never appears in any prompt sent to the LLM, even when the candidate asks about the other role by name;
+  - retrieval returns only chunks of the screening it is given.
+- **Guard for the future:** the list of tested endpoints is compared with the app's OpenAPI description (what `/docs` shows). A new endpoint with a screening or candidate id fails this test until it is added to the isolation list. (FastAPI 0.165 wraps included routers, so walking `app.routes` directly doesn't see them; the OpenAPI description is the public way to list endpoints.)
+- **Result:** no leaks found; no app code changed.
+

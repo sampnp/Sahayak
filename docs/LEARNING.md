@@ -85,6 +85,7 @@ This guide explains every file, follows one request through the system, and ends
 | `tests/test_auth.py` | Register, login, wrong password, protected endpoints | Proves auth works | `api/auth.py` |
 | `tests/test_links.py` | Only the token's hash is stored; links are shown once; a new link replaces the old one and resumes the interview; finished links show no transcript; the migration keeps links already sent | Proves the links are safe without breaking existing ones | `api/candidates.py`, `api/interview.py`, migration |
 | `tests/test_idempotency.py` | The same message twice is handled once; real repeats with new IDs count; late copies change nothing; the last message doesn't score twice; two copies at the same moment move the interview once | Proves retries are safe | engine, `api/interview.py` |
+| `tests/test_isolation.py` | Another recruiter gets 404 on every id endpoint; a link token isn't a login (401); a candidate only gets their own role's facts, and the other role's text never reaches the LLM; a check that new endpoints get added to the list | Proves data can't leak between recruiters or roles | All recruiter endpoints, retrieval |
 | `tests/test_recruiter_api.py` | Screenings, candidate links, ownership, report, delete | Proves the recruiter API works | `api/screenings.py`, `api/candidates.py` |
 
 ## Following one request: "add a candidate"
