@@ -187,3 +187,67 @@ def test_long_first_sentence_is_split_at_a_comma() -> None:
     # Only the first sentence is split: later ones render while earlier ones play.
     later = "Thanks. Tell me about a time you helped a customer, and what you did to solve their problem."
     assert speech_chunks(later) == split_sentences(later)
+
+
+def _voice_reply_turn(candidate_id: int) -> int:
+    """Add an agent reply to the candidate's interview, as the voice pipeline would. Returns its id."""
+    from sahayak.db import session_factory
+    from sahayak.models import Candidate, Turn
+
+    with session_factory()() as db:
+        session = db.get(Candidate, candidate_id).sessions[-1]
+        turn = Turn(session_id=session.id, speaker="agent", text="Thank you. Next question?")
+        db.add(turn)
+        db.commit()
+        return turn.id
+
+
+def test_browser_latency_is_saved_once_on_the_latest_reply(client, auth_headers) -> None:  # type: ignore[no-untyped-def]
+    from sahayak.db import session_factory
+    from sahayak.models import Turn
+    from tests.conftest import create_candidate
+
+    candidate_id, token = create_candidate(client, auth_headers)
+    client.post(f"/interview/{token}/start", json={"accept_consent": True})
+    first = _voice_reply_turn(candidate_id)
+    latest = _voice_reply_turn(candidate_id)
+
+    assert client.post(f"/voice/{token}/latency", json={"ms": 2345.67}).json() == {"saved": True}
+    # A repeat (a retry, a second tab) doesn't overwrite the first measurement.
+    assert client.post(f"/voice/{token}/latency", json={"ms": 99}).json() == {"saved": False}
+    with session_factory()() as db:
+        assert db.get(Turn, latest).latency_browser_ms == 2345.7
+        assert db.get(Turn, first).latency_browser_ms is None
+
+
+def test_browser_latency_rejects_bad_numbers_and_bad_links(client, auth_headers) -> None:  # type: ignore[no-untyped-def]
+    from tests.conftest import create_candidate
+
+    _candidate_id, token = create_candidate(client, auth_headers)
+    assert client.post(f"/voice/{token}/latency", json={"ms": 500}).status_code == 403  # no consent yet
+    client.post(f"/interview/{token}/start", json={"accept_consent": True})
+    for bad in (0, -5, 60_001):
+        assert client.post(f"/voice/{token}/latency", json={"ms": bad}).status_code == 422
+    assert client.post("/voice/not-a-real-token/latency", json={"ms": 500}).status_code == 404
+
+
+def test_latency_report_counts_server_and_browser_numbers_separately(client, auth_headers) -> None:  # type: ignore[no-untyped-def]
+    from sahayak.db import session_factory
+    from sahayak.models import Turn
+    from scripts.latency_report import latency_table
+    from tests.conftest import create_candidate
+
+    assert latency_table().startswith("No voice turns")
+    candidate_id, token = create_candidate(client, auth_headers)
+    client.post(f"/interview/{token}/start", json={"accept_consent": True})
+    old, new = _voice_reply_turn(candidate_id), _voice_reply_turn(candidate_id)
+    with session_factory()() as db:
+        for turn_id, browser in ((old, None), (new, 3000.0)):
+            turn = db.get(Turn, turn_id)
+            turn.latency_stt_ms, turn.latency_llm_ms, turn.latency_tts_ms = 500.0, 800.0, 600.0
+            turn.latency_total_ms, turn.latency_browser_ms = 2400.0, browser
+        db.commit()
+
+    table = latency_table()
+    assert "| Server total (VAD stop -> first audio sent) | 2 | 2400 | 2400 |" in table
+    assert "| Browser (candidate quiet -> reply heard) | 1 | 3000 | 3000 |" in table

@@ -9,6 +9,10 @@ Timeline of one turn (all times from time.perf_counter(), a precise clock for du
         -> first agent audio plays (t_audio)            TTS time    = t_audio - t_reply
     Total = t_audio - t_vad_stop. It also includes the patient-listening wait,
     which runs at the same time as speech-to-text.
+
+It starts at the VAD's "stopped", which comes VAD_STOP_SECONDS after the candidate really went
+quiet, and ends when audio leaves the server. The voice page measures the full wait the
+candidate feels, in the browser (D67, Turn.latency_browser_ms).
 """
 
 import time

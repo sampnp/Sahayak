@@ -215,6 +215,9 @@ class Turn(Base):
     latency_llm_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     latency_tts_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
     latency_total_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Voice only, measured in the candidate's browser (D67): from the moment their microphone
+    # went quiet to the moment the agent's voice was audible. What the candidate really waits.
+    latency_browser_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
 
     session: Mapped[InterviewSession] = relationship(back_populates="turns")
 

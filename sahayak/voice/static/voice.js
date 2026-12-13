@@ -5,6 +5,7 @@
 //    voice pipeline with WebRTC (audio both ways, plus a small "data channel" for events).
 // 3. During the call, Pipecat sends events (who is speaking) over the data channel; we show
 //    them as a status line and reload the transcript from the API when the agent speaks.
+// 4. We also measure how long the candidate waited for each reply and send it to the API.
 
 const token = decodeURIComponent(location.pathname.split("/").pop());
 const $ = (id) => document.getElementById(id);
@@ -13,6 +14,7 @@ let peer = null;        // RTCPeerConnection: the WebRTC connection to the serve
 let microphone = null;  // MediaStream from the candidate's microphone
 let pingTimer = null;   // keep-alive: the server treats a silent data channel as disconnected
 let callOpen = false;
+let meter = null;       // the delay measurement below: { context, buffer, mic, agent, timer }
 
 // ---------- Talking to our API ----------
 async function api(method, path, body) {
@@ -69,6 +71,85 @@ async function loadInfo() {
   return info;
 }
 
+// ---------- Measuring the delay the candidate feels (D67) ----------
+// From the moment the candidate's microphone goes quiet to the moment the agent's voice can be
+// heard. The server times its own steps, but it can't see the VAD's short wait, the network or
+// the audio buffers. This number includes all of them: it is what the candidate experiences.
+const LOUD = 0.02;            // microphone level (0 to 1) we count as the candidate speaking
+const AUDIBLE = 0.005;        // agent audio level we count as "the reply can be heard"
+let lastVoiceAt = null;       // performance.now() when the candidate was last heard
+let speechStartedAt = null;   // when the server said "user started speaking"
+let speechEndedAt = null;     // the candidate's last sound before the server said "stopped"
+let waitingForReply = false;  // true until the agent's reply can be heard
+let agentAudible = false;
+let hiddenDuringWait = false; // background tabs check far less often, so skip those numbers
+
+function startMeter() {
+  const context = new AudioContext();
+  context.resume().catch(() => {}); // started from the Start click, so the browser allows it
+  const mic = context.createAnalyser();
+  mic.fftSize = 1024; // about 20 ms of sound per check
+  context.createMediaStreamSource(microphone).connect(mic);
+  meter = { context, mic, agent: null, buffer: new Float32Array(mic.fftSize) };
+  meter.timer = setInterval(checkLevels, 20);
+}
+
+function meterAgentAudio(stream) {
+  if (!meter) return;
+  meter.agent = meter.context.createAnalyser();
+  meter.agent.fftSize = 1024;
+  meter.context.createMediaStreamSource(stream).connect(meter.agent); // not to the speakers: the <audio> element plays it
+}
+
+function loudness(analyser) {
+  analyser.getFloatTimeDomainData(meter.buffer);
+  let sum = 0;
+  for (const sample of meter.buffer) sum += sample * sample;
+  return Math.sqrt(sum / meter.buffer.length); // RMS: the average loudness of the last ~20 ms
+}
+
+function checkLevels() {
+  const now = performance.now();
+  const audible = meter.agent ? loudness(meter.agent) > AUDIBLE : false;
+  if (document.hidden) hiddenDuringWait = true;
+  // While the agent is talking, sound on the microphone may be its own echo: ignore it.
+  if (!audible && loudness(meter.mic) > LOUD) lastVoiceAt = now;
+  if (audible && !agentAudible && waitingForReply) {
+    waitingForReply = false;
+    if (!hiddenDuringWait) reportDelay(now - speechEndedAt);
+  }
+  agentAudible = audible;
+}
+
+// The server's VAD events tell us a turn happened; the microphone level says exactly when the
+// candidate went quiet. Sound after "stopped" (a cough, typing) doesn't move the end.
+function candidateStartedSpeaking() {
+  speechStartedAt = performance.now();
+  waitingForReply = false;
+}
+
+function candidateStoppedSpeaking() {
+  // Only use a sound heard during this turn (the start event arrives a little after the
+  // speech really starts, so allow one second). Otherwise the microphone was too quiet to tell.
+  const heardThisTurn = lastVoiceAt !== null && speechStartedAt !== null && lastVoiceAt > speechStartedAt - 1000;
+  speechEndedAt = lastVoiceAt;
+  waitingForReply = heardThisTurn;
+  hiddenDuringWait = document.hidden;
+}
+
+function reportDelay(ms) {
+  console.info(`Reply delay measured in the browser: ${Math.round(ms)} ms`);
+  api("POST", `/voice/${encodeURIComponent(token)}/latency`, { ms: Math.round(ms) }).catch(() => {});
+}
+
+function stopMeter() {
+  if (!meter) return;
+  clearInterval(meter.timer);
+  meter.context.close();
+  meter = null;
+  waitingForReply = false;
+}
+
 // ---------- The call ----------
 async function startCall() {
   $("start").disabled = true;
@@ -81,6 +162,11 @@ async function startCall() {
     $("start").disabled = false;
     showError("We couldn't use your microphone. Please allow microphone access and try again.");
     return;
+  }
+  try {
+    startMeter();
+  } catch {
+    meter = null; // the measurement is optional: the interview works without it
   }
 
   try {
@@ -95,7 +181,9 @@ async function startCall() {
     // Audio goes both ways: our microphone out, the agent's voice in.
     peer.addTransceiver(microphone.getAudioTracks()[0], { direction: "sendrecv" });
     peer.ontrack = (event) => {
-      $("agent-audio").srcObject = event.streams[0] || new MediaStream([event.track]);
+      const stream = event.streams[0] || new MediaStream([event.track]);
+      $("agent-audio").srcObject = stream;
+      meterAgentAudio(stream);
     };
     peer.onconnectionstatechange = () => {
       if (["failed", "disconnected", "closed"].includes(peer?.connectionState)) endCall();
@@ -152,9 +240,11 @@ function handleServerMessage(raw) {
   switch (message.type) {
     case "user-started-speaking":
       setStatus("listening", "Listening…");
+      candidateStartedSpeaking();
       break;
     case "user-stopped-speaking":
       setStatus("thinking", "Thinking…");
+      candidateStoppedSpeaking();
       break;
     case "bot-started-speaking":
       setStatus("speaking", "Interviewer is speaking…");
@@ -170,6 +260,7 @@ async function endCall() {
   if (!callOpen) return;
   callOpen = false;
   clearInterval(pingTimer);
+  stopMeter();
   peer?.close();
   peer = null;
   microphone?.getTracks().forEach((track) => track.stop());

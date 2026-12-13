@@ -8,6 +8,8 @@ How a voice session starts:
    link, consent and status, and return a one-time voice session id for that candidate.
 3. The page sends its WebRTC offer to POST /voice/sessions/{id}/offer. Pipecat's request
    handler answers it, and once the connection exists we start the voice pipeline.
+4. During the call, the page measures how long the candidate waited for each reply and sends
+   it to POST /voice/{token}/latency (D67).
 """
 
 import asyncio
@@ -19,11 +21,12 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse
 from pipecat.transports.smallwebrtc.connection import SmallWebRTCConnection
 from pipecat.transports.smallwebrtc.request_handler import SmallWebRTCRequest, SmallWebRTCRequestHandler
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from sqlalchemy import select
 
 from sahayak.api.deps import DbDep
 from sahayak.api.interview import get_candidate_by_token
-from sahayak.models import CandidateStatus
+from sahayak.models import CandidateStatus, InterviewSession, Turn
 from sahayak.voice.bot import run_voice_interview
 
 router = APIRouter(tags=["voice interview"])
@@ -39,6 +42,13 @@ class WebRTCOffer(BaseModel):
 
     sdp: str
     type: str
+
+
+class BrowserLatency(BaseModel):
+    """Measured by the voice page: candidate's microphone went quiet -> agent's voice audible."""
+
+    # Limits keep obviously broken measurements out (a tab in the background, a clock jump).
+    ms: float = Field(gt=0, le=60_000)
 
 
 @router.get("/voice/{token}", include_in_schema=False)
@@ -75,6 +85,31 @@ async def webrtc_offer(session_id: str, offer: WebRTCOffer) -> Any:
         bot.add_done_callback(_running_bots.discard)
 
     return await webrtc_handler.handle_web_request(request=request, webrtc_connection_callback=on_connection)
+
+
+@router.post("/voice/{token}/latency")
+def save_browser_latency(token: str, body: BrowserLatency, db: DbDep) -> dict[str, bool]:
+    """Save the browser's measurement on the agent reply that was just spoken.
+
+    The reply is saved before it is spoken, so when its first audio plays it is the latest
+    agent turn. Only the first number counts: a repeat (or a second tab) can't overwrite it.
+    The number is a measurement only; nothing in scoring or the interview uses it.
+    """
+    candidate = get_candidate_by_token(token, db)
+    if candidate.consent is None:
+        raise HTTPException(status_code=403, detail="Please accept the notice on the interview page first")
+    turn = db.scalar(
+        select(Turn)
+        .join(InterviewSession)
+        .where(InterviewSession.candidate_id == candidate.id, Turn.speaker == "agent")
+        .order_by(Turn.id.desc())
+        .limit(1)
+    )
+    if turn is None or turn.latency_browser_ms is not None:
+        return {"saved": False}
+    turn.latency_browser_ms = round(body.ms, 1)
+    db.commit()
+    return {"saved": True}
 
 
 async def close_voice_connections() -> None:
