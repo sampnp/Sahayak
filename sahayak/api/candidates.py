@@ -1,4 +1,4 @@
-"""Add candidates, list them, read their report, and delete all their data."""
+"""Add candidates, list them, give new links, cancel, read their report, and delete all their data."""
 
 from datetime import timedelta
 from pathlib import Path
@@ -23,7 +23,7 @@ from sahayak.llm import LLM
 from sahayak.models import Candidate, CandidateStatus, InterviewSession, InvalidStatusChange, Turn
 from sahayak.scoring.service import score_candidate_in_background
 from sahayak.schemas import CandidateCreate, CandidateOut, QuestionScoreOut, ReportOut, TurnOut
-from sahayak.security import new_link_token
+from sahayak.security import hash_link_token, new_link_token
 
 router = APIRouter(tags=["candidates"])
 
@@ -45,7 +45,19 @@ def recording_file(candidate: Candidate, settings: Settings) -> Path | None:
     return path
 
 
-def to_candidate_out(candidate: Candidate, settings: Settings) -> CandidateOut:
+# Statuses in which the candidate's link still works (and can be replaced or cancelled).
+ACTIVE_STATUSES = (CandidateStatus.INVITED, CandidateStatus.IN_PROGRESS)
+
+
+def give_new_link(candidate: Candidate, settings: Settings) -> str:
+    """Make a fresh link for the candidate and return it. Only its hash is saved; any older link stops working."""
+    token = new_link_token()
+    candidate.link_token_hash = hash_link_token(token)
+    candidate.link_expires_at = utcnow() + timedelta(days=settings.candidate_link_expiry_days)
+    return candidate_link(token, settings)
+
+
+def to_candidate_out(candidate: Candidate, settings: Settings, link: str | None = None) -> CandidateOut:
     report = candidate.report
     return CandidateOut(
         id=candidate.id,
@@ -53,7 +65,7 @@ def to_candidate_out(candidate: Candidate, settings: Settings) -> CandidateOut:
         name=candidate.name,
         email=candidate.email,
         status=candidate.status,
-        link=candidate_link(candidate.link_token, settings),
+        link=link,
         link_expires_at=candidate.link_expires_at,
         created_at=candidate.created_at,
         cancelled_at=candidate.cancelled_at,
@@ -75,16 +87,24 @@ def add_candidate(
     recruiter: CurrentRecruiter,
 ) -> CandidateOut:
     screening = get_owned_screening(db, screening_id, recruiter)
-    candidate = Candidate(
-        screening_id=screening.id,
-        name=body.name,
-        email=body.email,
-        link_token=new_link_token(),
-        link_expires_at=utcnow() + timedelta(days=settings.candidate_link_expiry_days),
-    )
+    candidate = Candidate(screening_id=screening.id, name=body.name, email=body.email)
+    link = give_new_link(candidate, settings)
     db.add(candidate)
     db.commit()
-    return to_candidate_out(candidate, settings)
+    return to_candidate_out(candidate, settings, link)  # the only time this link is shown
+
+
+@router.post("/candidates/{candidate_id}/new-link", response_model=CandidateOut)
+def new_candidate_link(
+    candidate_id: int, db: DbDep, settings: SettingsDep, recruiter: CurrentRecruiter
+) -> CandidateOut:
+    """Replace a lost link. The old link stops working; an interview in progress continues with the new one."""
+    candidate = get_owned_candidate(db, candidate_id, recruiter)
+    if candidate.status not in ACTIVE_STATUSES:
+        raise HTTPException(status_code=409, detail="This interview is finished or cancelled, so it needs no link")
+    link = give_new_link(candidate, settings)
+    db.commit()
+    return to_candidate_out(candidate, settings, link)
 
 
 @router.get("/screenings/{screening_id}/candidates", response_model=list[CandidateOut])

@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 from sahayak.db import session_factory, utcnow
 from sahayak.models import Candidate, InterviewSession, Report, Turn
-from sahayak.security import new_link_token
+from sahayak.security import hash_link_token, new_link_token
 from tests.conftest import register_and_login, screening_payload
 
 
@@ -22,7 +22,7 @@ def add_candidate(screening_id: int, status: str, report: Report | None = None,
     with session_factory()() as db:
         candidate = Candidate(
             screening_id=screening_id, name="C", status=status,
-            link_token=new_link_token(),
+            link_token_hash=hash_link_token(new_link_token()),
             link_expires_at=utcnow() + timedelta(days=7),
         )
         candidate.report = report

@@ -12,7 +12,7 @@ STATUS_LABELS = {
     "scored": "Report ready",
     "cancelled": "Cancelled",
 }
-CANCELLABLE = {"invited", "in_progress"}  # the API refuses the others too
+ACTIVE = {"invited", "in_progress"}  # the link still works: it can be replaced or cancelled
 
 
 def choose_screening(token: str) -> dict | None:
@@ -68,6 +68,7 @@ def render() -> None:
         new_name, new_link = st.session_state["new_link"]
         st.success(f"Link for {new_name} (use the copy icon and send it to the candidate):")
         st.code(new_link, language=None)
+        st.caption("Copy it now: for security, Sahayak stores only a fingerprint (hash) of the link and can't show it again.")
 
     st.subheader(f"{len(candidates)} candidate(s)")
     st.caption("Recommendations are suggestions only. You make the final decision.")
@@ -86,17 +87,26 @@ def render() -> None:
             if candidate["status"] == "cancelled":
                 status.caption(f"Cancelled on {candidate['cancelled_at'][:10]}")
                 continue  # the link no longer works, so don't show it
+            if candidate["status"] not in ACTIVE:
+                continue  # finished: the report is what matters now
             with st.expander("Interview link"):
-                st.code(candidate["link"], language=None)
                 st.caption(f"Expires {candidate['link_expires_at'][:10]}")
-            if candidate["status"] in CANCELLABLE:
-                # Inside an expander, so cancelling takes two clicks and can't happen by accident.
-                with st.expander("Cancel this interview"):
-                    st.write("The candidate's link stops working at once. Answers so far are kept.")
-                    if st.button("Cancel interview", key=f"cancel-{candidate['id']}"):
-                        try:
-                            call("POST", f"/candidates/{candidate['id']}/cancel", token)
-                        except ApiError as error:
-                            st.error(str(error))
-                        else:
-                            st.rerun()
+                st.write("Links are shown only once, when they are made. If the candidate lost theirs, make a new one: the old link stops working, and an interview in progress continues where it was.")
+                if st.button("Make a new link", key=f"new-link-{candidate['id']}"):
+                    try:
+                        created = call("POST", f"/candidates/{candidate['id']}/new-link", token)
+                    except ApiError as error:
+                        st.error(str(error))
+                    else:
+                        st.session_state["new_link"] = (created["name"], created["link"])
+                        st.rerun()
+            # Inside an expander, so cancelling takes two clicks and can't happen by accident.
+            with st.expander("Cancel this interview"):
+                st.write("The candidate's link stops working at once. Answers so far are kept.")
+                if st.button("Cancel interview", key=f"cancel-{candidate['id']}"):
+                    try:
+                        call("POST", f"/candidates/{candidate['id']}/cancel", token)
+                    except ApiError as error:
+                        st.error(str(error))
+                    else:
+                        st.rerun()

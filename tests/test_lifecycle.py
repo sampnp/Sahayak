@@ -12,14 +12,14 @@ from sahayak.interview import prompts
 from sahayak.interview.engine import InterviewCancelledError, InterviewEngine
 from sahayak.models import Candidate, CandidateStatus, InterviewSession, InvalidStatusChange
 from sahayak.scoring.service import score_candidate_in_background
-from sahayak.security import new_link_token
+from sahayak.security import hash_link_token, new_link_token
 from tests.conftest import create_candidate, register_and_login
 
 ANSWER = "I handled about forty customer calls a day at my last job and solved most issues."
 
 
 def new_candidate(status: CandidateStatus) -> Candidate:
-    return Candidate(name="C", status=status, link_token=new_link_token(), link_expires_at=utcnow() + timedelta(days=1))
+    return Candidate(name="C", status=status, link_token_hash=hash_link_token(new_link_token()), link_expires_at=utcnow() + timedelta(days=1))
 
 
 def cancel(client: TestClient, candidate_id: int, headers: dict[str, str]) -> int:

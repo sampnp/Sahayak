@@ -14,6 +14,9 @@ def render() -> None:
         return
 
     st.title(f"Interview: {info['role']}")
+    if info["status"] == "completed":
+        st.success("The interview is finished. Thank you! A recruiter will get back to you.")
+        return
     if not info["consent_given"] or not info["transcript"]:
         show_consent(token, info)
         return
@@ -39,10 +42,6 @@ def show_chat(token: str, info: dict) -> None:
         with st.chat_message("assistant" if turn["speaker"] == "agent" else "user"):
             st.write(turn["text"])
 
-    if info["status"] == "completed":
-        st.success("The interview is finished. Thank you! A recruiter will get back to you.")
-        return
-
     with st.sidebar:
         st.subheader("Prefer to talk?")
         st.write("You can continue this interview by voice. It picks up where you are now.")
@@ -62,4 +61,4 @@ def show_chat(token: str, info: dict) -> None:
         except ApiError as error:
             st.error(str(error))
             return
-        st.rerun()  # reload the transcript from the API, including the agent's reply
+        st.rerun()  # reload from the API: the agent's reply, or "finished" after the last one

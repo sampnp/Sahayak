@@ -21,7 +21,7 @@ from sahayak.config import Settings, get_settings
 from sahayak.db import current_database_url, session_factory, utcnow
 from sahayak.migrate import upgrade_database
 from sahayak.models import Candidate, CandidateStatus, InterviewSession, Report, Turn
-from sahayak.security import new_link_token
+from sahayak.security import hash_link_token, new_link_token
 from scripts.seed_demo import get_or_create_recruiter, get_or_create_screening
 
 RUNS_DIR = Path(__file__).resolve().parent.parent / "evals" / "results" / "runs"
@@ -35,7 +35,7 @@ def sample_candidate(run: dict, screening_id: int) -> Candidate:
     candidate = Candidate(
         screening_id=screening_id,
         name=NAME_PREFIX + run["id"].replace("_", " "),
-        link_token=new_link_token(),
+        link_token_hash=hash_link_token(new_link_token()),
         link_expires_at=utcnow() - timedelta(days=1),  # already used: the link must not work
         status=CandidateStatus.SCORED if scored else CandidateStatus.COMPLETED,
     )

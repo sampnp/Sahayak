@@ -85,7 +85,7 @@ class CandidateOut(BaseModel):
     name: str
     email: str | None
     status: str
-    link: str
+    link: str | None = None  # only when a link is created: we store just its hash
     link_expires_at: datetime
     created_at: datetime
     cancelled_at: datetime | None = None

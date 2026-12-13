@@ -6,20 +6,19 @@ Creates (only if missing):
 - a demo recruiter (DEMO_RECRUITER_EMAIL / DEMO_RECRUITER_PASSWORD from settings),
 - a "Customer Support Executive" screening with 6 questions, a rubric, a job description and an FAQ,
 - one demo candidate, and prints their interview link.
-Running it again changes nothing and prints the links again.
+Running it again creates nothing new. Links are stored only as hashes (D59), so the old link
+can't be printed again: the waiting demo candidate gets a fresh link and the old one stops working.
 """
-
-from datetime import timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from sahayak.api.candidates import candidate_link
+from sahayak.api.candidates import give_new_link
 from sahayak.config import Settings, get_settings
 from sahayak.db import current_database_url, session_factory, utcnow
 from sahayak.migrate import upgrade_database
 from sahayak.models import Candidate, Question, Recruiter, Screening
-from sahayak.security import hash_password, new_link_token
+from sahayak.security import hash_password
 
 DEMO_ROLE = "Customer Support Executive"
 DEMO_SKILLS = ["communication", "patience", "problem solving", "basic computer skills"]
@@ -118,8 +117,8 @@ def get_or_create_screening(db: Session, recruiter: Recruiter) -> Screening:
     return screening
 
 
-def get_or_create_candidate(db: Session, screening: Screening, settings: Settings) -> Candidate:
-    """A fresh demo candidate if none is waiting to be interviewed."""
+def get_or_create_candidate(db: Session, screening: Screening, settings: Settings) -> tuple[Candidate, str]:
+    """The demo candidate waiting to be interviewed (a new one if none is), with a fresh link."""
     candidate = db.scalar(
         select(Candidate).where(
             Candidate.screening_id == screening.id,
@@ -128,14 +127,9 @@ def get_or_create_candidate(db: Session, screening: Screening, settings: Setting
         )
     )
     if candidate is None:
-        candidate = Candidate(
-            screening_id=screening.id,
-            name="Demo Candidate",
-            link_token=new_link_token(),
-            link_expires_at=utcnow() + timedelta(days=settings.candidate_link_expiry_days),
-        )
+        candidate = Candidate(screening_id=screening.id, name="Demo Candidate")
         db.add(candidate)
-    return candidate
+    return candidate, give_new_link(candidate, settings)
 
 
 def seed(settings: Settings) -> str:
@@ -144,9 +138,9 @@ def seed(settings: Settings) -> str:
     with session_factory()() as db:
         recruiter = get_or_create_recruiter(db, settings)
         screening = get_or_create_screening(db, recruiter)
-        candidate = get_or_create_candidate(db, screening, settings)
+        _, link = get_or_create_candidate(db, screening, settings)
         db.commit()
-        return candidate_link(candidate.link_token, settings)
+        return link
 
 
 if __name__ == "__main__":

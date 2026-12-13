@@ -25,6 +25,7 @@ from sahayak.llm import LLM
 from sahayak.models import Candidate, CandidateStatus, InterviewSession, Turn
 from sahayak.retrieval import Embedder
 from sahayak.scoring.service import score_candidate_in_background
+from sahayak.security import hash_link_token
 from sahayak.schemas import AgentReply, ChatTurn, InterviewInfo, MessageRequest, StartRequest
 
 logger = logging.getLogger(__name__)
@@ -32,7 +33,7 @@ router = APIRouter(prefix="/interview", tags=["candidate interview"])
 
 
 def get_candidate_by_token(token: str, db: DbDep) -> Candidate:
-    candidate = db.scalar(select(Candidate).where(Candidate.link_token == token))
+    candidate = db.scalar(select(Candidate).where(Candidate.link_token_hash == hash_link_token(token)))
     if candidate is None:
         raise HTTPException(status_code=404, detail="This interview link is not valid")
     if candidate.status == CandidateStatus.CANCELLED:
@@ -79,7 +80,10 @@ def _run(action: str, call) -> EngineReply:  # type: ignore[no-untyped-def]
 
 @router.get("/{token}", response_model=InterviewInfo)
 def interview_info(candidate: CandidateDep, db: DbDep) -> InterviewInfo:
-    turns = db.scalars(
+    finished = candidate.status in (CandidateStatus.COMPLETED, CandidateStatus.SCORED)
+    # Once the interview is over, the link shows only "finished", not the conversation, so someone
+    # who gets hold of an old link later can't read the candidate's answers.
+    turns = [] if finished else db.scalars(
         select(Turn).join(InterviewSession).where(InterviewSession.candidate_id == candidate.id).order_by(Turn.id)
     )
     return InterviewInfo(

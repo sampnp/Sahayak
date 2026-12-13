@@ -1,4 +1,4 @@
-"""The demo seed script creates a working demo, and running it twice changes nothing."""
+"""The demo seed script creates a working demo, and running it twice creates nothing new."""
 
 import shutil
 from pathlib import Path
@@ -13,7 +13,10 @@ from scripts.seed_samples import RUNS_DIR, add_samples, remove_samples
 def test_seed_creates_a_working_demo_and_is_repeatable(client: TestClient, settings: Settings) -> None:
     first_link = seed(settings)
     second_link = seed(settings)
-    assert first_link == second_link  # same waiting candidate, no duplicates
+    # Same waiting candidate, no duplicates. The link is new each time (only hashes are stored),
+    # and the old one stops working.
+    assert first_link != second_link
+    assert client.get(f"/interview/{first_link.split('token=')[1]}").status_code == 404
 
     login = client.post(
         "/auth/login",
@@ -25,7 +28,7 @@ def test_seed_creates_a_working_demo_and_is_repeatable(client: TestClient, setti
     assert screenings[0]["role"] == "Customer Support Executive"
     assert len(screenings[0]["questions"]) == 6
 
-    token = first_link.split("token=")[1]
+    token = second_link.split("token=")[1]
     response = client.post(f"/interview/{token}/start", json={"accept_consent": True})
     assert response.status_code == 200
     assert "six short questions" in response.json()["reply"]

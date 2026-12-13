@@ -35,7 +35,7 @@ from sahayak.migrate import upgrade_database
 from sahayak.models import Candidate, CandidateStatus, InterviewSession, Screening, Turn
 from sahayak.retrieval import Embedder, get_embedder
 from sahayak.scoring.service import score_candidate
-from sahayak.security import new_link_token
+from sahayak.security import hash_link_token, new_link_token
 from scripts.seed_demo import get_or_create_recruiter, get_or_create_screening
 
 
@@ -83,7 +83,7 @@ def run_scenario(
     candidate = Candidate(
         screening_id=screening.id,
         name=name,
-        link_token=new_link_token(),
+        link_token_hash=hash_link_token(new_link_token()),
         link_expires_at=utcnow() + timedelta(days=1),
     )
     db.add(candidate)

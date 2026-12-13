@@ -97,8 +97,9 @@ class Candidate(Base):
     screening_id: Mapped[int] = mapped_column(ForeignKey("screenings.id", ondelete="CASCADE"))
     name: Mapped[str] = mapped_column(String(200))
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    # Hard-to-guess token in the candidate's link. Acts as their password for the interview.
-    link_token: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    # SHA-256 of the hard-to-guess token in the candidate's link (the token acts as their password
+    # for the interview). The token itself is never stored, so the link is shown only once.
+    link_token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     link_expires_at: Mapped[datetime] = mapped_column(DateTime)
     status: Mapped[str] = mapped_column(String(20), default=CandidateStatus.INVITED)
     # Path to the voice recording, relative to the data folder. Empty for text interviews.
