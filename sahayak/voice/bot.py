@@ -32,7 +32,8 @@ from pipecat.turns.user_turn_strategies import UserTurnStrategies
 
 from sahayak.config import Settings, get_settings
 from sahayak.db import session_factory
-from sahayak.interview.engine import EngineReply, InterviewEngine, InterviewFinishedError
+from sahayak.interview import prompts
+from sahayak.interview.engine import EngineReply, InterviewCancelledError, InterviewEngine, InterviewFinishedError
 from sahayak.interview.state_machine import Phase
 from sahayak.llm import get_llm
 from sahayak.models import Candidate, Turn
@@ -57,6 +58,8 @@ def _start_sync(candidate_id: int) -> EngineReply:
             return engine.start(candidate, channel="voice")
         except InterviewFinishedError:
             return EngineReply(ALREADY_FINISHED, Phase.DONE, finished=True)
+        except InterviewCancelledError:
+            return EngineReply(prompts.INTERVIEW_CANCELLED, Phase.DONE, finished=True)
 
 
 def _reply_sync(candidate_id: int, text: str) -> EngineReply:
@@ -69,6 +72,8 @@ def _reply_sync(candidate_id: int, text: str) -> EngineReply:
             return engine.handle_message(candidate, text)
         except InterviewFinishedError:
             return EngineReply(ALREADY_FINISHED, Phase.DONE, finished=True)
+        except InterviewCancelledError:  # cancelled while the call was running
+            return EngineReply(prompts.INTERVIEW_CANCELLED, Phase.DONE, finished=True)
 
 
 def _save_latency_sync(turn_id: int, latency: TurnLatency) -> None:

@@ -53,7 +53,11 @@ def screening_analytics(db: Session, screening: Screening) -> ScreeningAnalytics
     status_counts = {status.value: 0 for status in CandidateStatus}
     for candidate in candidates:
         status_counts[candidate.status] += 1
-    started = len(candidates) - status_counts[CandidateStatus.INVITED]
+    # Started = left "invited". A candidate cancelled before opening the link never started.
+    started = sum(
+        1 for c in candidates
+        if c.status != CandidateStatus.INVITED and not (c.status == CandidateStatus.CANCELLED and not c.sessions)
+    )
     finished = sum(1 for candidate in candidates if candidate.status in FINISHED)
 
     ready_reports = [c.report for c in candidates if c.report is not None and c.report.status == "ready"]
@@ -65,9 +69,11 @@ def screening_analytics(db: Session, screening: Screening) -> ScreeningAnalytics
 
     candidate_ids = [candidate.id for candidate in candidates]
     sessions = list(db.scalars(select(InterviewSession).where(InterviewSession.candidate_id.in_(candidate_ids))))
+    finished_ids = {candidate.id for candidate in candidates if candidate.status in FINISHED}
+    # Only finished interviews: a cancelled one also has an end time, but it's not a full interview.
     minutes = [
         (session.ended_at - session.started_at).total_seconds() / 60
-        for session in sessions if session.ended_at is not None
+        for session in sessions if session.ended_at is not None and session.candidate_id in finished_ids
     ]
     channel_counts = {"text": 0, "voice": 0}
     for session in sessions:

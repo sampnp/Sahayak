@@ -17,6 +17,7 @@ from sahayak.interview.engine import (
     ConsentRequiredError,
     EngineReply,
     InterviewEngine,
+    InterviewCancelledError,
     InterviewFinishedError,
     InterviewNotStartedError,
 )
@@ -34,6 +35,8 @@ def get_candidate_by_token(token: str, db: DbDep) -> Candidate:
     candidate = db.scalar(select(Candidate).where(Candidate.link_token == token))
     if candidate is None:
         raise HTTPException(status_code=404, detail="This interview link is not valid")
+    if candidate.status == CandidateStatus.CANCELLED:
+        raise HTTPException(status_code=410, detail=prompts.INTERVIEW_CANCELLED)
     # An expired link can't start an interview, but an interview already running may finish.
     if candidate.link_expires_at < utcnow() and candidate.status == CandidateStatus.INVITED:
         raise HTTPException(status_code=410, detail="This interview link has expired")
@@ -61,6 +64,8 @@ def _run(action: str, call) -> EngineReply:  # type: ignore[no-untyped-def]
         return call()
     except ConsentRequiredError as error:
         raise HTTPException(status_code=403, detail=str(error)) from error
+    except InterviewCancelledError as error:
+        raise HTTPException(status_code=410, detail=str(error)) from error
     except InterviewFinishedError as error:
         raise HTTPException(status_code=409, detail=str(error)) from error
     except InterviewNotStartedError as error:

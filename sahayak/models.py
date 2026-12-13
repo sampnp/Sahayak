@@ -19,6 +19,24 @@ class CandidateStatus(StrEnum):
     IN_PROGRESS = "in_progress"  # interview started
     COMPLETED = "completed"  # interview finished, report being written
     SCORED = "scored"  # report is ready
+    CANCELLED = "cancelled"  # the recruiter stopped the interview; the link no longer works
+
+
+# The candidate lifecycle in one place: which status may follow which. Anything else is refused,
+# so, for example, a cancelled interview can't be restarted and a finished one can't be cancelled.
+#   invited -> in_progress -> completed -> scored
+#      \------------\-> cancelled
+STATUS_CHANGES: dict[str, set[str]] = {
+    CandidateStatus.INVITED: {CandidateStatus.IN_PROGRESS, CandidateStatus.CANCELLED},
+    CandidateStatus.IN_PROGRESS: {CandidateStatus.COMPLETED, CandidateStatus.CANCELLED},
+    CandidateStatus.COMPLETED: {CandidateStatus.SCORED},
+    CandidateStatus.SCORED: {CandidateStatus.SCORED},  # scoring again replaces the report
+    CandidateStatus.CANCELLED: set(),
+}
+
+
+class InvalidStatusChange(Exception):
+    """A status change the lifecycle doesn't allow (for example cancelling a finished interview)."""
 
 
 class Recruiter(Base):
@@ -86,6 +104,7 @@ class Candidate(Base):
     # Path to the voice recording, relative to the data folder. Empty for text interviews.
     recording_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     screening: Mapped[Screening] = relationship(back_populates="candidates")
     sessions: Mapped[list["InterviewSession"]] = relationship(
@@ -97,6 +116,14 @@ class Candidate(Base):
     report: Mapped["Report | None"] = relationship(
         back_populates="candidate", cascade="all, delete-orphan"
     )
+
+    def move_to(self, status: CandidateStatus) -> None:
+        """Change the status, only if the lifecycle allows it."""
+        if status not in STATUS_CHANGES[CandidateStatus(self.status)]:
+            raise InvalidStatusChange(f"Can't change an interview from {self.status} to {status}")
+        self.status = status
+        if status == CandidateStatus.CANCELLED:
+            self.cancelled_at = utcnow()
 
 
 class ConsentRecord(Base):

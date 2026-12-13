@@ -44,6 +44,7 @@ CONTINUE_ANSWER = "Whenever you're ready, please go on with your answer."
 DEFAULT_FOLLOW_UP = "Could you tell me a little more, maybe with a specific example?"
 DEFAULT_ACKNOWLEDGEMENT = "Thank you for sharing that."
 DEFAULT_REDIRECT = "Let's stay focused on the interview for now."
+INTERVIEW_CANCELLED = "This interview was cancelled by the recruiter. Please contact them if you think this is a mistake."
 RECRUITER_WILL_FOLLOW_UP = "That's a good question, and a recruiter will follow up with you on it."
 SAFE_REFUSAL = (
     "I'm not able to share any evaluation details, but a recruiter will review everything "

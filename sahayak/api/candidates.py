@@ -20,7 +20,7 @@ from sahayak.api.deps import (
 from sahayak.config import Settings
 from sahayak.db import utcnow
 from sahayak.llm import LLM
-from sahayak.models import Candidate, CandidateStatus, InterviewSession, Turn
+from sahayak.models import Candidate, CandidateStatus, InterviewSession, InvalidStatusChange, Turn
 from sahayak.scoring.service import score_candidate_in_background
 from sahayak.schemas import CandidateCreate, CandidateOut, QuestionScoreOut, ReportOut, TurnOut
 from sahayak.security import new_link_token
@@ -56,6 +56,7 @@ def to_candidate_out(candidate: Candidate, settings: Settings) -> CandidateOut:
         link=candidate_link(candidate.link_token, settings),
         link_expires_at=candidate.link_expires_at,
         created_at=candidate.created_at,
+        cancelled_at=candidate.cancelled_at,
         recommendation=report.recommendation if report and report.status == "ready" else None,
         has_recording=recording_file(candidate, settings) is not None,
     )
@@ -166,6 +167,26 @@ def rescore_candidate(
         raise HTTPException(status_code=409, detail="The interview is not finished yet")
     background_tasks.add_task(score_candidate_in_background, candidate.id, llm, settings)
     return {"status": "scoring started"}
+
+
+@router.post("/candidates/{candidate_id}/cancel", response_model=CandidateOut)
+def cancel_candidate(
+    candidate_id: int, db: DbDep, settings: SettingsDep, recruiter: CurrentRecruiter
+) -> CandidateOut:
+    """Stop an interview that hasn't finished: the link stops working at once.
+
+    The transcript so far is kept (the recruiter can still read it or delete everything).
+    """
+    candidate = get_owned_candidate(db, candidate_id, recruiter)
+    try:
+        candidate.move_to(CandidateStatus.CANCELLED)
+    except InvalidStatusChange as error:
+        raise HTTPException(status_code=409, detail="Only interviews that haven't finished can be cancelled") from error
+    for session in candidate.sessions:
+        if session.ended_at is None:
+            session.ended_at = utcnow()
+    db.commit()
+    return to_candidate_out(candidate, settings)
 
 
 @router.delete("/candidates/{candidate_id}", status_code=status.HTTP_204_NO_CONTENT)

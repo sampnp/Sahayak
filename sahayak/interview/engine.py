@@ -53,6 +53,10 @@ class InterviewFinishedError(InterviewError):
     pass
 
 
+class InterviewCancelledError(InterviewError):
+    """The recruiter cancelled this interview (checked again here for calls already running)."""
+
+
 @dataclass
 class EngineReply:
     text: str
@@ -76,6 +80,7 @@ class InterviewEngine:
 
     def start(self, candidate: Candidate, channel: str = "text") -> EngineReply:
         """Greet the candidate and ask question 1. If already started, resume where they left off."""
+        self._check_not_cancelled(candidate)
         if candidate.consent is None:
             raise ConsentRequiredError("The candidate must accept the notice first")
         if candidate.status in (CandidateStatus.COMPLETED, CandidateStatus.SCORED):
@@ -106,12 +111,13 @@ class InterviewEngine:
         session = InterviewSession(channel=channel, state=state.phase, question_index=0, follow_up_used=False)
         session.turns.append(Turn(speaker="agent", text=text, question_position=1, action="greeting"))
         candidate.sessions.append(session)  # saved together with the candidate (cascade)
-        candidate.status = CandidateStatus.IN_PROGRESS
+        candidate.move_to(CandidateStatus.IN_PROGRESS)
         self.db.commit()
         return EngineReply(text, state.phase, finished=False)
 
     def handle_message(self, candidate: Candidate, text: str) -> EngineReply:
         """Process one candidate message and return the agent's reply. Saves both turns."""
+        self._check_not_cancelled(candidate)
         session = self.current_session(candidate)
         if session is None:
             if candidate.status in (CandidateStatus.COMPLETED, CandidateStatus.SCORED):
@@ -150,9 +156,14 @@ class InterviewEngine:
         finished = new_state.phase == Phase.DONE
         if finished:
             session.ended_at = utcnow()
-            candidate.status = CandidateStatus.COMPLETED
+            candidate.move_to(CandidateStatus.COMPLETED)
         self.db.commit()
         return EngineReply(reply, new_state.phase, finished, agent_turn.id)
+
+    @staticmethod
+    def _check_not_cancelled(candidate: Candidate) -> None:
+        if candidate.status == CandidateStatus.CANCELLED:
+            raise InterviewCancelledError(prompts.INTERVIEW_CANCELLED)
 
     def current_session(self, candidate: Candidate) -> InterviewSession | None:
         """The candidate's unfinished session, if any."""

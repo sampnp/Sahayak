@@ -88,6 +88,7 @@ class CandidateOut(BaseModel):
     link: str
     link_expires_at: datetime
     created_at: datetime
+    cancelled_at: datetime | None = None
     recommendation: Recommendation | None = None
     has_recording: bool = False
 

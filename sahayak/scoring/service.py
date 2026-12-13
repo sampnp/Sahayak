@@ -59,7 +59,7 @@ def score_candidate(db: Session, candidate: Candidate, llm: LLM, settings: Setti
     report.summary = scored.summary
     report.recommendation = scored.recommendation
     report.status = "ready"
-    candidate.status = CandidateStatus.SCORED
+    candidate.move_to(CandidateStatus.SCORED)
     db.commit()
     return report
 
@@ -68,5 +68,7 @@ def score_candidate_in_background(candidate_id: int, llm: LLM, settings: Setting
     """Entry point for FastAPI BackgroundTasks: opens its own database session."""
     with session_factory()() as db:
         candidate = db.get(Candidate, candidate_id)
-        if candidate is not None:
+        # Only finished interviews: a voice call that ends because the recruiter cancelled
+        # the interview also ends "finished", but there is nothing to score.
+        if candidate is not None and candidate.status in (CandidateStatus.COMPLETED, CandidateStatus.SCORED):
             score_candidate(db, candidate, llm, settings)

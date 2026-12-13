@@ -65,7 +65,7 @@ def test_analytics_counts_and_averages(client: TestClient, auth_headers: dict[st
 
     data = client.get(f"/screenings/{sid}/analytics", headers=auth_headers).json()
     assert data["total_candidates"] == 5
-    assert data["status_counts"] == {"invited": 1, "in_progress": 1, "completed": 1, "scored": 2}
+    assert data["status_counts"] == {"invited": 1, "in_progress": 1, "completed": 1, "scored": 2, "cancelled": 0}
     assert data["completion_rate"] == 0.75  # 3 finished of 4 started
     assert data["scored_candidates"] == 2 and data["failed_reports"] == 1
     assert data["recommendation_counts"] == {"Advance": 1, "Review": 1, "Not now": 0}
@@ -87,3 +87,17 @@ def test_analytics_only_for_own_screenings(client: TestClient, auth_headers: dic
     screening = client.post("/screenings", json=screening_payload(), headers=auth_headers).json()
     other = register_and_login(client, "other@example.com")
     assert client.get(f"/screenings/{screening['id']}/analytics", headers=other).status_code == 404
+
+
+def test_cancelled_interviews_in_analytics(client: TestClient, auth_headers: dict[str, str]) -> None:
+    sid = client.post("/screenings", json=screening_payload(), headers=auth_headers).json()["id"]
+    start = utcnow()
+    add_candidate(sid, "cancelled")  # cancelled before opening the link: never started
+    add_candidate(sid, "cancelled", session=InterviewSession(  # cancelled halfway: started, not finished
+        state="question", channel="text", started_at=start, ended_at=start + timedelta(minutes=3)))
+    add_candidate(sid, "scored", Report(status="ready", recommendation="Advance", question_scores=scores(4, 4, 4, 4, 4)),
+                  InterviewSession(state="done", channel="text", started_at=start, ended_at=start + timedelta(minutes=10)))
+    data = client.get(f"/screenings/{sid}/analytics", headers=auth_headers).json()
+    assert data["status_counts"]["cancelled"] == 2
+    assert data["completion_rate"] == 0.5  # 1 finished of 2 started
+    assert data["median_interview_minutes"] == 10  # the cancelled interview's 3 minutes don't count

@@ -1,4 +1,4 @@
-"""Add candidates, copy their links, and see everyone's status and recommendation."""
+"""Add candidates, copy their links, cancel interviews, and see everyone's status and recommendation."""
 
 import streamlit as st
 
@@ -10,7 +10,9 @@ STATUS_LABELS = {
     "in_progress": "In progress",
     "completed": "Completed (scoring)",
     "scored": "Report ready",
+    "cancelled": "Cancelled",
 }
+CANCELLABLE = {"invited", "in_progress"}  # the API refuses the others too
 
 
 def choose_screening(token: str) -> dict | None:
@@ -81,6 +83,20 @@ def render() -> None:
             if action.button("Report", key=f"report-{candidate['id']}"):
                 st.session_state["candidate_id"] = candidate["id"]
                 go_to("report")
+            if candidate["status"] == "cancelled":
+                status.caption(f"Cancelled on {candidate['cancelled_at'][:10]}")
+                continue  # the link no longer works, so don't show it
             with st.expander("Interview link"):
                 st.code(candidate["link"], language=None)
                 st.caption(f"Expires {candidate['link_expires_at'][:10]}")
+            if candidate["status"] in CANCELLABLE:
+                # Inside an expander, so cancelling takes two clicks and can't happen by accident.
+                with st.expander("Cancel this interview"):
+                    st.write("The candidate's link stops working at once. Answers so far are kept.")
+                    if st.button("Cancel interview", key=f"cancel-{candidate['id']}"):
+                        try:
+                            call("POST", f"/candidates/{candidate['id']}/cancel", token)
+                        except ApiError as error:
+                            st.error(str(error))
+                        else:
+                            st.rerun()
