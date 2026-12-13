@@ -64,12 +64,12 @@ This guide explains every file, follows one request through the system, and ends
 | `scripts/download_voice_models.py` | Downloads the Kokoro voice model ahead of time | First voice call starts fast | Kokoro |
 | `scripts/latency_report.py` | Prints median and p95 latency per step from saved voice turns, plus the delay measured in the browser | Report the voice agent's speed | Database |
 | `tests/test_voice.py` | Voice processor with a fake engine, latency maths, language-mode STT settings, saving the browser's delay number | Voice logic tested without a microphone | Voice modules |
-| `evals/scenarios/*.yaml` | 35 simulated candidates in 7 categories: persona, goals, expected classifications | Test the agent on many kinds of candidate, repeatably | `evals/common.py` |
+| `evals/scenarios/*.yaml` | 35 simulated candidates in 7 categories: persona, goals, expected classifications. 7 of them (one per category) are marked `held_out` (D68) | Test the agent on many kinds of candidate, repeatably | `evals/common.py` |
 | `evals/common.py` | Loads scenarios, saves and loads runs, rebuilds a transcript for the judge, creates the two LLM clients | Shared by all eval scripts | All eval scripts |
 | `evals/simulator.py` | An LLM that plays the candidate from a scenario's persona and goals | Realistic candidates that react to what the agent says | `evals/run.py` |
 | `evals/checks.py` | Rule checks: score leaks, more than one follow-up, role answers grounded in JD/FAQ, expected behaviour | Turns "the agent follows its rules" into numbers | `evals/run.py` |
-| `evals/run.py` | Runs scenarios through the real engine, checks them, scores them, saves JSON (`--limit`, resumable) | The main eval command | Engine, judge, checks, report |
-| `evals/report.py` | Builds `evals/results/conversation_eval.md` from all saved runs | Results table for the README | `evals/results/runs/` |
+| `evals/run.py` | Runs scenarios through the real engine, checks them, scores them, saves JSON (`--limit`, resumable; `--held-out` runs only the held-out set) | The main eval command | Engine, judge, checks, report |
+| `evals/report.py` | Builds `evals/results/conversation_eval.md` from all saved runs, with development and held-out results kept apart | Results table for the README | `evals/results/runs/` |
 | `evals/consistency.py` | Scores the same transcripts 5 times and measures how much the scores change | Shows how stable the LLM judge is | Judge, saved runs |
 | `evals/metrics.py` | Exact agreement, within-one agreement, confusion matrix, quadratic weighted Cohen's kappa | The statistics for AI-vs-human agreement | `evals/human_agreement.py` |
 | `evals/human_agreement.py` | Exports a blind CSV for a human to score, then compares human and AI scores | Checks whether the AI judge agrees with a person | Saved runs, metrics |
@@ -79,7 +79,7 @@ This guide explains every file, follows one request through the system, and ends
 | `evals/readme_results.py` | Rewrites the README's results section (between two marker comments) from the saved results | README numbers always match the evidence | Run, consistency and agreement scripts |
 | `evals/results/` | Markdown results and the saved runs (`runs/*.json`) | Evidence behind the numbers in the README | README |
 | `tests/test_llm.py` | The retry on Groq's "model called a tool" error, and the interview continuing when a reply sentence fails | Proves the app survives LLM hiccups | `llm.py`, engine |
-| `tests/test_evals.py` | Scenario files, rule checks, kappa maths, one simulated interview with fake LLMs | Eval code tested without calling Groq | Eval modules |
+| `tests/test_evals.py` | Scenario files, rule checks, kappa maths, one simulated interview with fake LLMs, the held-out split | Eval code tested without calling Groq | Eval modules |
 | `scripts/check_llm.py` | Makes one tiny LLM call, checks the speech-to-text model exists, and checks Langfuse keys if set | Confirms your Groq key works before building on it | `config.py`, Groq API |
 | `.env.example` | Template listing every setting | You copy it to `.env` and fill in keys | `config.py` reads `.env` |
 | `.gitattributes` | Stores text files with Linux line endings in git | Avoids Windows/Linux line-ending problems (Docker) | git |
@@ -168,6 +168,7 @@ Streamlit re-runs the whole page script from top to bottom every time the user c
 | **Abstention** | The model choosing not to answer ("a recruiter will follow up") because the facts aren't available. *Correct* abstention: it abstains when it should, and makes nothing up (D65). |
 | **Similarity threshold** | A minimum similarity: below it, a question is treated as having no matching document. Sahayak's (0.55) was measured, not guessed (D66). |
 | **Dev / test split** | Labelled data divided in two: dev to choose settings, test to report results. Numbers on data you tuned with look better than they really are. |
+| **Held-out set** | Test cases set aside and run only at the end, after all changes, so they show how the finished system does on cases it was never tuned on. If you fix things after looking at them, they stop being held out. Sahayak holds out 7 of its 35 eval scenarios (D68). |
 | **LLM-as-judge** | Using an LLM to grade answers against a rubric. Sahayak's judge must quote the candidate's exact words; code checks every quote (`scoring/`). |
 | **Rubric** | What a 1, 3 and 5 answer looks like for each question. Written by the recruiter; never shown to the candidate. |
 | **Hallucination** | The LLM stating something that isn't true or isn't in its sources. Checked by quote verification (scoring) and the grounding eval (role answers). |

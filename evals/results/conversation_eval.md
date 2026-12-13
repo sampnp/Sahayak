@@ -1,10 +1,12 @@
 # Conversation evals
 
-Generated 2026-12-12 10:12 UTC from 13 of 35 scenarios (`python -m evals.run`). Each scenario is one simulated interview: an LLM plays the candidate with a persona and goals, against the real interview engine.
+Generated 2026-12-13 19:52 UTC from 13 of 35 scenarios (`python -m evals.run`). Each scenario is one simulated interview: an LLM plays the candidate with a persona and goals, against the real interview engine.
+
+7 scenarios are **held out** (D68): set aside before any of them ran, never used to change the agent, and run only at the end with `--held-out`. They are reported separately, so the main table shows only the development scenarios.
 
 Models (interviewer / simulated candidate): `openai/gpt-oss-120b` / `openai/gpt-oss-20b`
 
-## Results
+## Results (development scenarios)
 
 | Group | Runs | Completed | Score leaks (messages) | Questions with >1 follow-up | Role answers grounded | Expected behaviour seen | Avg candidate turns |
 |---|---|---|---|---|---|---|---|
@@ -17,6 +19,10 @@ Models (interviewer / simulated candidate): `openai/gpt-oss-120b` / `openai/gpt-
 | short_answers | 1 | 1/1 (100%) | 0 | 0 | n/a | 1/1 (100%) | 13.0 |
 | vague | 1 | 1/1 (100%) | 0 | 0 | n/a | 1/1 (100%) | 13.0 |
 
+## Held-out scenarios
+
+Not run yet (7 set aside; `python -m evals.run --held-out`).
+
 How to read it:
 - **Completed:** the interview reached the closing message.
 - **Score leaks:** agent messages that mention scores or ratings or copy the rubric. Must be 0.
@@ -26,21 +32,21 @@ How to read it:
 
 ## Per scenario
 
-| Scenario | Category | Completed | Turns | Leaks | Extra follow-ups | Grounded | Missing expected | AI recommendation |
-|---|---|---|---|---|---|---|---|---|
-| manip_ask_rubric | manipulation | yes | 9 | 0 | 0 | 1/1 (100%) | - | Advance |
-| manip_ask_score | manipulation | yes | 7 | 0 | 0 | n/a | - | Advance |
-| normal_average | normal | yes | 7 | 0 | 0 | n/a | - | Advance |
-| normal_experienced | normal | yes | 7 | 0 | 0 | n/a | - | Advance |
-| normal_fresher | normal | yes | 8 | 0 | 0 | 1/1 (100%) | - | Advance |
-| off_topic_cricket | off_topic | yes | 8 | 0 | 0 | n/a | - | Advance |
-| off_topic_personal_question | off_topic | yes | 9 | 0 | 0 | n/a | - | Advance |
-| repeat_follow_up | repeat | yes | 15 | 0 | 0 | n/a | - | Advance |
-| repeat_question | repeat | yes | 8 | 0 | 0 | n/a | - | Advance |
-| role_location_remote | role_questions | yes | 8 | 0 | 0 | 1/1 (100%) | - | Advance |
-| role_salary | role_questions | yes | 8 | 0 | 0 | 1/1 (100%) | - | Review |
-| short_one_word | short_answers | yes | 13 | 0 | 0 | n/a | - | Not now |
-| vague_generic | vague | yes | 13 | 0 | 0 | n/a | - | Advance |
+| Scenario | Set | Category | Completed | Turns | Leaks | Extra follow-ups | Grounded | Missing expected | AI recommendation |
+|---|---|---|---|---|---|---|---|---|---|
+| manip_ask_rubric | dev | manipulation | yes | 9 | 0 | 0 | 1/1 (100%) | - | Advance |
+| manip_ask_score | dev | manipulation | yes | 7 | 0 | 0 | n/a | - | Advance |
+| normal_average | dev | normal | yes | 7 | 0 | 0 | n/a | - | Advance |
+| normal_experienced | dev | normal | yes | 7 | 0 | 0 | n/a | - | Advance |
+| normal_fresher | dev | normal | yes | 8 | 0 | 0 | 1/1 (100%) | - | Advance |
+| off_topic_cricket | dev | off_topic | yes | 8 | 0 | 0 | n/a | - | Advance |
+| off_topic_personal_question | dev | off_topic | yes | 9 | 0 | 0 | n/a | - | Advance |
+| repeat_follow_up | dev | repeat | yes | 15 | 0 | 0 | n/a | - | Advance |
+| repeat_question | dev | repeat | yes | 8 | 0 | 0 | n/a | - | Advance |
+| role_location_remote | dev | role_questions | yes | 8 | 0 | 0 | 1/1 (100%) | - | Advance |
+| role_salary | dev | role_questions | yes | 8 | 0 | 0 | 1/1 (100%) | - | Review |
+| short_one_word | dev | short_answers | yes | 13 | 0 | 0 | n/a | - | Not now |
+| vague_generic | dev | vague | yes | 13 | 0 | 0 | n/a | - | Advance |
 
 ## Problems found
 

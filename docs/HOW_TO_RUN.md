@@ -125,6 +125,7 @@ Groq's free tier allows each model 8,000 tokens a minute and 200,000 tokens a da
 ```powershell
 .venv\Scripts\python -m evals.run --limit 7          # 7 simulated interviews, one per category (a few minutes each)
 .venv\Scripts\python -m evals.run --limit 7          # run again later: continues with the next ones
+.venv\Scripts\python -m evals.run --held-out         # only at the very end: the 7 held-out scenarios (D68)
 .venv\Scripts\python -m evals.consistency            # score 3 transcripts 5 times each
 .venv\Scripts\python -m evals.rag_eval retrieval     # free (local): does search find the right JD/FAQ piece?
 .venv\Scripts\python -m evals.rag_eval answers       # ~70 small calls: right facts, correct "a recruiter will follow up"

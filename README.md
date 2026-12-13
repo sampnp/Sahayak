@@ -68,7 +68,7 @@ flowchart LR
 ## Results
 
 <!-- RESULTS:START -->
-**Conversation evals:** 13 of 35 simulated interviews run so far (an LLM plays the candidate against the real engine; [details](evals/results/conversation_eval.md)).
+**Conversation evals:** 13 of 28 development interviews run so far (an LLM plays the candidate against the real engine; [details](evals/results/conversation_eval.md)).
 
 | Check | Result |
 |---|---|
@@ -78,6 +78,8 @@ flowchart LR
 | Answers to job questions grounded in the JD/FAQ | 4/4 (100%) |
 | Scenario behaviour recognised (repeat, off-topic, vague...) | 10/10 (100%) |
 | Average candidate turns per interview | 9.2 |
+
+**Held-out set:** 7 scenarios (one per category) set aside and not run yet (`python -m evals.run --held-out`).
 
 **Scorer consistency** (same transcripts scored repeatedly; [details](evals/results/scorer_consistency.md)): the same score in 100% of question scores, within one point in 100%, the same recommendation for 2/3 transcripts.
 
