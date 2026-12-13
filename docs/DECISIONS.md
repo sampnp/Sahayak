@@ -287,3 +287,15 @@ Each entry: what was chosen, the alternatives, and why.
 - **Alternatives:** deleting the candidate (loses the transcript and the record that an invite was sent); making the link expire now (mixes two meanings, and "expired" lets an interview in progress finish); a full state-machine library (one dictionary is enough for five statuses).
 - **Dashboard:** a "Cancel this interview" expander with the button inside, so it takes two clicks. Cancelled candidates show the date and no link.
 
+## D59. Candidate links are stored only as hashes
+- **Problem:** the database stored each candidate's link token as plain text. The token works like a password for the interview, so anyone with a copy of the database file (or a backup) could open any interview that was still running.
+- **Chosen:**
+  - store only `link_token_hash`, the SHA-256 of the token (`security.hash_link_token`). The API hashes the token from the link and looks the candidate up by that hash;
+  - the link is shown **once**, when it is made (`POST /screenings/{id}/candidates`). Lists and details return `link: null`;
+  - a lost link is replaced with `POST /candidates/{id}/new-link` (owner only, only while the interview is invited or in progress). The old link stops working at once, and an interview in progress continues where it was. That is the "secure resumption": the same interview can be resumed, but only with the newest link;
+  - once the interview is finished, the link shows only "finished", not the transcript, so an old link found later reveals nothing. The recruiter still sees everything in the report;
+  - migration `e3f4a5b6c7d8` replaces every stored token with its hash, so links already sent keep working. Checked on a copy of the real database: both existing candidates got a hash, and the schema matches the models.
+- **Why SHA-256 and not bcrypt (which the passwords use):** bcrypt is slow and salted because people choose guessable passwords. A link token is 32 random bytes, so trying every possibility is impossible even with a fast hash. A salt would also make it impossible to find the candidate by the hash without checking every row.
+- **Alternatives:** keep plain tokens (simplest, but a database copy opens interviews); swap the link for a separate session cookie after the first visit (more moving parts, and the voice page would also need it, for little gain in a local app); encrypt the tokens (the key would sit next to the database, so it protects little more than hashing).
+- **Side effect:** the seed script can't print the same demo link twice, so each run gives the waiting demo candidate a new link and the old one stops working.
+

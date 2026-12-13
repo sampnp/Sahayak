@@ -62,7 +62,7 @@ Optional: fill in `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` and `LANGFUSE_HOS
 .venv\Scripts\python -m scripts.seed_demo
 ```
 
-This creates a recruiter (`demo@sahayak.local` / `demo12345`), a "Customer Support Executive" screening with 6 questions, and a demo candidate. It prints the candidate's interview link. Run it again any time for a fresh candidate link.
+This creates a recruiter (`demo@sahayak.local` / `demo12345`), a "Customer Support Executive" screening with 6 questions, and a demo candidate. It prints the candidate's interview link. Run it again any time for a fresh link: links are stored only as hashes, so the old one can't be shown again and stops working.
 
 Optional, so the **Analytics** page has data straight away:
 ```powershell

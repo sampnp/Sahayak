@@ -8,7 +8,7 @@ This guide explains every file, follows one request through the system, and ends
 | `sahayak/config.py` | Loads all settings from `.env` with defaults | One place for configuration; keys are hidden (`SecretStr`) | Everything that needs a setting |
 | `sahayak/db.py` | Creates the database engine and sessions; `Base` class for tables; `utcnow()` | One place that knows how to talk to the database (SQLite or PostgreSQL) | `models.py`, API, migrations |
 | `sahayak/models.py` | The database tables as Python classes (ORM), and the candidate lifecycle: `STATUS_CHANGES` says which status may follow which, `Candidate.move_to()` enforces it | Lets us work with rows as objects instead of writing SQL; impossible status changes are refused in one place | `db.py`, API, migrations |
-| `sahayak/security.py` | Password hashing (bcrypt), JWT login tokens, random candidate link tokens | Keeps all security code small and in one place | `api/auth.py`, `api/deps.py`, `api/candidates.py` |
+| `sahayak/security.py` | Password hashing (bcrypt), JWT login tokens, random candidate link tokens and their SHA-256 hash (the only form stored) | Keeps all security code small and in one place | `api/auth.py`, `api/deps.py`, `api/candidates.py` |
 | `sahayak/migrate.py` | Runs Alembic migrations from Python code | The API calls it at startup so the tables always exist | `alembic.ini`, `migrations/` |
 | `alembic.ini`, `migrations/env.py` | Alembic settings; tells Alembic which database and tables | Migrations = version control for the database structure | `config.py`, `models.py` |
 | `migrations/versions/*.py` | One file per database change (first one creates all tables; the voice-channel one only fixes data, D54) | Lets an existing database be upgraded safely | Alembic |
@@ -46,7 +46,7 @@ This guide explains every file, follows one request through the system, and ends
 | `dashboard/views/analytics.py` | KPI numbers, a status chart, average score per question (chart + table) | Recruiters compare candidates and spot hard questions | `/screenings/{id}/analytics` |
 | `dashboard/views/interview.py` | Candidate page: consent notice, then chat | The candidate experience (text) | `/interview/{token}` endpoints |
 | `sahayak/tracing.py` | Optional Langfuse tracing: `generation()` per LLM call, `span()` per turn/scoring run | See exactly what the LLM was asked and answered, and how long it took | `llm.py`, engine, scoring |
-| `scripts/seed_demo.py` | Creates the demo recruiter, the Customer Support Executive screening and a demo candidate link | The demo works right away | Database |
+| `scripts/seed_demo.py` | Creates the demo recruiter, the Customer Support Executive screening and a demo candidate; prints a fresh link each run (only hashes are stored, D59) | The demo works right away | Database |
 | `scripts/seed_samples.py` | Loads the saved eval interviews as "Sample: ..." candidates (`--remove` deletes them) | The Analytics page has real data without new LLM calls | `evals/results/runs/`, database |
 | `tests/test_analytics.py` | Counts, averages, lowest question, median time and latency on hand-made data; ownership | Proves the numbers are right | `analytics.py` |
 | `Dockerfile`, `docker-compose.yml`, `.dockerignore` | Container setup: API + dashboard + PostgreSQL | Run everything with one command (optional) | Whole app |
@@ -83,6 +83,7 @@ This guide explains every file, follows one request through the system, and ends
 | `tests/conftest.py` | Test setup: a fresh temporary database per test, a logged-in recruiter, sample data | Tests are independent and never touch your real data or keys | All tests |
 | `tests/test_config.py` | Checks the defaults and that keys never print | Safety net for configuration | `config.py` |
 | `tests/test_auth.py` | Register, login, wrong password, protected endpoints | Proves auth works | `api/auth.py` |
+| `tests/test_links.py` | Only the token's hash is stored; links are shown once; a new link replaces the old one and resumes the interview; finished links show no transcript; the migration keeps links already sent | Proves the links are safe without breaking existing ones | `api/candidates.py`, `api/interview.py`, migration |
 | `tests/test_recruiter_api.py` | Screenings, candidate links, ownership, report, delete | Proves the recruiter API works | `api/screenings.py`, `api/candidates.py` |
 
 ## Following one request: "add a candidate"
@@ -232,7 +233,7 @@ Streamlit re-runs the whole page script from top to bottom every time the user c
 **Data, security, privacy**
 
 19. **How do candidate links work?**
-    Each candidate gets a random 32-byte token (`secrets.token_urlsafe`), stored with an expiry date. It can't be guessed, can expire, and can be deleted. An expired link can't start an interview, but one already running may finish.
+    Each candidate gets a random 32-byte token (`secrets.token_urlsafe`). Only its SHA-256 hash is stored, so a copy of the database can't open interviews, and the link is shown once. A lost link is replaced with a new one (the old one stops working, the interview continues). It can't be guessed, expires, and stops working when the interview is cancelled. An expired link can't start an interview, but one already running may finish. SHA-256 and not bcrypt, because the token is random: bcrypt's slowness protects guessable passwords, and its salt would stop us finding the candidate by the hash.
 
 20. **How is a recruiter prevented from seeing another recruiter's candidates?**
     Every recruiter endpoint gets the recruiter from the JWT and loads screenings and candidates through "owned" dependency functions that return 404 if the owner doesn't match. Returning 404 instead of 403 doesn't even reveal that the record exists.
