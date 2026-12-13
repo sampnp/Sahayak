@@ -275,3 +275,15 @@ Each entry: what was chosen, the alternatives, and why.
 - **Also:** the CSV is now written as `utf-8-sig` (with the marker), so Excel displays it correctly for anyone who still prefers Excel. If Excel has the file open, the page says so instead of crashing.
 - **Alternatives:** an `.xlsx` with wrapped text (better than CSV, but the rubric is still elsewhere and Excel still locks the file); a page in the recruiter dashboard (mixes an eval tool into the product); a terminal prompt (long answers are hard to read there). A separate small page keeps the eval tooling in `evals/` and reuses Streamlit, which the project already has.
 
+## D58. Cancelling interviews, and the candidate lifecycle in one place
+- **Problem:** a recruiter had no way to stop an interview: if a candidate withdrew, or the link was sent to the wrong person, the link kept working until it expired. Status changes were also plain assignments spread over the engine and scoring, so nothing stopped an impossible change (for example a finished interview going back to "in progress").
+- **Chosen:**
+  - a new status, `cancelled`, plus `cancelled_at` (migration `d2e3f4a5b6c7`);
+  - `STATUS_CHANGES` in `models.py` lists which status may follow which (invited → in_progress → completed → scored; invited or in_progress → cancelled), and `Candidate.move_to()` refuses anything else. The engine, scoring and the new cancel endpoint all use it;
+  - `POST /candidates/{id}/cancel` (owner only, 409 for finished or already cancelled interviews). The link stops working at once: the text page, the start button and the voice page get 410 "cancelled by the recruiter";
+  - a voice call that is already running is also stopped: the engine checks the status on every message (the voice pipeline calls the engine directly, not through the API), says the cancellation message and hangs up. A cancelled interview is never scored;
+  - the transcript so far is **kept**, so the recruiter can still read it. Deleting everything is a separate, existing action;
+  - analytics: a candidate cancelled before opening the link doesn't count as "started", and cancelled interviews don't count towards interview length.
+- **Alternatives:** deleting the candidate (loses the transcript and the record that an invite was sent); making the link expire now (mixes two meanings, and "expired" lets an interview in progress finish); a full state-machine library (one dictionary is enough for five statuses).
+- **Dashboard:** a "Cancel this interview" expander with the button inside, so it takes two clicks. Cancelled candidates show the date and no link.
+

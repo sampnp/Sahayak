@@ -7,7 +7,7 @@ This guide explains every file, follows one request through the system, and ends
 |---|---|---|---|
 | `sahayak/config.py` | Loads all settings from `.env` with defaults | One place for configuration; keys are hidden (`SecretStr`) | Everything that needs a setting |
 | `sahayak/db.py` | Creates the database engine and sessions; `Base` class for tables; `utcnow()` | One place that knows how to talk to the database (SQLite or PostgreSQL) | `models.py`, API, migrations |
-| `sahayak/models.py` | The database tables as Python classes (ORM) | Lets us work with rows as objects instead of writing SQL | `db.py`, API, migrations |
+| `sahayak/models.py` | The database tables as Python classes (ORM), and the candidate lifecycle: `STATUS_CHANGES` says which status may follow which, `Candidate.move_to()` enforces it | Lets us work with rows as objects instead of writing SQL; impossible status changes are refused in one place | `db.py`, API, migrations |
 | `sahayak/security.py` | Password hashing (bcrypt), JWT login tokens, random candidate link tokens | Keeps all security code small and in one place | `api/auth.py`, `api/deps.py`, `api/candidates.py` |
 | `sahayak/migrate.py` | Runs Alembic migrations from Python code | The API calls it at startup so the tables always exist | `alembic.ini`, `migrations/` |
 | `alembic.ini`, `migrations/env.py` | Alembic settings; tells Alembic which database and tables | Migrations = version control for the database structure | `config.py`, `models.py` |
@@ -29,6 +29,7 @@ This guide explains every file, follows one request through the system, and ends
 | `sahayak/interview/engine.py` | Runs one interview: start, handle a message (classify → state machine → reply), save turns | Single place for interview logic (text now, voice later) | All of the above, database |
 | `sahayak/api/interview.py` | `GET /interview/{token}`, `POST .../start`, `POST .../message` | The candidate's chat API; the link token is the only "login" | Engine |
 | `tests/test_state_machine.py` | Order, follow-up limit, fallbacks, force close | Proves the rules without any LLM | State machine |
+| `tests/test_lifecycle.py` | Allowed and refused status changes; cancelling disables the link (text, start, voice), keeps the transcript, stops a running voice call, is owner-only and is never scored | Proves cancelling is safe and complete | `models.py`, `api/candidates.py`, engine |
 | `tests/test_interview_api.py` | Full interview through the API with the FakeLLM; consent, repeat, off-topic, role questions, leaks, expired links | Proves the whole text flow | API, engine |
 | `tests/test_guard_and_retrieval.py` | Leak detection, spoken-text cleanup, chunking, cosine similarity | Proves the helpers | Guard, retrieval |
 | `sahayak/scoring/quotes.py` | Checks a quote really appears in the candidate's words (ignoring case and spaces) | Evidence must be real, not invented by the LLM | Judge |
