@@ -43,8 +43,12 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr | None = None
     llm_base_url: str = "https://api.groq.com/openai/v1"
     llm_model: str = "openai/gpt-oss-120b"
-    llm_max_retries: int = 5  # the openai SDK retries 429s and 5xx with backoff
+    llm_max_retries: int = 5  # the openai SDK retries 429s, 5xx and timeouts with backoff
     llm_timeout_seconds: float = 60.0
+    # Live interview calls (a candidate is waiting, maybe in silence on a voice call): fail sooner.
+    # Worst case about 3 x 15 s + backoff, instead of about 6 minutes with the patient settings (D62).
+    llm_interactive_timeout_seconds: float = 15.0
+    llm_interactive_max_retries: int = 2
     llm_max_tokens: int = 1024  # per call, including the model's hidden reasoning
     llm_reasoning_effort: str = "low"  # low | medium | high; empty for models without reasoning
 

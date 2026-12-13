@@ -247,7 +247,9 @@ class InterviewEngine:
                 ),
             },
         ]
-        result = self.llm.complete(messages, name="classify", tools=tools_for(state.phase), temperature=0)
+        result = self.llm.complete(
+            messages, name="classify", tools=tools_for(state.phase), temperature=0, interactive=True
+        )
         if result.tool_call is None:
             return None, {}
         return parse_action(result.tool_call.name), result.tool_call.arguments
@@ -323,7 +325,7 @@ class InterviewEngine:
             {"role": "user", "content": f"{task}\n\n{prompts.wrap_candidate_message(candidate_text)}"},
         ]
         try:
-            reply = to_spoken_text(self.llm.complete(messages, name="reply").text, max_sentences)
+            reply = to_spoken_text(self.llm.complete(messages, name="reply", interactive=True).text, max_sentences)
         except Exception:  # this sentence is optional: a fixed one keeps the interview going
             logger.exception("Could not write the reply sentence; using the fixed fallback")
             return fallback

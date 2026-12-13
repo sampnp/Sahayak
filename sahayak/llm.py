@@ -47,12 +47,14 @@ class LLM(Protocol):
         temperature: float = 0.3,
         json_output: bool = False,
         max_tokens: int | None = None,
+        interactive: bool = False,
     ) -> LLMResult:
         """Send messages and return text, or the single tool the model called.
 
         name: a label for this kind of call ("classify", "reply", "score"...),
         used by tracing and by the FakeLLM in tests.
         max_tokens: overrides LLM_MAX_TOKENS for calls with long answers (scoring).
+        interactive: a candidate is waiting for this answer, so use the shorter timeout and fewer retries.
         """
         ...
 
@@ -64,12 +66,17 @@ class OpenAICompatibleLLM:
         if settings.llm_api_key is None or not settings.llm_api_key.get_secret_value().strip():
             raise LLMNotConfiguredError("LLM_API_KEY is missing in .env")
         self.settings = settings
-        # max_retries: the SDK retries 429 (rate limit) and 5xx errors with exponential backoff.
+        # max_retries: the SDK retries 429 (rate limit), 5xx errors and timeouts with exponential backoff.
         self.client = OpenAI(
             api_key=settings.llm_api_key.get_secret_value(),
             base_url=settings.llm_base_url,
             max_retries=settings.llm_max_retries,
             timeout=settings.llm_timeout_seconds,
+        )
+        # The same client with shorter limits, for calls a candidate is waiting for (D62).
+        self.interactive_client = self.client.with_options(
+            timeout=settings.llm_interactive_timeout_seconds,
+            max_retries=settings.llm_interactive_max_retries,
         )
 
     def complete(
@@ -81,6 +88,7 @@ class OpenAICompatibleLLM:
         temperature: float = 0.3,
         json_output: bool = False,
         max_tokens: int | None = None,
+        interactive: bool = False,
     ) -> LLMResult:
         options: dict[str, Any] = {
             "model": self.settings.llm_model,
@@ -100,7 +108,7 @@ class OpenAICompatibleLLM:
 
         parameters = {key: value for key, value in options.items() if key in ("temperature", "max_completion_tokens", "reasoning_effort")}
         with tracing.generation(name, self.settings.llm_model, messages, parameters) as observation:
-            response = self._create(options)
+            response = self._create(options, self.interactive_client if interactive else self.client)
             message = response.choices[0].message
             tool_call = None
             if message.tool_calls:
@@ -114,9 +122,9 @@ class OpenAICompatibleLLM:
         return result
 
 
-    def _create(self, options: dict[str, Any]) -> Any:
+    def _create(self, options: dict[str, Any], client: OpenAI) -> Any:
         try:
-            return self.client.chat.completions.create(**options)
+            return client.chat.completions.create(**options)
         except BadRequestError as error:
             # Found by the evals: gpt-oss models sometimes try to call a built-in tool even when we
             # offered none, and Groq rejects that answer with a 400. Each try is sampled fresh,
@@ -124,7 +132,7 @@ class OpenAICompatibleLLM:
             if "tools" in options or "Tool choice is none" not in str(error):
                 raise
             logger.warning("The model called a tool that wasn't offered; retrying once")
-            return self.client.chat.completions.create(**options)
+            return client.chat.completions.create(**options)
 
 
 def _usage(response: Any) -> dict[str, int]:

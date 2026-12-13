@@ -40,8 +40,11 @@ class FakeLLM:
         temperature: float = 0.3,
         json_output: bool = False,
         max_tokens: int | None = None,
+        interactive: bool = False,
     ) -> LLMResult:
-        self.calls.append({"name": name, "messages": messages, "tools": tools, "temperature": temperature})
+        self.calls.append(
+            {"name": name, "messages": messages, "tools": tools, "temperature": temperature, "interactive": interactive}
+        )
         if tools:
             return LLMResult(tool_call=self._classify(messages, tools))
         if json_output and self.judge is not None:
