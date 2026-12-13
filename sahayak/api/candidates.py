@@ -1,4 +1,4 @@
-"""Add candidates, list them, give new links, cancel, read their report, and delete all their data."""
+"""Add candidates, list them, give new links, cancel, read and correct their report, and delete all their data."""
 
 from datetime import timedelta
 from pathlib import Path
@@ -20,9 +20,18 @@ from sahayak.api.deps import (
 from sahayak.config import Settings
 from sahayak.db import utcnow
 from sahayak.llm import LLM
-from sahayak.models import Candidate, CandidateStatus, InterviewSession, InvalidStatusChange, Turn
+from sahayak.models import Candidate, CandidateStatus, InterviewSession, InvalidStatusChange, Report, ScoreCorrection, Turn
+from sahayak.scoring.corrections import final_recommendation, final_scores, latest_corrections
 from sahayak.scoring.service import interview_config, score_candidate_in_background
-from sahayak.schemas import CandidateCreate, CandidateOut, QuestionScoreOut, ReportOut, TurnOut
+from sahayak.schemas import (
+    CandidateCreate,
+    CandidateOut,
+    CorrectionIn,
+    CorrectionOut,
+    QuestionScoreOut,
+    ReportOut,
+    TurnOut,
+)
 from sahayak.security import hash_link_token, new_link_token
 
 router = APIRouter(tags=["candidates"])
@@ -69,7 +78,7 @@ def to_candidate_out(candidate: Candidate, settings: Settings, link: str | None 
         link_expires_at=candidate.link_expires_at,
         created_at=candidate.created_at,
         cancelled_at=candidate.cancelled_at,
-        recommendation=report.recommendation if report and report.status == "ready" else None,
+        recommendation=final_recommendation(report) if report and report.status == "ready" else None,
         has_recording=recording_file(candidate, settings) is not None,
     )
 
@@ -143,12 +152,8 @@ def get_report(
     questions = {item["position"]: item["text"] for item in interview_config(candidate)["questions"]}
     session = candidate.sessions[0] if candidate.sessions else None
     report = candidate.report
-    scores = []
-    if report is not None and report.status == "ready":
-        scores = [
-            QuestionScoreOut(question=questions.get(item["position"], ""), **item)
-            for item in report.question_scores
-        ]
+    ready = report is not None and report.status == "ready"
+    scores = [QuestionScoreOut(question=questions.get(item["position"], ""), **item) for item in final_scores(report)] if ready else []
     return ReportOut(
         candidate_id=candidate.id,
         candidate_name=candidate.name,
@@ -156,8 +161,10 @@ def get_report(
         status=candidate.status,
         report_status=report.status if report else None,
         summary=report.summary if report else None,
-        recommendation=report.recommendation if report else None,
+        recommendation=final_recommendation(report) if ready else None,
+        ai_recommendation=report.recommendation if ready else None,
         scores=scores,
+        corrections=[to_correction_out(correction) for correction in report.corrections] if report else [],
         transcript=[TurnOut.model_validate(turn) for turn in turns],
         has_recording=recording_file(candidate, settings) is not None,
         prompt_version=session.prompt_version if session else None,
@@ -165,6 +172,44 @@ def get_report(
         judge_version=report.judge_version if report else None,
         judge_model=report.model if report else None,
     )
+
+
+def to_correction_out(correction: ScoreCorrection) -> CorrectionOut:
+    return CorrectionOut(
+        id=correction.id,
+        position=correction.position,
+        old_score=correction.old_score,
+        new_score=correction.new_score,
+        reason=correction.reason,
+        recruiter_email=correction.recruiter.email if correction.recruiter else None,
+        created_at=correction.created_at,
+    )
+
+
+@router.post(
+    "/candidates/{candidate_id}/corrections", response_model=CorrectionOut, status_code=status.HTTP_201_CREATED
+)
+def correct_score(
+    candidate_id: int, body: CorrectionIn, db: DbDep, recruiter: CurrentRecruiter
+) -> CorrectionOut:
+    """Change one question's score, with a reason. Adds to the history; the AI's score is kept."""
+    candidate = get_owned_candidate(db, candidate_id, recruiter)
+    report: Report | None = candidate.report
+    if report is None or report.status != "ready":
+        raise HTTPException(status_code=409, detail="There is no finished report to correct yet")
+    ai_scores = {item["position"]: item["score"] for item in report.question_scores}
+    if body.position not in ai_scores:
+        raise HTTPException(status_code=422, detail=f"The report has no question {body.position}")
+    latest = latest_corrections(report).get(body.position)
+    current = latest.new_score if latest else ai_scores[body.position]
+    if body.new_score == current:
+        raise HTTPException(status_code=422, detail=f"Question {body.position} already has score {current}")
+    correction = ScoreCorrection(
+        position=body.position, old_score=current, new_score=body.new_score, reason=body.reason, recruiter_id=recruiter.id
+    )
+    report.corrections.append(correction)
+    db.commit()
+    return to_correction_out(correction)
 
 
 @router.get("/candidates/{candidate_id}/recording")

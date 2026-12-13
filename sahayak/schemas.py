@@ -5,9 +5,9 @@ These are separate from the database tables so the API never leaks fields by acc
 """
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 LanguageMode = Literal["english", "bilingual"]
 Recommendation = Literal["Advance", "Review", "Not now"]
@@ -105,10 +105,30 @@ class TurnOut(BaseModel):
 class QuestionScoreOut(BaseModel):
     position: int
     question: str
-    score: int = Field(ge=1, le=5)
+    score: int = Field(ge=1, le=5)  # the final score: the recruiter's correction if there is one
+    ai_score: int = Field(ge=1, le=5)  # what the AI judge gave
+    corrected: bool = False
     quotes: list[str]
     reason: str
     verified: bool
+
+
+class CorrectionIn(BaseModel):
+    """A recruiter changes one question's score. The reason is required (D64)."""
+
+    position: int = Field(ge=1)
+    new_score: int = Field(ge=1, le=5)
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=10, max_length=1000)]
+
+
+class CorrectionOut(BaseModel):
+    id: int
+    position: int
+    old_score: int
+    new_score: int
+    reason: str
+    recruiter_email: str | None  # None if that recruiter account was deleted
+    created_at: datetime
 
 
 class ReportOut(BaseModel):
@@ -118,8 +138,10 @@ class ReportOut(BaseModel):
     status: str  # candidate status: invited | in_progress | completed | scored
     report_status: str | None  # None until the interview ends; then pending | ready | failed
     summary: str | None = None
-    recommendation: Recommendation | None = None
+    recommendation: Recommendation | None = None  # from the final scores (with corrections)
+    ai_recommendation: Recommendation | None = None  # what the AI's scores alone suggested
     scores: list[QuestionScoreOut] = Field(default_factory=list)
+    corrections: list[CorrectionOut] = Field(default_factory=list)  # the full history, oldest first
     transcript: list[TurnOut] = Field(default_factory=list)
     has_recording: bool = False
     # Traceability (D63): which prompts and models produced this interview and report.

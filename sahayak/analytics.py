@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from sahayak.models import CandidateStatus, InterviewSession, Screening, Turn
 from sahayak.schemas import QuestionStats, ScreeningAnalytics
+from sahayak.scoring.corrections import final_recommendation, final_scores
 
 RECOMMENDATIONS = ["Advance", "Review", "Not now"]
 FINISHED = {CandidateStatus.COMPLETED, CandidateStatus.SCORED}
@@ -62,10 +63,12 @@ def screening_analytics(db: Session, screening: Screening) -> ScreeningAnalytics
 
     ready_reports = [c.report for c in candidates if c.report is not None and c.report.status == "ready"]
     recommendation_counts = {name: 0 for name in RECOMMENDATIONS}
+    # Final scores and suggestions: the recruiter's corrections count over the AI's (D64).
     for report in ready_reports:
-        if report.recommendation in recommendation_counts:
-            recommendation_counts[report.recommendation] += 1
-    stats = question_stats(screening, [report.question_scores for report in ready_reports])
+        recommendation = final_recommendation(report)
+        if recommendation in recommendation_counts:
+            recommendation_counts[recommendation] += 1
+    stats = question_stats(screening, [final_scores(report) for report in ready_reports])
 
     candidate_ids = [candidate.id for candidate in candidates]
     sessions = list(db.scalars(select(InterviewSession).where(InterviewSession.candidate_id.in_(candidate_ids))))

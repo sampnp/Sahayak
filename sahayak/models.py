@@ -238,6 +238,32 @@ class Report(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
     candidate: Mapped[Candidate] = relationship(back_populates="report")
+    corrections: Mapped[list["ScoreCorrection"]] = relationship(
+        back_populates="report", cascade="all, delete-orphan", order_by="ScoreCorrection.id"
+    )
+
+
+class ScoreCorrection(Base):
+    """A recruiter's change to one question's score, with the reason (D64).
+
+    Rows are only ever added, never edited, so together they are the audit history: who changed
+    what, from which score to which, why, and when. The AI's own scores stay in Report.question_scores.
+    """
+
+    __tablename__ = "score_corrections"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    report_id: Mapped[int] = mapped_column(ForeignKey("reports.id", ondelete="CASCADE"), index=True)
+    position: Mapped[int] = mapped_column(Integer)  # which question (1-based)
+    old_score: Mapped[int] = mapped_column(Integer)  # the score just before this change
+    new_score: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(Text)
+    # SET NULL: deleting a recruiter account keeps the history (shown as "deleted account").
+    recruiter_id: Mapped[int | None] = mapped_column(ForeignKey("recruiters.id", ondelete="SET NULL"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    report: Mapped[Report] = relationship(back_populates="corrections")
+    recruiter: Mapped[Recruiter | None] = relationship()
 
 
 class DocumentChunk(Base):

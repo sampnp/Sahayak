@@ -62,6 +62,8 @@ def show_report(report: dict, token: str) -> None:
 
     recommendation = report["recommendation"]
     st.badge(f"Suggestion: {recommendation}", color=RECOMMENDATION_COLORS.get(recommendation, "blue"))
+    if report["ai_recommendation"] != recommendation:
+        st.caption(f"With your corrections. The AI's scores alone suggested: {report['ai_recommendation']}.")
     st.caption("This is a suggestion based on the scores. You make the final decision.")
     st.write(report["summary"])
     if report.get("judge_version"):
@@ -75,12 +77,52 @@ def show_report(report: dict, token: str) -> None:
         with st.container(border=True):
             st.markdown(f"**Q{item['position']}. {item['question']}**")
             score_column, reason_column = st.columns([1, 5])
-            score_column.metric("Score", f"{item['score']} / 5")
+            if item["corrected"]:
+                score_column.metric("Your score", f"{item['score']} / 5")
+                score_column.caption(f"AI gave {item['ai_score']} / 5")
+            else:
+                score_column.metric("Score", f"{item['score']} / 5")
             reason_column.write(item["reason"])
             if not item["verified"]:
                 reason_column.badge("Unverified: some evidence was not found in the transcript", color="red")
             for quote in item["quotes"]:
                 reason_column.markdown(f"> “{quote}”")
+            show_correction_form(report["candidate_id"], item, token)
+    show_correction_history(report)
+
+
+def show_correction_form(candidate_id: int, item: dict, token: str) -> None:
+    """Change one score. The reason is required and kept in the history (D64)."""
+    with st.expander("Correct this score"):
+        with st.form(f"correct-{item['position']}", clear_on_submit=True):
+            new_score = st.radio("New score", [1, 2, 3, 4, 5], index=item["score"] - 1, horizontal=True)
+            reason = st.text_area("Reason (required, at least 10 characters)", max_chars=1000)
+            if st.form_submit_button("Save correction"):
+                try:
+                    call(
+                        "POST",
+                        f"/candidates/{candidate_id}/corrections",
+                        token,
+                        json={"position": item["position"], "new_score": new_score, "reason": reason},
+                    )
+                except ApiError as error:
+                    st.error(str(error))
+                else:
+                    st.rerun()
+
+
+def show_correction_history(report: dict) -> None:
+    if not report["corrections"]:
+        return
+    st.subheader("Correction history")
+    st.caption("Every change is kept: it can't be edited or removed (only deleting the candidate removes it).")
+    for correction in reversed(report["corrections"]):  # newest first
+        who = correction["recruiter_email"] or "a deleted account"
+        st.markdown(
+            f"**Q{correction['position']}: {correction['old_score']} → {correction['new_score']}** "
+            f"by {who}, {correction['created_at'][:16].replace('T', ' ')} UTC"
+        )
+        st.caption(correction["reason"])
 
 
 def show_transcript(report: dict) -> None:

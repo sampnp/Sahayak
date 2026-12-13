@@ -25,12 +25,18 @@ ID_ENDPOINTS = [
     ("POST", "/screenings/{screening_id}/candidates"),
     ("GET", "/candidates/{candidate_id}"),
     ("GET", "/candidates/{candidate_id}/report"),
+    ("POST", "/candidates/{candidate_id}/corrections"),
     ("GET", "/candidates/{candidate_id}/recording"),
     ("POST", "/candidates/{candidate_id}/rescore"),
     ("POST", "/candidates/{candidate_id}/cancel"),
     ("POST", "/candidates/{candidate_id}/new-link"),
     ("DELETE", "/candidates/{candidate_id}"),
 ]
+# Valid request bodies, so the test checks ownership and not input validation.
+BODIES = {
+    "/screenings/{screening_id}/candidates": {"name": "X"},
+    "/candidates/{candidate_id}/corrections": {"position": 1, "new_score": 3, "reason": "Checking isolation here"},
+}
 
 
 def analyst_payload() -> dict:
@@ -67,7 +73,7 @@ def test_another_recruiter_gets_404_everywhere(client: TestClient) -> None:
 
     for method, path in ID_ENDPOINTS:
         url = path.format(screening_id=screening_id, candidate_id=candidate_id)
-        response = client.request(method, url, headers=other, json={"name": "X"} if method == "POST" else None)
+        response = client.request(method, url, headers=other, json=BODIES.get(path))
         assert response.status_code == 404, (method, path, response.status_code)
 
     # Nothing changed for the owner: the candidate still exists, isn't cancelled, and the link still works.
@@ -84,7 +90,7 @@ def test_recruiter_endpoints_need_a_recruiter_login(client: TestClient) -> None:
     for headers in ({}, {"Authorization": f"Bearer {token}"}, {"Authorization": "Bearer not-a-jwt"}):
         for method, path in ID_ENDPOINTS:
             url = path.format(screening_id=screening_id, candidate_id=candidate_id)
-            assert client.request(method, url, headers=headers).status_code == 401, (method, path)
+            assert client.request(method, url, headers=headers, json=BODIES.get(path)).status_code == 401, (method, path)
 
 
 def test_a_candidate_gets_facts_only_from_their_own_role(client: TestClient, fake_llm: FakeLLM) -> None:
