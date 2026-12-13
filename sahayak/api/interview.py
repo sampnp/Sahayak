@@ -111,8 +111,8 @@ def start_interview(body: StartRequest, candidate: CandidateDep, engine: EngineD
 def send_message(
     body: MessageRequest, candidate: CandidateDep, engine: EngineDep, background_tasks: BackgroundTasks
 ) -> AgentReply:
-    result = _run("message", lambda: engine.handle_message(candidate, body.text))
-    if result.finished:
+    result = _run("message", lambda: engine.handle_message(candidate, body.text, body.client_turn_id))
+    if result.finished and not result.replayed:
         # Score after the response is sent, so the candidate doesn't wait for the judge.
         background_tasks.add_task(score_candidate_in_background, candidate.id, engine.llm, engine.settings)
     return AgentReply(reply=result.text, finished=result.finished)

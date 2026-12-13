@@ -1,5 +1,7 @@
 """The candidate's page: consent notice first, then the text chat."""
 
+import uuid
+
 import streamlit as st
 
 from api_client import PUBLIC_API_URL, ApiError, call
@@ -51,14 +53,35 @@ def show_chat(token: str, info: dict) -> None:
             "When you finish, come back here and refresh to see the conversation."
         )
 
+    pending = st.session_state.get("pending_message")
     message = st.chat_input("Type your answer")
     if message:
-        with st.chat_message("user"):
-            st.write(message)
-        try:
-            with st.spinner("..."):
-                call("POST", f"/interview/{token}/message", json={"text": message})
-        except ApiError as error:
-            st.error(str(error))
-            return
-        st.rerun()  # reload from the API: the agent's reply, or "finished" after the last one
+        # One ID per message: if it has to be sent again, the API knows it's the same message.
+        pending = {"text": message, "id": uuid.uuid4().hex}
+        st.session_state["pending_message"] = pending
+        send(token, pending)
+    elif pending:
+        # The last send failed (or we never heard back). Sending it again is safe: same ID.
+        if st.button("Send again", type="primary"):
+            send(token, pending)
+        else:
+            with st.chat_message("user"):
+                st.write(pending["text"])
+            st.warning("This message may not have arrived. Click Send again: it can't be counted twice.")
+
+
+def send(token: str, pending: dict) -> None:
+    with st.chat_message("user"):
+        st.write(pending["text"])
+    try:
+        with st.spinner("..."):
+            call(
+                "POST",
+                f"/interview/{token}/message",
+                json={"text": pending["text"], "client_turn_id": pending["id"]},
+            )
+    except ApiError as error:
+        st.error(str(error))
+        return  # keep the pending message for "Send again"
+    del st.session_state["pending_message"]
+    st.rerun()  # reload from the API: the agent's reply, or "finished" after the last one

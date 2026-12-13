@@ -178,6 +178,9 @@ class StartRequest(BaseModel):
 
 class MessageRequest(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+    # Optional ID the client makes for each message (for example a UUID). Sending the same ID
+    # again returns the first reply instead of counting the message twice.
+    client_turn_id: str | None = Field(default=None, min_length=8, max_length=64, pattern="^[A-Za-z0-9_-]+$")
 
 
 class AgentReply(BaseModel):

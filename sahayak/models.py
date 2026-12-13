@@ -8,7 +8,7 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from sahayak.db import Base, utcnow
@@ -166,6 +166,8 @@ class Turn(Base):
     """One message in the conversation, from the agent or the candidate."""
 
     __tablename__ = "turns"
+    # The database itself refuses the same client message twice in one interview (idempotency).
+    __table_args__ = (UniqueConstraint("session_id", "client_turn_id", name="uq_turns_session_client_turn"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     session_id: Mapped[int] = mapped_column(ForeignKey("interview_sessions.id", ondelete="CASCADE"))
@@ -175,6 +177,9 @@ class Turn(Base):
     question_position: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # For candidate turns: how the LLM classified the message (answer_complete, repeat, ...).
     action: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    # Candidate turns: the ID the browser gave this message. If the same message arrives again
+    # (a retry after a timeout, a double click), we return the reply we already gave.
+    client_turn_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Voice only: time from end of speech to first agent audio, split by step (milliseconds).

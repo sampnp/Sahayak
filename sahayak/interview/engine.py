@@ -12,6 +12,8 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from sahayak import tracing
@@ -63,6 +65,7 @@ class EngineReply:
     phase: Phase
     finished: bool
     agent_turn_id: int | None = None  # the saved agent turn (voice stores its latency there)
+    replayed: bool = False  # True if this message was already handled: nothing new happened
 
 
 class InterviewEngine:
@@ -115,9 +118,17 @@ class InterviewEngine:
         self.db.commit()
         return EngineReply(text, state.phase, finished=False)
 
-    def handle_message(self, candidate: Candidate, text: str) -> EngineReply:
-        """Process one candidate message and return the agent's reply. Saves both turns."""
+    def handle_message(self, candidate: Candidate, text: str, client_turn_id: str | None = None) -> EngineReply:
+        """Process one candidate message and return the agent's reply. Saves both turns.
+
+        client_turn_id makes it safe to send a message again: if a message with this ID was
+        already handled, the same reply comes back and nothing changes (no LLM call, no new turns).
+        """
         self._check_not_cancelled(candidate)
+        if client_turn_id:
+            earlier = self._earlier_reply(candidate, client_turn_id)
+            if earlier is not None:
+                return earlier
         session = self.current_session(candidate)
         if session is None:
             if candidate.status in (CandidateStatus.COMPLETED, CandidateStatus.SCORED):
@@ -130,7 +141,11 @@ class InterviewEngine:
         screening = candidate.screening
         state = InterviewState(Phase(session.state), session.question_index, session.follow_up_used)
         candidate_turn = Turn(
-            speaker="candidate", text=text, question_position=self._position(state), started_at=utcnow()
+            speaker="candidate",
+            text=text,
+            question_position=self._position(state),
+            client_turn_id=client_turn_id,
+            started_at=utcnow(),
         )
         session.turns.append(candidate_turn)
 
@@ -140,25 +155,51 @@ class InterviewEngine:
                 transition, arguments = self._decide(session, state, screening, text)
                 reply = self._write_reply(transition, arguments, state, session, screening, text)
                 trace.update(output=reply, metadata={"action": transition.action, "step": transition.step})
+
+            candidate_turn.action = transition.action
+            new_state = transition.state
+            session.state = new_state.phase
+            session.question_index = new_state.question_index
+            session.follow_up_used = new_state.follow_up_used
+            agent_turn = Turn(
+                speaker="agent", text=reply, question_position=self._position(new_state), action=transition.step
+            )
+            session.turns.append(agent_turn)
+            finished = new_state.phase == Phase.DONE
+            if finished:
+                session.ended_at = utcnow()
+                candidate.move_to(CandidateStatus.COMPLETED)
+            self.db.commit()
+        except IntegrityError:
+            # The same message was being handled twice at once, and the other copy was saved first.
+            # The database refused this copy (at the commit, or when SQLAlchemy saved the turn
+            # earlier on its own). Keep the other copy's result and give the same reply.
+            self.db.rollback()
+            earlier = self._earlier_reply(candidate, client_turn_id) if client_turn_id else None
+            if earlier is None:
+                raise
+            return earlier
         except Exception:
             self.db.rollback()  # don't keep a half-processed message
             raise
-
-        candidate_turn.action = transition.action
-        new_state = transition.state
-        session.state = new_state.phase
-        session.question_index = new_state.question_index
-        session.follow_up_used = new_state.follow_up_used
-        agent_turn = Turn(
-            speaker="agent", text=reply, question_position=self._position(new_state), action=transition.step
-        )
-        session.turns.append(agent_turn)
-        finished = new_state.phase == Phase.DONE
-        if finished:
-            session.ended_at = utcnow()
-            candidate.move_to(CandidateStatus.COMPLETED)
-        self.db.commit()
         return EngineReply(reply, new_state.phase, finished, agent_turn.id)
+
+    def _earlier_reply(self, candidate: Candidate, client_turn_id: str) -> EngineReply | None:
+        """The reply already given to the message with this ID, or None if it's a new message."""
+        turn = self.db.scalar(
+            select(Turn)
+            .join(InterviewSession)
+            .where(InterviewSession.candidate_id == candidate.id, Turn.client_turn_id == client_turn_id)
+        )
+        if turn is None:
+            return None
+        session = turn.session
+        reply = next((t for t in session.turns if t.id > turn.id and t.speaker == "agent"), None)
+        # "finished" only if that reply was the closing message of the interview.
+        finished = session.state == Phase.DONE and reply is not None and reply is session.turns[-1]
+        return EngineReply(
+            reply.text if reply else "", Phase(session.state), finished, reply.id if reply else None, replayed=True
+        )
 
     @staticmethod
     def _check_not_cancelled(candidate: Candidate) -> None:
