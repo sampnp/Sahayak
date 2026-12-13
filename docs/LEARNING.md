@@ -34,6 +34,7 @@ This guide explains every file, follows one request through the system, and ends
 | `tests/test_guard_and_retrieval.py` | Leak detection, spoken-text cleanup, chunking, cosine similarity | Proves the helpers | Guard, retrieval |
 | `sahayak/scoring/quotes.py` | Checks a quote really appears in the candidate's words (ignoring case and spaces) | Evidence must be real, not invented by the LLM | Judge |
 | `sahayak/scoring/judge.py` | LLM-as-judge: prompt, Pydantic validation, retries, quote check, recommendation rule | Turns a transcript into scores with evidence | `llm.py`, `quotes.py` |
+| `sahayak/scoring/corrections.py` | The final score per question (the recruiter's newest correction, else the AI's) and the final suggestion with the same rule as the AI's | The human decides, and the AI's view stays visible next to theirs | `models.ScoreCorrection`, `judge.recommend` |
 | `sahayak/scoring/service.py` | Groups turns by question, runs the judge, saves the `Report`; background-task entry point | Connects scoring to the database and the API | Judge, models, `api/interview.py` |
 | `tests/test_scoring.py` | Quote checker, recommendation rule, judge retries, unverified scores, report flow | Proves scoring is safe even when the LLM misbehaves | Scoring |
 | `dashboard/app.py` | Streamlit entry point: shows the interview page for `?token=` links, otherwise login or recruiter pages | One app for recruiters and candidates | `views/*`, `navigation.py` |
@@ -89,6 +90,7 @@ This guide explains every file, follows one request through the system, and ends
 | `tests/test_resilience.py` | LLM timeouts (against a local server that never answers), a timeout mid-interview and during scoring, and voice disconnects and reconnects | Proves nothing is lost or counted twice when things go wrong, and that candidates don't wait minutes | `llm.py`, engine, voice processor |
 | `tests/test_snapshots.py` | Starting an interview saves its setup and versions; changing the screening later doesn't change the result; the report names its prompts and models; old interviews still score | Results stay reproducible and traceable | engine, scoring, report API |
 | `tests/test_prompt_versions.py` | Fingerprints of the prompt files per version: editing a prompt without bumping its version fails | A version always means one exact set of prompts | `interview/prompts.py`, `scoring/judge.py` |
+| `tests/test_corrections.py` | A correction changes the final score and suggestion but keeps the AI's; the reason is required; every change stays in the history; rescoring keeps corrections; analytics use final scores; candidates never see them | Proves the recruiter's corrections are safe and traceable | `api/candidates.py`, `scoring/corrections.py` |
 | `tests/test_recruiter_api.py` | Screenings, candidate links, ownership, report, delete | Proves the recruiter API works | `api/screenings.py`, `api/candidates.py` |
 
 ## Following one request: "add a candidate"
@@ -149,6 +151,7 @@ Streamlit re-runs the whole page script from top to bottom every time the user c
 | **Password hashing** | Storing a one-way scrambled version of the password (bcrypt), so a database leak doesn't reveal passwords. |
 | **ORM** (Object-Relational Mapper) | Lets code use Python classes (`Candidate`, `Turn`) instead of writing SQL. SQLAlchemy in `sahayak/models.py`. |
 | **Idempotency** | Doing something twice has the same effect as doing it once. Each chat message carries an ID; if the same ID arrives again (a retry), the API returns the first reply and changes nothing (D60). |
+| **Audit history** | A record of who changed what, when and why, that can only grow. Sahayak's score corrections are one: rows are added, never edited (D64). |
 | **Migration** | A versioned script that changes the database structure (add a table or column). Alembic runs them at startup (`migrations/`), so every database ends up with the same structure. |
 | **State machine** | A fixed set of states (consent, question, candidate questions, done) and rules for moving between them. In Sahayak, plain code (`state_machine.py`) decides the interview flow, not the LLM, so rules like "at most one follow-up" can't be broken. |
 | **LLM** | Large language model: predicts text. Here `openai/gpt-oss-120b` on Groq, used to classify answers, write short replies, answer job questions and score. |

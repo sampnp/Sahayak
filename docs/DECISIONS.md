@@ -343,3 +343,15 @@ Each entry: what was chosen, the alternatives, and why.
 - **Limits, honestly:** screenings can't be edited in the app yet, so today the snapshot protects re-scoring and makes results traceable rather than fixing a bug users could hit. During the interview the engine still reads the (unchangeable) screening; if editing is ever added, the engine must read the snapshot too. Versions start at v1 now: earlier prompt changes (D48, D49, D55) happened before versioning and aren't numbered retroactively.
 - **Alternatives:** a version number per screening with copies of old questions (a full versioning system, too much for screenings that can't be edited); hashing prompts automatically at run time instead of a version label (exact, but a hash means nothing to a person reading a report).
 
+## D64. Recruiters correct scores, with a required reason and a full history
+- **Problem:** "the recruiter decides" was only a sentence on the report. A recruiter who disagreed with the AI judge could re-run scoring but not change a score, and nothing recorded who disagreed or why.
+- **Chosen:**
+  - a new table, `score_corrections` (migration `b6c7d8e9f0a1`): question, old score, new score, reason, recruiter, time. Rows are only ever **added**, never edited, so the table itself is the audit history. Only deleting the candidate removes it (the right to delete data wins);
+  - `POST /candidates/{id}/corrections` (owner only). The reason is required: 10 to 1000 characters after trimming spaces. Refused: no finished report yet (409), a question the report doesn't have, or the score it already has (422);
+  - the AI's scores are never overwritten. `scoring/corrections.py` works out the **final** score (the newest correction, otherwise the AI's) and the final suggestion with the **same rule** as the AI's (`judge.recommend`). A corrected score counts as verified, because a person checked it against the transcript;
+  - the report returns both (`score` and `ai_score`, `recommendation` and `ai_recommendation`) plus the history. The candidate list and analytics use the final scores and suggestions;
+  - re-scoring keeps the corrections: a person's decision outranks a new AI run;
+  - dashboard: each score card has a "Correct this score" form (score 1–5, reason); a corrected card shows "Your score" with "AI gave N / 5"; a "Correction history" section lists every change, newest first. Checked on a temporary copy of the API with sample data: saving a correction through the form updated the score, the suggestion and the history.
+- **Alternatives:** overwrite the AI's score (loses the comparison and the evidence of disagreement); a free-text "final decision" field only (no link to the question being disagreed with); allowing edits or deletion of corrections (an audit history that can be rewritten isn't one).
+- **Later, maybe:** corrections are human labels on real interviews, so they could feed the human-agreement eval (D46).
+
