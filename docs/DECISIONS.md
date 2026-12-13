@@ -321,3 +321,14 @@ Each entry: what was chosen, the alternatives, and why.
 - **Guard for the future:** the list of tested endpoints is compared with the app's OpenAPI description (what `/docs` shows). A new endpoint with a screening or candidate id fails this test until it is added to the isolation list. (FastAPI 0.165 wraps included routers, so walking `app.routes` directly doesn't see them; the OpenAPI description is the public way to list endpoints.)
 - **Result:** no leaks found; no app code changed.
 
+## D62. Timeouts, disconnects and reconnects: tested, and live calls give up sooner
+- **Found while writing the timeout tests:** the openai SDK (3.65, checked in `_base_client.py`) retries **timeouts** as well as 429s and 5xx errors. With our settings (60 s timeout, 5 retries) a provider that hangs would keep a candidate waiting about 6 minutes (6 tries x 60 s plus the backoff pauses) before any error. On a voice call that is 6 minutes of silence.
+- **Chosen:** live interview calls (classifying the answer, writing the reply) use a copy of the client with `LLM_INTERACTIVE_TIMEOUT_SECONDS=15` and `LLM_INTERACTIVE_MAX_RETRIES=2`: at worst about 3 x 15 s plus short pauses. Scoring and other background work keep the patient settings. The engine passes `interactive=True`; nothing else changed. Normal replies take about a second (voice latency measurements), so 15 s leaves a wide margin.
+- **Trade-off:** with fewer retries, a per-minute rate limit (429) reaches the candidate sooner as "The interviewer is busy. Please try again in a moment." That is safe: the half-handled message is rolled back, and the page's **Send again** reuses the same message ID (D60), so it can't count twice.
+- **Tests (`tests/test_resilience.py`):**
+  - against a real local HTTP server that never answers: a live call gives up after exactly 2 tries and a background call after 3 (with test limits of 0.3 s and 1 or 2 retries), proving both the timeout and the retry count;
+  - a timeout mid-interview returns 503, saves nothing, and sending the same message again works and counts once;
+  - a timeout during scoring leaves the interview completed and the report "failed"; rescoring later works;
+  - voice: speech cut off by a disconnect (no end of turn) never reaches the engine; an engine error on a voice turn says "could you say that again?" and the call continues; reconnecting after the call dropped while the engine was answering replays the missed reply, adds no turns, and the interview continues from there.
+- **Not changed:** the voice pipeline itself. It already only commits finished turns, and the engine already resumes on reconnect; the tests confirm both.
+
