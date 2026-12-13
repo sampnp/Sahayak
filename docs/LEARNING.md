@@ -87,6 +87,8 @@ This guide explains every file, follows one request through the system, and ends
 | `tests/test_idempotency.py` | The same message twice is handled once; real repeats with new IDs count; late copies change nothing; the last message doesn't score twice; two copies at the same moment move the interview once | Proves retries are safe | engine, `api/interview.py` |
 | `tests/test_isolation.py` | Another recruiter gets 404 on every id endpoint; a link token isn't a login (401); a candidate only gets their own role's facts, and the other role's text never reaches the LLM; a check that new endpoints get added to the list | Proves data can't leak between recruiters or roles | All recruiter endpoints, retrieval |
 | `tests/test_resilience.py` | LLM timeouts (against a local server that never answers), a timeout mid-interview and during scoring, and voice disconnects and reconnects | Proves nothing is lost or counted twice when things go wrong, and that candidates don't wait minutes | `llm.py`, engine, voice processor |
+| `tests/test_snapshots.py` | Starting an interview saves its setup and versions; changing the screening later doesn't change the result; the report names its prompts and models; old interviews still score | Results stay reproducible and traceable | engine, scoring, report API |
+| `tests/test_prompt_versions.py` | Fingerprints of the prompt files per version: editing a prompt without bumping its version fails | A version always means one exact set of prompts | `interview/prompts.py`, `scoring/judge.py` |
 | `tests/test_recruiter_api.py` | Screenings, candidate links, ownership, report, delete | Proves the recruiter API works | `api/screenings.py`, `api/candidates.py` |
 
 ## Following one request: "add a candidate"

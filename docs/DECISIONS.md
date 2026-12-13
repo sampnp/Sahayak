@@ -332,3 +332,14 @@ Each entry: what was chosen, the alternatives, and why.
   - voice: speech cut off by a disconnect (no end of turn) never reaches the engine; an engine error on a voice turn says "could you say that again?" and the call continues; reconnecting after the call dropped while the engine was answering replays the missed reply, adds no turns, and the interview continues from there.
 - **Not changed:** the voice pipeline itself. It already only commits finished turns, and the engine already resumes on reconnect; the tests confirm both.
 
+## D63. Prompt versions and a snapshot of each interview's setup
+- **Problem:** a report couldn't be traced to the prompts or model that produced it, and scoring read the screening as it is *now*. Re-scoring after a change to the questions or rubric would have judged the candidate against questions they were never asked.
+- **Chosen:**
+  - `PROMPT_VERSION` (`interview/prompts.py`, "interviewer-v1") and `JUDGE_VERSION` (`scoring/judge.py`, "judge-v1": the judge prompt, its retry rules and the recommendation rule);
+  - when an interview starts, its session saves `config_snapshot` (`Screening.snapshot()`: role, skills, JD, FAQ, language, every question with its 1/3/5 rubric), the prompt version and the model. Each report saves the judge version and model (migration `a5b6c7d8e9f0`);
+  - scoring and re-scoring read the snapshot (`scoring.service.interview_config`), and the report shows the questions as they were asked. Interviews from before snapshots fall back to the screening as it is now, and their versions show as unknown;
+  - the report page shows "Interview: interviewer-v1 prompts, model · Scoring: judge-v1, model". Eval runs save the prompt and judge versions too;
+  - `tests/test_prompt_versions.py` keeps a SHA-256 fingerprint of each prompt file per version. Editing a prompt file fails the test until the version is bumped, so a version can't silently cover two different prompts. Any edit counts, even a comment: deliberately simple.
+- **Limits, honestly:** screenings can't be edited in the app yet, so today the snapshot protects re-scoring and makes results traceable rather than fixing a bug users could hit. During the interview the engine still reads the (unchangeable) screening; if editing is ever added, the engine must read the snapshot too. Versions start at v1 now: earlier prompt changes (D48, D49, D55) happened before versioning and aren't numbered retroactively.
+- **Alternatives:** a version number per screening with copies of old questions (a full versioning system, too much for screenings that can't be edited); hashing prompts automatically at run time instead of a version label (exact, but a hash means nothing to a person reading a report).
+
