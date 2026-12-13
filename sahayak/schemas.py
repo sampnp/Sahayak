@@ -94,12 +94,27 @@ class CandidateOut(BaseModel):
 
 
 # ---------- Reports ----------
+class SourceChunkOut(BaseModel):
+    source: str  # job_description | faq
+    text: str
+    similarity: float
+
+
+class SourcesOut(BaseModel):
+    """What an answer to a role question was based on (D66). Recruiters only, never spoken."""
+
+    used: bool  # False: nothing was similar enough, so the agent said a recruiter will follow up
+    min_similarity: float
+    chunks: list[SourceChunkOut]
+
+
 class TurnOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     speaker: Literal["agent", "candidate"]
     text: str
     question_position: int | None
     started_at: datetime
+    sources: SourcesOut | None = None
 
 
 class QuestionScoreOut(BaseModel):

@@ -30,6 +30,9 @@ def settings(tmp_path: Path) -> Settings:
         _env_file=None,
         data_dir=tmp_path / "data",
         database_url=f"sqlite:///{(tmp_path / 'test.db').as_posix()}",
+        # The fake embedder's similarities are on a different scale from the real model's, so
+        # tests don't use the threshold; tests/test_citations.py sets it on purpose.
+        retrieval_min_similarity=0.0,
     )
 
 

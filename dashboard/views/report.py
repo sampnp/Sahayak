@@ -133,6 +133,28 @@ def show_transcript(report: dict) -> None:
         role = "assistant" if turn["speaker"] == "agent" else "user"
         with st.chat_message(role):
             st.write(turn["text"])
+            if turn.get("sources"):
+                show_sources(turn["sources"])
+
+
+SOURCE_NAMES = {"job_description": "Job description", "faq": "FAQ"}
+
+
+def show_sources(sources: dict) -> None:
+    """Where an answer to a role question came from (D66). The candidate never sees this."""
+    chunks = sources["chunks"]
+    if not sources["used"]:
+        best = f"{chunks[0]['similarity']:.2f}" if chunks else "none"
+        st.caption(
+            f"No JD/FAQ text was close enough to this question (best match {best}, needs "
+            f"{sources['min_similarity']:.2f}), so the agent didn't answer and said a recruiter will follow up."
+        )
+        return
+    with st.expander(f"Sources: {len(chunks)} JD/FAQ pieces given to the AI"):
+        for chunk in chunks:
+            name = SOURCE_NAMES.get(chunk["source"], chunk["source"])
+            st.caption(f"{name} · similarity {chunk['similarity']:.2f}")
+            st.write(chunk["text"])
 
 
 def show_delete(candidate_id: int, name: str, token: str) -> None:

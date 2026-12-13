@@ -139,8 +139,10 @@ def answer_rows(
     """Ask the real answering step every question, then check the answer against the JD/FAQ."""
     rows = []
     for number, q in enumerate(load_questions(), start=1):
-        answer = engine.answer_role_question(screening, q["question"], q["question"])
-        time.sleep(pause)
+        result = engine.answer_role_question(screening, q["question"], q["question"])
+        answer = result.text
+        if result.sources["used"]:  # no LLM call below the threshold, so no pause needed
+            time.sleep(pause)
         verdict = checks.check_grounding(llm, q["question"], answer, job_information)
         time.sleep(pause)
         outcome = judge_answer(q, answer, verdict["grounded"])
@@ -151,6 +153,7 @@ def answer_rows(
                 "kind": q["kind"],
                 "split": q["split"],
                 "answer": answer,
+                "llm_answered": result.sources["used"],  # False: below the similarity threshold (D66)
                 "grounded": verdict["grounded"],
                 "unsupported_claims": verdict["unsupported_claims"],
                 "outcome": outcome,

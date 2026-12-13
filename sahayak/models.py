@@ -205,6 +205,9 @@ class Turn(Base):
     # Candidate turns: the ID the browser gave this message. If the same message arrives again
     # (a retry after a timeout, a double click), we return the reply we already gave.
     client_turn_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Agent answers to role questions: the JD/FAQ pieces looked at, for the recruiter (D66).
+    # {"used": bool, "min_similarity": float, "chunks": [{"source", "text", "similarity"}]}
+    sources: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     started_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Voice only: time from end of speech to first agent audio, split by step (milliseconds).

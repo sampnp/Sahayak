@@ -20,8 +20,8 @@ from sahayak.scoring.judge import JUDGE_VERSION
 
 KNOWN = {
     "sahayak/interview/prompts.py": (
-        "interviewer-v1",
-        "0f6a92bbf2b2f2181bb84e188031621adcfe89c35049143879ec5596283bea88",
+        "interviewer-v2",
+        "7f5fa4a639a9d0334de44f39e3a5ab4926164aded51daf7ed2d12e85ffcc7e30",
     ),
     "sahayak/scoring/judge.py": (
         "judge-v2",

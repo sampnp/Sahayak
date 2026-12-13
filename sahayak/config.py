@@ -75,6 +75,10 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-small-en-v1.5"
     retrieval_top_k: int = 3
     retrieval_chunk_chars: int = 400  # rough size of one job description / FAQ chunk
+    # A role question whose best JD/FAQ match is below this gets "a recruiter will follow up" with
+    # no LLM call (D66). Measured for bge-small on the demo questions (evals.rag_eval retrieval):
+    # a different embedding model needs a new measurement.
+    retrieval_min_similarity: float = 0.55
 
     # --- Scoring (LLM-as-judge) ---
     scoring_max_tokens: int = 4000  # the judge writes scores, quotes and reasons for every question

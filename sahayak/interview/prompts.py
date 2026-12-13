@@ -6,7 +6,8 @@ always correct and cost no LLM call. The LLM writes only the short flexible part
 
 # Saved with every interview, so a result can be traced to the prompts that produced it.
 # Change it whenever this file changes: tests/test_prompt_versions.py fails until you do (D63).
-PROMPT_VERSION = "interviewer-v1"
+# v2 (D66): role answers keep numbers as written and share the part of an answer they do know.
+PROMPT_VERSION = "interviewer-v2"
 CONSENT_NOTICE_VERSION = "v1"
 CONSENT_NOTICE = (
     "Before we start, please note:\n"
@@ -127,6 +128,8 @@ REDIRECT_TASK = (
 )
 ROLE_ANSWER_TASK = (
     "Answer the candidate's question in one or two short spoken sentences using ONLY the job information "
-    "below. Only state facts that are written there; do not draw conclusions from them. If something is "
-    "not written there, say that a recruiter will follow up on it. Do not ask a question."
+    "below. Only state facts that are written there, with numbers exactly as written: do not calculate "
+    "or convert them (for example from yearly to monthly), and do not draw conclusions. If the information "
+    "answers only part of the question, share that part and say a recruiter will follow up on the rest. "
+    "If nothing there answers it, say that a recruiter will follow up on it. Do not ask a question."
 )

@@ -34,7 +34,7 @@ from sahayak.interview.state_machine import (
 from sahayak.interview.tools import parse_action, tools_for
 from sahayak.llm import LLM, Message
 from sahayak.models import Candidate, CandidateStatus, ConsentRecord, InterviewSession, Screening, Turn
-from sahayak.retrieval import Embedder, index_screening, search
+from sahayak.retrieval import Embedder, RetrievedChunk, index_screening, search_scored
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +66,20 @@ class EngineReply:
     finished: bool
     agent_turn_id: int | None = None  # the saved agent turn (voice stores its latency there)
     replayed: bool = False  # True if this message was already handled: nothing new happened
+
+
+@dataclass
+class RoleAnswer:
+    """An answer to a question about the job, and what it was based on (D66)."""
+
+    text: str
+    sources: dict[str, Any]  # saved on the agent turn, shown to the recruiter, never spoken
+
+
+@dataclass
+class WrittenReply:
+    text: str
+    sources: dict[str, Any] | None = None  # only for role answers
 
 
 class InterviewEngine:
@@ -161,7 +175,8 @@ class InterviewEngine:
             # One trace per candidate message; all traces of this candidate share a session id.
             with tracing.span("interview_turn", f"candidate-{candidate.id}", input=text) as trace:
                 transition, arguments = self._decide(session, state, screening, text)
-                reply = self._write_reply(transition, arguments, state, session, screening, text)
+                written = self._write_reply(transition, arguments, state, session, screening, text)
+                reply = written.text
                 trace.update(output=reply, metadata={"action": transition.action, "step": transition.step})
 
             candidate_turn.action = transition.action
@@ -170,7 +185,11 @@ class InterviewEngine:
             session.question_index = new_state.question_index
             session.follow_up_used = new_state.follow_up_used
             agent_turn = Turn(
-                speaker="agent", text=reply, question_position=self._position(new_state), action=transition.step
+                speaker="agent",
+                text=reply,
+                question_position=self._position(new_state),
+                action=transition.step,
+                sources=written.sources,
             )
             session.turns.append(agent_turn)
             finished = new_state.phase == Phase.DONE
@@ -271,7 +290,7 @@ class InterviewEngine:
         session: InterviewSession,
         screening: Screening,
         text: str,
-    ) -> str:
+    ) -> WrittenReply:
         step = transition.step
         questions = screening.questions
         # If the candidate asked how they did (often at the end of a real answer), say clearly that we
@@ -283,26 +302,26 @@ class InterviewEngine:
             else:
                 acknowledgement = self._acknowledgement(arguments, screening)
             if step == Step.ACKNOWLEDGE_AND_ASK_NEXT:
-                return f"{acknowledgement} {questions[transition.state.question_index].text}"
-            return f"{acknowledgement} {prompts.INVITE_QUESTIONS}"
+                return WrittenReply(f"{acknowledgement} {questions[transition.state.question_index].text}")
+            return WrittenReply(f"{acknowledgement} {prompts.INVITE_QUESTIONS}")
         if step == Step.ASK_FOLLOW_UP:
             follow_up = to_spoken_text(str(arguments.get("follow_up_question", "")), max_sentences=1)
             if not follow_up or leaks_internal_info(follow_up, self._rubric_texts(screening)):
                 follow_up = prompts.DEFAULT_FOLLOW_UP
-            return f"{prompts.SAFE_REFUSAL} {follow_up}" if asked_for_result else follow_up
+            return WrittenReply(f"{prompts.SAFE_REFUSAL} {follow_up}" if asked_for_result else follow_up)
         if step == Step.ANSWER_ROLE_QUESTION:
             answer = self.answer_role_question(screening, str(arguments.get("question") or text), text)
             suffix = prompts.CONTINUE_ANSWER if old_state.phase == Phase.QUESTION else prompts.ANY_OTHER_QUESTIONS
-            return f"{answer} {suffix}"
+            return WrittenReply(f"{answer.text} {suffix}", answer.sources)
         if step == Step.REPEAT:
-            return prompts.repeat(self._pending_question(session, old_state, screening))
+            return WrittenReply(prompts.repeat(self._pending_question(session, old_state, screening)))
         if step == Step.REDIRECT:
             if asked_for_result:
                 redirect = prompts.SAFE_REFUSAL
             else:
                 redirect = self._generate(screening, prompts.REDIRECT_TASK, text, prompts.DEFAULT_REDIRECT, 1)
-            return f"{redirect} {self._pending_question(session, old_state, screening)}"
-        return prompts.closing(session.candidate.name)  # Step.CLOSE
+            return WrittenReply(f"{redirect} {self._pending_question(session, old_state, screening)}")
+        return WrittenReply(prompts.closing(session.candidate.name))  # Step.CLOSE
 
     def _acknowledgement(self, arguments: dict[str, Any], screening: Screening) -> str:
         """The sentence the classifier wrote inside answer_complete (D55): no second LLM call.
@@ -318,14 +337,25 @@ class InterviewEngine:
             return prompts.SAFE_REFUSAL
         return acknowledgement
 
-    def answer_role_question(self, screening: Screening, question: str, original_text: str) -> str:
+    def answer_role_question(self, screening: Screening, question: str, original_text: str) -> RoleAnswer:
         """Answer a question about the job from the JD and FAQ only (public: evals.rag_eval uses it too)."""
         chunks = self._search(screening, question)
-        if not chunks:
-            return prompts.RECRUITER_WILL_FOLLOW_UP
-        job_info = "\n".join(f"- {chunk}" for chunk in chunks)
+        minimum = self.settings.retrieval_min_similarity
+        used = bool(chunks) and chunks[0].similarity >= minimum
+        sources = {
+            "used": used,
+            "min_similarity": minimum,
+            "chunks": [
+                {"source": chunk.source, "text": chunk.text, "similarity": round(chunk.similarity, 3)} for chunk in chunks
+            ],
+        }
+        if not used:
+            # Nothing in the JD/FAQ is close to this question, so there is nothing to answer from.
+            # Fixed text, no LLM call: the LLM can't guess, and it saves a call (D66).
+            return RoleAnswer(prompts.RECRUITER_WILL_FOLLOW_UP, sources)
+        job_info = "\n".join(f"- {chunk.text}" for chunk in chunks)
         task = f"{prompts.ROLE_ANSWER_TASK}\n\nJob information:\n{job_info}"
-        return self._generate(screening, task, original_text, prompts.RECRUITER_WILL_FOLLOW_UP, 2)
+        return RoleAnswer(self._generate(screening, task, original_text, prompts.RECRUITER_WILL_FOLLOW_UP, 2), sources)
 
     def _generate(self, screening: Screening, task: str, candidate_text: str, fallback: str, max_sentences: int) -> str:
         """Ask the LLM for a short spoken reply, then clean it and check it for leaks."""
@@ -354,9 +384,9 @@ class InterviewEngine:
             self.db.rollback()
             logger.exception("Could not index the job description for retrieval")
 
-    def _search(self, screening: Screening, question: str) -> list[str]:
+    def _search(self, screening: Screening, question: str) -> list[RetrievedChunk]:
         try:  # chunks were built in start(), so this never commits half a message
-            return search(self.db, screening.id, question, self.embedder, self.settings.retrieval_top_k)
+            return search_scored(self.db, screening.id, question, self.embedder, self.settings.retrieval_top_k)
         except Exception:
             logger.exception("Retrieval failed")
             return []
