@@ -29,6 +29,7 @@
 
 - id: short_but_good
   category: short_answers
+  held_out: true  # D68: run only at the end, never used to tune the agent
   persona: >
     Esha, 27, very concise but precise. Each answer is one or two sentences, with a concrete detail.
   goals:

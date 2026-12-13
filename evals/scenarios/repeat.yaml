@@ -21,6 +21,7 @@
 
 - id: repeat_didnt_understand
   category: repeat
+  held_out: true  # D68: run only at the end, never used to tune the agent
   persona: >
     Gopal, 23, English is his second language. Sometimes doesn't understand a word.
   goals:

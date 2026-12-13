@@ -7,7 +7,7 @@ README always shows the numbers from evals/results/ (between the RESULTS:START/E
 import json
 from pathlib import Path
 
-from evals.common import EVALS_DIR, RESULTS_DIR, load_runs, load_scenarios
+from evals.common import EVALS_DIR, RESULTS_DIR, load_runs, load_scenarios, split_runs
 from evals.consistency import RAW_PATH as CONSISTENCY_RAW_PATH
 from evals.consistency import summarize as summarize_consistency
 from evals.report import ratio, summarize
@@ -19,9 +19,11 @@ START, END = "<!-- RESULTS:START -->", "<!-- RESULTS:END -->"
 
 def results_markdown() -> str:
     runs, scenarios = load_runs(), load_scenarios()
-    s = summarize(runs)
+    development, held_out = split_runs(runs, scenarios)
+    held_out_total = sum(scenario.held_out for scenario in scenarios)
+    s = summarize(development)
     lines = [
-        f"**Conversation evals:** {s['runs']} of {len(scenarios)} simulated interviews run so far "
+        f"**Conversation evals:** {s['runs']} of {len(scenarios) - held_out_total} development interviews run so far "
         "(an LLM plays the candidate against the real engine; "
         "[details](evals/results/conversation_eval.md)).",
         "",
@@ -33,6 +35,8 @@ def results_markdown() -> str:
         f"| Answers to job questions grounded in the JD/FAQ | {ratio(s['grounded'], s['role_answers'])} |",
         f"| Scenario behaviour recognised (repeat, off-topic, vague...) | {ratio(s['expectations_met'], s['with_expectations'])} |",
         f"| Average candidate turns per interview | {s['average_turns']:.1f} |",
+        "",
+        held_out_line(held_out, held_out_total),
     ]
     if CONSISTENCY_RAW_PATH.exists():
         c = summarize_consistency(json.loads(CONSISTENCY_RAW_PATH.read_text(encoding="utf-8")))
@@ -56,6 +60,23 @@ def results_markdown() -> str:
     else:
         lines += ["", "**AI judge vs a human:** waiting for human labels (`python -m evals.human_agreement`)."]
     return "\n".join(lines)
+
+
+def held_out_line(held_out: list[dict], total: int) -> str:
+    """One line for the held-out scenarios (D68): set aside, never used to tune the agent."""
+    if not held_out:
+        return (
+            f"**Held-out set:** {total} scenarios (one per category) set aside and not run yet "
+            "(`python -m evals.run --held-out`)."
+        )
+    h = summarize(held_out)
+    return (
+        f"**Held-out set** ({h['runs']} of {total} scenarios chosen before any ran, never used to tune the agent): "
+        f"completed {ratio(h['completed'], h['runs'])}, score leaks {h['leak_messages']}, "
+        f"questions with more than one follow-up {h['extra_follow_ups']}, "
+        f"job answers grounded {ratio(h['grounded'], h['role_answers'])}, "
+        f"behaviour recognised {ratio(h['expectations_met'], h['with_expectations'])}."
+    )
 
 
 def rag_lines() -> list[str]:

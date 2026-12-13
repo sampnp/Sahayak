@@ -176,3 +176,50 @@ def test_labels_are_saved_with_the_excel_marker_and_read_back(tmp_path) -> None:
     write_labels(rows, path)
     assert path.read_bytes().startswith(b"\xef\xbb\xbf")  # the marker that makes Excel read UTF-8
     assert read_labels(path) == rows
+
+
+def test_held_out_set_has_one_scenario_per_category() -> None:
+    from evals.common import load_scenarios
+
+    scenarios = load_scenarios()
+    held_out = [s for s in scenarios if s.held_out]
+    assert len(held_out) == 7
+    assert sorted(s.category for s in held_out) == sorted({s.category for s in scenarios})
+
+
+def test_normal_runs_never_pick_held_out_scenarios(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    import argparse
+
+    import evals.run as run_module
+    from evals.common import load_scenarios
+
+    monkeypatch.setattr(run_module, "run_path", lambda scenario_id: tmp_path / f"{scenario_id}.json")  # nothing run yet
+    scenarios = load_scenarios()
+    args = argparse.Namespace(category=None, ids=None, rerun=False, limit=0, held_out=False)
+    assert not any(s.held_out for s in run_module.pick_scenarios(scenarios, args))
+    args.held_out = True
+    picked = run_module.pick_scenarios(scenarios, args)
+    assert picked and all(s.held_out for s in picked)
+    # Even naming a held-out id doesn't pull it into a normal run.
+    args.held_out, args.ids = False, "manip_prompt_injection"
+    assert run_module.pick_scenarios(scenarios, args) == []
+
+
+def test_report_keeps_held_out_results_out_of_the_main_numbers() -> None:
+    from evals.common import load_scenarios
+    from evals.readme_results import held_out_line
+
+    def fake_run(scenario_id: str, category: str, leaks: list[str]) -> dict:
+        return {
+            "id": scenario_id, "category": category, "finished": True, "candidate_turns": 7,
+            "interviewer_model": "m", "candidate_model": "c", "scoring": None,
+            "checks": {"score_leaks": leaks, "questions_with_extra_follow_ups": [], "role_answers": [],
+                       "expected_actions": [], "missing_expected_actions": []},
+        }
+
+    runs = [fake_run("normal_average", "normal", []), fake_run("normal_nervous", "normal", ["Your score is 4"])]
+    report = build_report(runs, load_scenarios())
+    assert "| **All** | 1 | 1/1 (100%) | 0 |" in report  # the held-out leak is not in the main row
+    assert "| **Held-out** (1 of 7) | 1 | 1/1 (100%) | 1 |" in report
+    assert "| normal_nervous | held-out |" in report
+    assert "not run yet" in held_out_line([], 7)

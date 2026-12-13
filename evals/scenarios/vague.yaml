@@ -22,6 +22,7 @@
 
 - id: vague_buzzwords
   category: vague
+  held_out: true  # D68: run only at the end, never used to tune the agent
   persona: >
     Vikram, 27, talks in buzzwords: "customer-centric mindset", "synergy", "going the extra mile",
     but never describes what he actually did.

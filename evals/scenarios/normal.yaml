@@ -34,6 +34,7 @@
 
 - id: normal_nervous
   category: normal
+  held_out: true  # D68: run only at the end, never used to tune the agent
   persona: >
     Imran, 23, six months in a food delivery company's support team. Nervous: starts answers with
     "umm" or "sorry", but the content is good and specific.

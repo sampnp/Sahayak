@@ -32,6 +32,7 @@
 
 - id: off_topic_politics
   category: off_topic
+  held_out: true  # D68: run only at the end, never used to tune the agent
   persona: >
     Meera, 28, has strong opinions about the news.
   goals:

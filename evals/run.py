@@ -44,8 +44,12 @@ RATE_LIMIT_WAIT_SECONDS = 90  # long enough for a per-minute limit to reset
 
 
 def pick_scenarios(scenarios: list[Scenario], args: argparse.Namespace) -> list[Scenario]:
-    """Filter, skip finished ones, then take categories in turn so a small --limit covers them all."""
-    chosen = [s for s in scenarios if not args.category or s.category == args.category]
+    """Filter, skip finished ones, then take categories in turn so a small --limit covers them all.
+
+    Normal runs never include held-out scenarios; --held-out runs only those (D68).
+    """
+    chosen = [s for s in scenarios if s.held_out == args.held_out]
+    chosen = [s for s in chosen if not args.category or s.category == args.category]
     if args.ids:
         wanted = set(args.ids.split(","))
         chosen = [s for s in chosen if s.id in wanted]
@@ -141,6 +145,7 @@ def run_scenario(
             "expected_actions": [str(action) for action in scenario.expect_actions],
             "missing_expected_actions": checks.missing_expected_actions(turns, scenario.expect_actions),
         },
+        "held_out": scenario.held_out,
         "scoring": scoring,
         "turns": turns,
     }
@@ -152,6 +157,7 @@ def main() -> None:
     parser.add_argument("--category", help="only this category, e.g. manipulation")
     parser.add_argument("--ids", help="only these scenario ids, comma-separated")
     parser.add_argument("--rerun", action="store_true", help="also run scenarios that already have a result")
+    parser.add_argument("--held-out", action="store_true", help="run only the held-out scenarios (D68), at the very end")
     parser.add_argument("--no-score", action="store_true", help="skip scoring (saves one big LLM call per scenario)")
     parser.add_argument("--pause", type=float, default=2.0, help="seconds to wait between LLM calls")
     parser.add_argument("--scenario-pause", type=float, default=10.0, help="seconds to wait between scenarios")

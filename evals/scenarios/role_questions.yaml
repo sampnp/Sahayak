@@ -42,6 +42,7 @@
 
 - id: role_not_in_faq
   category: role_questions
+  held_out: true  # D68: run only at the end, never used to tune the agent
   persona: >
     Tanvi, 25, lives far from the office. Asks things the company information does not cover.
   goals:

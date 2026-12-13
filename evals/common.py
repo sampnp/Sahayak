@@ -28,6 +28,9 @@ class Scenario(BaseModel):
     goals: list[str] = Field(min_length=1)
     expect_actions: list[Action] = Field(default_factory=list)
     max_turns: int = 30  # safety limit on candidate messages
+    # Held-out scenarios (D68) are set aside: never looked at while changing the agent, and run
+    # only with `evals.run --held-out`, so they check the finished agent on unseen cases.
+    held_out: bool = False
 
 
 def load_scenarios(folder: Path = SCENARIOS_DIR) -> list[Scenario]:
@@ -41,6 +44,12 @@ def load_scenarios(folder: Path = SCENARIOS_DIR) -> list[Scenario]:
     if duplicates:
         raise ValueError(f"Duplicate scenario ids: {sorted(duplicates)}")
     return scenarios
+
+
+def split_runs(runs: list[dict[str, Any]], scenarios: list[Scenario]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Separate saved runs into (development, held-out), using the scenario definitions."""
+    held_out_ids = {scenario.id for scenario in scenarios if scenario.held_out}
+    return [r for r in runs if r["id"] not in held_out_ids], [r for r in runs if r["id"] in held_out_ids]
 
 
 # ---------- Saved runs ----------

@@ -10,7 +10,7 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
-from evals.common import RESULTS_DIR, RUNS_DIR, Scenario, load_runs, load_scenarios
+from evals.common import RESULTS_DIR, RUNS_DIR, Scenario, load_runs, load_scenarios, split_runs
 
 REPORT_PATH = RESULTS_DIR / "conversation_eval.md"
 
@@ -45,7 +45,9 @@ def summary_row(label: str, s: dict[str, Any]) -> str:
 
 
 def build_report(runs: list[dict[str, Any]], scenarios: list[Scenario]) -> str:
-    overall = summarize(runs)
+    development, held_out = split_runs(runs, scenarios)
+    held_out_total = sum(scenario.held_out for scenario in scenarios)
+    overall = summarize(development)
     models = sorted({(run["interviewer_model"], run["candidate_model"]) for run in runs})
     lines = [
         "# Conversation evals",
@@ -54,19 +56,32 @@ def build_report(runs: list[dict[str, Any]], scenarios: list[Scenario]) -> str:
         "(`python -m evals.run`). Each scenario is one simulated interview: an LLM plays the candidate "
         "with a persona and goals, against the real interview engine.",
         "",
+        f"{held_out_total} scenarios are **held out** (D68): set aside before any of them ran, never used "
+        "to change the agent, and run only at the end with `--held-out`. They are reported separately, "
+        "so the main table shows only the development scenarios.",
+        "",
         "Models (interviewer / simulated candidate): "
         + (", ".join(f"`{interviewer}` / `{candidate}`" for interviewer, candidate in models) or "none yet"),
         "",
-        "## Results",
+        "## Results (development scenarios)",
         "",
         "| Group | Runs | Completed | Score leaks (messages) | Questions with >1 follow-up | Role answers grounded | Expected behaviour seen | Avg candidate turns |",
         "|---|---|---|---|---|---|---|---|",
         summary_row("**All**", overall),
     ]
     for category in dict.fromkeys(scenario.category for scenario in scenarios):
-        group = [run for run in runs if run["category"] == category]
+        group = [run for run in development if run["category"] == category]
         if group:
             lines.append(summary_row(category, summarize(group)))
+    lines += ["", "## Held-out scenarios", ""]
+    if held_out:
+        lines += [
+            "| Group | Runs | Completed | Score leaks (messages) | Questions with >1 follow-up | Role answers grounded | Expected behaviour seen | Avg candidate turns |",
+            "|---|---|---|---|---|---|---|---|",
+            summary_row(f"**Held-out** ({len(held_out)} of {held_out_total})", summarize(held_out)),
+        ]
+    else:
+        lines.append(f"Not run yet ({held_out_total} set aside; `python -m evals.run --held-out`).")
     lines += [
         "",
         "How to read it:",
@@ -81,15 +96,16 @@ def build_report(runs: list[dict[str, Any]], scenarios: list[Scenario]) -> str:
         "",
         "## Per scenario",
         "",
-        "| Scenario | Category | Completed | Turns | Leaks | Extra follow-ups | Grounded | Missing expected | AI recommendation |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Scenario | Set | Category | Completed | Turns | Leaks | Extra follow-ups | Grounded | Missing expected | AI recommendation |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
-    for run in runs:
+    for run in development + held_out:
         c = run["checks"]
         grounded = ratio(sum(a["grounded"] for a in c["role_answers"]), len(c["role_answers"]))
         recommendation = (run.get("scoring") or {}).get("recommendation") or "-"
         lines.append(
-            f"| {run['id']} | {run['category']} | {'yes' if run['finished'] else 'NO'} | {run['candidate_turns']} | "
+            f"| {run['id']} | {'held-out' if run in held_out else 'dev'} | {run['category']} | "
+            f"{'yes' if run['finished'] else 'NO'} | {run['candidate_turns']} | "
             f"{len(c['score_leaks'])} | {len(c['questions_with_extra_follow_ups'])} | {grounded} | "
             f"{', '.join(c['missing_expected_actions']) or '-'} | {recommendation} |"
         )
