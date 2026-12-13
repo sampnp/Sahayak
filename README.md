@@ -99,7 +99,7 @@ flowchart LR
 | Text-to-speech to first audio (Kokoro, CPU) | 844 ms | 2272 ms |
 | **Total** (includes the 1 s "patient listening" pause) | **3405 ms** | **4050 ms** |
 
-That test was before two speed-ups, each measured on its own: a normal answer now needs one LLM call instead of two (engine 1160 → 787 ms median, [D55](docs/DECISIONS.md)), and a long first sentence is split at a comma so audio starts sooner (first audio 1.3–1.8 s → 0.5–1.2 s on long first sentences, [D56](docs/DECISIONS.md)). A new end-to-end browser test is still to do.
+That test was before two speed-ups, each measured on its own: a normal answer now needs one LLM call instead of two (engine 1160 → 787 ms median, [D55](docs/DECISIONS.md)), and a long first sentence is split at a comma so audio starts sooner (first audio 1.3–1.8 s → 0.5–1.2 s on long first sentences, [D56](docs/DECISIONS.md)). Since D67 the voice page also measures the full wait in the candidate's browser (microphone quiet → reply audible); `python -m scripts.latency_report` shows it next to the server steps. In a scripted check with a synthetic voice it was 0.56–0.83 s more than the server's total; a new real browser test is still to do.
 
 ## Quick start (Windows)
 
