@@ -6,6 +6,7 @@
 """
 
 import re
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Protocol
@@ -99,11 +100,25 @@ def cosine_similarity(query: list[float], matrix: list[list[float]]) -> np.ndarr
     return rows @ query_vector / np.maximum(norms, 1e-9)  # avoid dividing by zero
 
 
-def search(db: Session, screening_id: int, question: str, embedder: Embedder, top_k: int = 3) -> list[str]:
-    """Return the texts of the top_k chunks most similar to the question."""
+@dataclass
+class RetrievedChunk:
+    text: str
+    source: str  # job_description | faq
+    similarity: float  # cosine similarity with the question
+
+
+def search_scored(
+    db: Session, screening_id: int, question: str, embedder: Embedder, top_k: int = 3
+) -> list[RetrievedChunk]:
+    """The top_k chunks most similar to the question, best first, with their similarity."""
     chunks = list(db.scalars(select(DocumentChunk).where(DocumentChunk.screening_id == screening_id)))
     if not chunks:
         return []
     scores = cosine_similarity(embedder.embed_query(question), [chunk.embedding for chunk in chunks])
     best_first = np.argsort(-scores)[:top_k]
-    return [chunks[index].text for index in best_first]
+    return [RetrievedChunk(chunks[i].text, chunks[i].source, float(scores[i])) for i in best_first]
+
+
+def search(db: Session, screening_id: int, question: str, embedder: Embedder, top_k: int = 3) -> list[str]:
+    """Return the texts of the top_k chunks most similar to the question."""
+    return [chunk.text for chunk in search_scored(db, screening_id, question, embedder, top_k)]

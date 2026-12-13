@@ -291,7 +291,7 @@ class InterviewEngine:
                 follow_up = prompts.DEFAULT_FOLLOW_UP
             return f"{prompts.SAFE_REFUSAL} {follow_up}" if asked_for_result else follow_up
         if step == Step.ANSWER_ROLE_QUESTION:
-            answer = self._answer_role_question(screening, str(arguments.get("question") or text), text)
+            answer = self.answer_role_question(screening, str(arguments.get("question") or text), text)
             suffix = prompts.CONTINUE_ANSWER if old_state.phase == Phase.QUESTION else prompts.ANY_OTHER_QUESTIONS
             return f"{answer} {suffix}"
         if step == Step.REPEAT:
@@ -318,7 +318,8 @@ class InterviewEngine:
             return prompts.SAFE_REFUSAL
         return acknowledgement
 
-    def _answer_role_question(self, screening: Screening, question: str, original_text: str) -> str:
+    def answer_role_question(self, screening: Screening, question: str, original_text: str) -> str:
+        """Answer a question about the job from the JD and FAQ only (public: evals.rag_eval uses it too)."""
         chunks = self._search(screening, question)
         if not chunks:
             return prompts.RECRUITER_WILL_FOLLOW_UP

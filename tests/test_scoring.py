@@ -106,6 +106,8 @@ def test_made_up_quote_is_retried_then_fixed() -> None:
     assert [call["name"] for call in llm.calls] == ["score", "score_retry_quotes"]
     assert result.question_scores[0]["quotes"] == ["checked the order"]
     assert result.question_scores[0]["verified"] is True
+    # The first try's made-up quote is still counted for the evals (D65), though nothing was removed.
+    assert result.question_scores[0]["quote_check"] == {"proposed": 1, "invalid_first_try": 1, "removed": 0}
 
 
 def test_quote_still_wrong_after_retry_is_marked_unverified() -> None:
@@ -114,7 +116,15 @@ def test_quote_still_wrong_after_retry_is_marked_unverified() -> None:
     result = judge_interview(llm, "Support", [], make_questions())
     assert result.question_scores[0]["verified"] is False
     assert result.question_scores[0]["quotes"] == []  # the made-up quote is not shown as evidence
+    assert result.question_scores[0]["quote_check"] == {"proposed": 1, "invalid_first_try": 1, "removed": 1}
     assert result.recommendation == "Review"
+
+
+def test_valid_quotes_are_counted_as_proposed_and_none_invalid() -> None:
+    llm = FakeLLM()
+    llm.judge = lambda _messages: judgement("refunded the delivery fee")
+    result = judge_interview(llm, "Support", [], make_questions())
+    assert result.question_scores[0]["quote_check"] == {"proposed": 1, "invalid_first_try": 0, "removed": 0}
 
 
 def test_judge_prompt_marks_transcript_as_data_and_ignores_style() -> None:

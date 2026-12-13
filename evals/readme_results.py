@@ -43,6 +43,7 @@ def results_markdown() -> str:
             f"{c['identical']:.0%} of question scores, within one point in {c['within_one']:.0%}, "
             f"the same recommendation for {c['same_recommendation']}/{c['transcripts']} transcripts.",
         ]
+    lines += rag_lines()
     if HUMAN_AGREEMENT_JSON.exists():
         h = json.loads(HUMAN_AGREEMENT_JSON.read_text(encoding="utf-8"))
         kappa = "n/a" if h["kappa"] is None else f"{h['kappa']:.2f}"
@@ -55,6 +56,43 @@ def results_markdown() -> str:
     else:
         lines += ["", "**AI judge vs a human:** waiting for human labels (`python -m evals.human_agreement`)."]
     return "\n".join(lines)
+
+
+def rag_lines() -> list[str]:
+    """Retrieval, abstention and evidence-quote numbers (evals.rag_eval), if they have been run."""
+    from evals import rag_eval  # imported here: rag_eval imports this module too
+
+    raw = rag_eval.load_raw()
+    lines: list[str] = []
+    if "retrieval" in raw:
+        s = rag_eval.summarize_retrieval(raw["retrieval"]["rows"])
+        lines += [
+            "",
+            f"**Retrieval** ({s['answerable']} labelled job questions; "
+            "[details](evals/results/rag_eval.md)): the right JD/FAQ piece is in the top 3 for "
+            f"{rag_eval.ratio(s['hit_at_3'], s['answerable'])} (Hit@3), first for {rag_eval.ratio(s['hit_at_1'], s['answerable'])}.",
+        ]
+    if raw.get("answers"):
+        latest = raw["answers"][-1]
+        a = rag_eval.summarize_answers(latest["rows"])
+        lines += [
+            "",
+            f"**Answers to job questions** ({latest['label']}): right fact for "
+            f"{rag_eval.ratio(a['answered_correctly'], a['answerable'])} answerable questions; correct abstention "
+            f"(\"a recruiter will follow up\", nothing made up) for {rag_eval.ratio(a['correctly_abstained'], a['unanswerable'])} "
+            f"unanswerable ones; answers with a made-up claim: {rag_eval.ratio(a['made_up'], a['total'])}.",
+        ]
+    if "quotes" in raw:
+        q = raw["quotes"]
+        proposed = sum(r["proposed"] for r in q.get("rescored", []))
+        invalid = sum(r["invalid_first_try"] for r in q.get("rescored", []))
+        lines += [
+            "",
+            f"**Evidence quotes:** {rag_eval.ratio(q['saved']['found'], q['saved']['quotes'])} of the quotes in saved "
+            f"reports are the candidate's exact words; on its first try the judge got {rag_eval.ratio(invalid, proposed)} "
+            "wrong, which the code check caught (retried, then removed).",
+        ]
+    return lines
 
 
 def update_readme(path: Path = README_PATH) -> None:

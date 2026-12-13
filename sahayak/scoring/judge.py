@@ -21,7 +21,8 @@ from sahayak.scoring.quotes import quote_in_transcript
 
 # Saved with every report: the prompt, the retry rules and the recommendation rule in this file.
 # Change it whenever this file changes: tests/test_prompt_versions.py fails until you do (D63).
-JUDGE_VERSION = "judge-v1"
+# v2 (D65): same prompt and rules; each question score also counts its quotes (quote_check).
+JUDGE_VERSION = "judge-v2"
 
 
 class JudgeError(RuntimeError):
@@ -158,6 +159,11 @@ def judge_interview(
             raise JudgeError(error)
 
     # 3: every quote must be the candidate's exact words. If not, retry once.
+    # Counted per question for the evals (D65): how often does the judge invent or reword a quote?
+    first_try = {
+        item.position: (len(item.quotes), sum(not quote_in_transcript(q, all_candidate_lines) for q in item.quotes))
+        for item in judgement.questions
+    }
     bad_quotes = _unfound_quotes(judgement, all_candidate_lines)
     if bad_quotes:
         feedback = (
@@ -181,6 +187,11 @@ def judge_interview(
                 "quotes": found,
                 "reason": item.reason,
                 "verified": bool(found) and len(found) == len(item.quotes),
+                "quote_check": {
+                    "proposed": first_try.get(item.position, (0, 0))[0],
+                    "invalid_first_try": first_try.get(item.position, (0, 0))[1],
+                    "removed": len(item.quotes) - len(found),  # never shown as evidence
+                },
             }
         )
     all_verified = all(entry["verified"] for entry in question_scores)
