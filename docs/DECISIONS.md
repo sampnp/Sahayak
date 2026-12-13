@@ -299,3 +299,15 @@ Each entry: what was chosen, the alternatives, and why.
 - **Alternatives:** keep plain tokens (simplest, but a database copy opens interviews); swap the link for a separate session cookie after the first visit (more moving parts, and the voice page would also need it, for little gain in a local app); encrypt the tokens (the key would sit next to the database, so it protects little more than hashing).
 - **Side effect:** the seed script can't print the same demo link twice, so each run gives the waiting demo candidate a new link and the old one stops working.
 
+## D60. A message sent twice is handled once (idempotency)
+- **Problem:** if the candidate's browser sent the same message twice (a retry after a slow reply or timeout, a double click), the engine treated it as two answers. The interview could skip a question and the duplicate was saved in the transcript.
+- **Chosen:**
+  - the client gives each message an ID (`client_turn_id`, for example a UUID). It's optional, so the API still accepts messages without one;
+  - the ID is saved on the candidate's turn, and a unique constraint on (session, ID) makes the **database** refuse the same message twice (migration `f4a5b6c7d8e9`);
+  - before doing any work, the engine looks for that ID. If the message was already handled, it returns the reply it gave then: no LLM call, no new turns, no state change (`EngineReply.replayed`). A copy of the last message gets the closing message again and does **not** start scoring again;
+  - if two copies arrive at the same moment, both pass that first check. The database refuses the second save, and the engine then returns the first copy's reply. A test forces this case, and it found that the refusal can happen in the middle of processing (when SQLAlchemy saves the turn early, "autoflush"), not only at the commit, so the whole message handling is covered;
+  - the text page makes one ID per message. If sending fails, it keeps the message and shows **Send again**, which reuses the same ID, so a message that did arrive can't be counted twice.
+- **Why an ID and not "same text = duplicate":** candidates can really say the same thing twice ("yes", "could you repeat that?").
+- **Not changed:** the voice pipeline. It handles one turn at a time under a lock and never resends, so there is nothing to repeat there.
+- **Alternatives:** a time window ("ignore the same text within 5 seconds", which is fragile and wrong for real repeats); locking the session while the LLM runs (with SQLite this would block every other interview's writes for that time).
+

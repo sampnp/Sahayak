@@ -26,7 +26,7 @@ This guide explains every file, follows one request through the system, and ends
 | `sahayak/interview/tools.py` | The tool definitions the LLM uses to classify a message | Tool calling gives a fixed, checkable label instead of free text | Engine, `llm.py` |
 | `sahayak/interview/prompts.py` | Consent notice, greeting/closing templates, system prompts and task prompts | All wording in one place, easy to review | Engine, API |
 | `sahayak/interview/guard.py` | Cleans replies for speech and blocks score/rubric leaks | A safety net in code, not just in the prompt | Engine |
-| `sahayak/interview/engine.py` | Runs one interview: start, handle a message (classify → state machine → reply), save turns | Single place for interview logic (text now, voice later) | All of the above, database |
+| `sahayak/interview/engine.py` | Runs one interview: start, handle a message (classify → state machine → reply), save turns; a message sent again with the same `client_turn_id` gets its first reply back (D60) | Single place for interview logic (text now, voice later) | All of the above, database |
 | `sahayak/api/interview.py` | `GET /interview/{token}`, `POST .../start`, `POST .../message` | The candidate's chat API; the link token is the only "login" | Engine |
 | `tests/test_state_machine.py` | Order, follow-up limit, fallbacks, force close | Proves the rules without any LLM | State machine |
 | `tests/test_lifecycle.py` | Allowed and refused status changes; cancelling disables the link (text, start, voice), keeps the transcript, stops a running voice call, is owner-only and is never scored | Proves cancelling is safe and complete | `models.py`, `api/candidates.py`, engine |
@@ -84,6 +84,7 @@ This guide explains every file, follows one request through the system, and ends
 | `tests/test_config.py` | Checks the defaults and that keys never print | Safety net for configuration | `config.py` |
 | `tests/test_auth.py` | Register, login, wrong password, protected endpoints | Proves auth works | `api/auth.py` |
 | `tests/test_links.py` | Only the token's hash is stored; links are shown once; a new link replaces the old one and resumes the interview; finished links show no transcript; the migration keeps links already sent | Proves the links are safe without breaking existing ones | `api/candidates.py`, `api/interview.py`, migration |
+| `tests/test_idempotency.py` | The same message twice is handled once; real repeats with new IDs count; late copies change nothing; the last message doesn't score twice; two copies at the same moment move the interview once | Proves retries are safe | engine, `api/interview.py` |
 | `tests/test_recruiter_api.py` | Screenings, candidate links, ownership, report, delete | Proves the recruiter API works | `api/screenings.py`, `api/candidates.py` |
 
 ## Following one request: "add a candidate"
@@ -143,6 +144,7 @@ Streamlit re-runs the whole page script from top to bottom every time the user c
 | **JWT** (JSON Web Token) | A signed string the API gives the recruiter at login. The browser sends it back on every request (`Authorization: Bearer ...`); the signature proves it wasn't changed, so the API doesn't need to store sessions. `sahayak/security.py`. |
 | **Password hashing** | Storing a one-way scrambled version of the password (bcrypt), so a database leak doesn't reveal passwords. |
 | **ORM** (Object-Relational Mapper) | Lets code use Python classes (`Candidate`, `Turn`) instead of writing SQL. SQLAlchemy in `sahayak/models.py`. |
+| **Idempotency** | Doing something twice has the same effect as doing it once. Each chat message carries an ID; if the same ID arrives again (a retry), the API returns the first reply and changes nothing (D60). |
 | **Migration** | A versioned script that changes the database structure (add a table or column). Alembic runs them at startup (`migrations/`), so every database ends up with the same structure. |
 | **State machine** | A fixed set of states (consent, question, candidate questions, done) and rules for moving between them. In Sahayak, plain code (`state_machine.py`) decides the interview flow, not the LLM, so rules like "at most one follow-up" can't be broken. |
 | **LLM** | Large language model: predicts text. Here `openai/gpt-oss-120b` on Groq, used to classify answers, write short replies, answer job questions and score. |
