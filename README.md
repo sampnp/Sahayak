@@ -155,4 +155,12 @@ The full list, with alternatives and reasons, is in **[docs/DECISIONS.md](docs/D
 - [docs/HOW_TO_RUN.md](docs/HOW_TO_RUN.md): setup and running, with and without Docker
 - [docs/DECISIONS.md](docs/DECISIONS.md): every important choice, with alternatives and reasons
 - [docs/LEARNING.md](docs/LEARNING.md): every file explained, request walkthroughs, glossary, 30 interview Q&As
+- [docs/LICENSES.md](docs/LICENSES.md): what each model and library allows
+- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md): the plan for the 90-second demo video
 - [evals/](evals/): scenarios, scripts and results
+
+## License
+
+Sahayak's code is under the [MIT licence](LICENSE). The models and libraries it uses have their own licences, all free
+to use; the voice feature's text-to-sound step uses GPL-3.0 components, which matters only if you distribute a bundled
+product. Details: [docs/LICENSES.md](docs/LICENSES.md).

@@ -139,11 +139,36 @@ Results are written to `evals\results\` as Markdown.
 
 ---
 
+## Checking that everything works
+
+```powershell
+.venv\Scripts\python -m pytest                 # all tests, with a fake LLM: no key, no internet
+.venv\Scripts\python -m scripts.check_llm      # are the keys and models reachable?
+.venv\Scripts\python -m scripts.smoke_test     # one short real interview, report and speech-to-text (~10K Groq tokens)
+```
+
+The smoke test uses a throwaway database in a temporary folder, so your data is never touched. It prints PASS or
+FAIL for each check (D70).
+
+**Voice in a real browser** (a few minutes, by hand; the tests can't use a real microphone):
+
+1. Open a candidate link, accept the notice, click **Start voice interview**, then **Start**. The browser asks for the
+   microphone: allow it. The status line should go from "Connecting…" to "Interviewer is speaking…".
+2. Answer one question. You should see "Listening…" while you talk and "Thinking…" after you stop, then hear the reply.
+3. Ask "Can you repeat that?": the same question again. Ask "What does that word mean?": simpler words (D69).
+4. Talk while the agent is speaking: it should stop and listen.
+5. Close the tab in the middle, open the link again and continue: the interview carries on where it was.
+6. Try once with speakers instead of headphones: if the agent hears itself, use headphones.
+7. Optional: say **Block** to the microphone prompt once (then allow it again in the address bar): the page should
+   say it couldn't use the microphone, not break. Try Edge as well as Chrome.
+8. Afterwards, `.venv\Scripts\python -m scripts.latency_report` shows the delays, including the one your browser
+   measured (D67).
+
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| `LLM_API_KEY is missing` | `.env` must be in the project folder (next to `requirements.txt`), with the key after `=` and no quotes. |
+| `LLM_API_KEY is missing` | `.env` must be in the project folder (next to `requirements.lock`), with the key after `=` and no quotes. |
 | Dashboard says "Can't reach the API" | Start the API in Terminal 1 first. |
 | `429` / rate limit errors | The free tier's per-minute limit; the app retries automatically. For evals, wait and run again. |
 | Voice page: "We couldn't use your microphone" | Allow the microphone in the browser's address bar (lock icon → Site settings). |
