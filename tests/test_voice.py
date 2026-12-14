@@ -6,8 +6,10 @@ import time
 from pipecat.frames.frames import (
     BotStartedSpeakingFrame,
     EndWorkerFrame,
-    TranscriptionFrame,
+    InputAudioRawFrame,
     TTSSpeakFrame,
+    UserStartedSpeakingFrame,
+    UserStoppedSpeakingFrame,
     VADUserStartedSpeakingFrame,
     VADUserStoppedSpeakingFrame,
 )
@@ -16,9 +18,10 @@ from pipecat.tests.utils import SleepFrame, run_test
 from sahayak.config import Settings
 from sahayak.interview.engine import EngineReply
 from sahayak.interview.state_machine import Phase
-from sahayak.voice.interview_processor import CandidateTurnEndedFrame, InterviewProcessor, speech_chunks, split_sentences
+from sahayak.voice.interview_processor import SORRY_DID_NOT_HEAR, InterviewProcessor, speech_chunks, split_sentences
 from sahayak.voice.latency import LatencyTracker, TurnLatency
 from sahayak.voice.speech import stt_config_for
+from sahayak.voice.transcriber import CandidateTurnFrame, TurnTranscriber
 
 
 class FakeEngine:
@@ -46,13 +49,15 @@ def make_processor(engine: FakeEngine) -> InterviewProcessor:
     return InterviewProcessor(start_interview=engine.start, reply_to=engine.reply_to, save_latency=engine.save_latency)
 
 
+def turn_end(text: str, *, failed: bool = False) -> list:  # type: ignore[no-untyped-def]
+    """Speech stops, Pipecat ends the turn, then the whole turn's words arrive (D74)."""
+    return [VADUserStoppedSpeakingFrame(), UserStoppedSpeakingFrame(), CandidateTurnFrame(text, failed=failed)]
+
+
 def one_turn(*extra_frames) -> list:  # type: ignore[no-untyped-def]
-    """The frames of one candidate turn: speech stops, two transcript pieces, end of turn."""
+    """The frames of one candidate turn."""
     return [
-        VADUserStoppedSpeakingFrame(),
-        TranscriptionFrame("I handled angry customers", "user", "now"),
-        TranscriptionFrame("by listening first.", "user", "now"),
-        CandidateTurnEndedFrame(),
+        *turn_end("I handled angry customers by listening first."),
         SleepFrame(0.3),  # let the background engine call finish
         *extra_frames,
     ]
@@ -61,11 +66,11 @@ def one_turn(*extra_frames) -> list:  # type: ignore[no-untyped-def]
 def test_turn_goes_to_the_engine_and_reply_goes_to_tts() -> None:
     engine = FakeEngine(EngineReply("Thank you. Next question?", Phase.QUESTION, finished=False, agent_turn_id=7))
     down, _up = asyncio.run(run_test(make_processor(engine), frames_to_send=one_turn()))
-    assert engine.heard == ["I handled angry customers by listening first."]  # both pieces, one turn
+    assert engine.heard == ["I handled angry customers by listening first."]
     spoken = [frame.text for frame in down if isinstance(frame, TTSSpeakFrame)]
     assert spoken == ["Thank you.", "Next question?"]  # one frame per sentence, for faster first audio
     # The candidate's own words must never reach text-to-speech.
-    assert not any(isinstance(frame, TranscriptionFrame) for frame in down)
+    assert not any(isinstance(frame, CandidateTurnFrame) for frame in down)
 
 
 def test_closing_reply_ends_the_call() -> None:
@@ -91,8 +96,9 @@ def test_latency_tracker_splits_the_time() -> None:
     assert tracker.audio_started() is None  # nothing measured yet (e.g. the greeting)
     tracker.vad_stopped()
     time.sleep(0.02)
-    tracker.transcript_received()
-    tracker.turn_ended()
+    tracker.turn_ended()  # end-of-turn decision
+    time.sleep(0.02)
+    tracker.transcript_received()  # the whole answer transcribed
     time.sleep(0.02)
     tracker.reply_ready()
     time.sleep(0.02)
@@ -265,9 +271,7 @@ def spoken(frames) -> list[str]:  # type: ignore[no-untyped-def]
 def second_part(text: str = "and then I called her back.") -> list:  # type: ignore[no-untyped-def]
     return [
         VADUserStartedSpeakingFrame(),
-        VADUserStoppedSpeakingFrame(),
-        TranscriptionFrame(text, "user", "now"),
-        CandidateTurnEndedFrame(),
+        *turn_end(text),
         SleepFrame(0.3),
     ]
 
@@ -283,9 +287,7 @@ class SlowEngine(FakeEngine):
 def test_talking_again_before_the_reply_is_heard_continues_the_same_answer() -> None:
     engine = SlowEngine(EngineReply("Next question.", Phase.QUESTION, finished=False, agent_turn_id=7))
     frames = [
-        VADUserStoppedSpeakingFrame(),
-        TranscriptionFrame("I listened to her first", "user", "now"),
-        CandidateTurnEndedFrame(),
+        *turn_end("I listened to her first"),
         SleepFrame(0.05),  # the engine is still thinking when the candidate goes on
         *second_part(),
         SleepFrame(0.4),  # two slow engine calls, one after the other
@@ -318,14 +320,11 @@ def test_a_false_start_says_the_reply_that_was_kept_back() -> None:
     """The candidate made a sound while the agent was thinking, but said nothing: the reply still comes."""
     engine = SlowEngine(EngineReply("Next question.", Phase.QUESTION, finished=False, agent_turn_id=7))
     frames = [
-        VADUserStoppedSpeakingFrame(),
-        TranscriptionFrame("I listened to her first.", "user", "now"),
-        CandidateTurnEndedFrame(),
+        *turn_end("I listened to her first."),
         SleepFrame(0.05),
-        VADUserStartedSpeakingFrame(),  # a cough: no transcript
+        VADUserStartedSpeakingFrame(),  # a cough: no words
         SleepFrame(0.3),  # the reply arrives and is kept back
-        VADUserStoppedSpeakingFrame(),
-        CandidateTurnEndedFrame(),
+        *turn_end(""),
         SleepFrame(0.2),
     ]
     down, _ = asyncio.run(run_test(make_processor(engine), frames_to_send=frames))
@@ -336,9 +335,7 @@ def test_a_false_start_says_the_reply_that_was_kept_back() -> None:
 def test_the_closing_message_is_never_held_back() -> None:
     engine = SlowEngine(EngineReply("Thank you, goodbye.", Phase.DONE, finished=True, agent_turn_id=7))
     frames = [
-        VADUserStoppedSpeakingFrame(),
-        TranscriptionFrame("That's all.", "user", "now"),
-        CandidateTurnEndedFrame(),
+        *turn_end("That's all."),
         SleepFrame(0.05),
         VADUserStartedSpeakingFrame(),
         SleepFrame(0.4),
@@ -351,26 +348,27 @@ def test_the_closing_message_is_never_held_back() -> None:
 def test_latency_ignores_speech_after_the_turn_ended() -> None:
     tracker = LatencyTracker()
     tracker.vad_stopped()
-    tracker.transcript_received()
     tracker.turn_ended()
-    first_stop = tracker.t_vad_stop
+    tracker.transcript_received()
+    first_stop, first_transcript = tracker.t_vad_stop, tracker.t_transcript
     tracker.vad_stopped()  # the candidate says something while the agent thinks
     tracker.transcript_received()
-    assert tracker.t_vad_stop == first_stop
+    assert (tracker.t_vad_stop, tracker.t_transcript) == (first_stop, first_transcript)
     tracker.reply_ready()
     latency = tracker.audio_started()
     assert latency is not None and latency.stt_ms is not None and latency.stt_ms >= 0
 
 
-def test_speech_to_text_time_is_unknown_when_the_last_sound_had_no_words() -> None:
+def test_a_transcript_from_before_the_turn_ended_is_not_this_turns() -> None:
     tracker = LatencyTracker()
-    tracker.transcript_received()
-    time.sleep(0.01)
-    tracker.vad_stopped()  # a breath after the words: VAD stops, no new transcript
+    tracker.transcript_received()  # an earlier turn's words, arriving while this turn is open
+    assert tracker.t_transcript is None
+    tracker.vad_stopped()
     tracker.turn_ended()
+    tracker.transcript_received()
     tracker.reply_ready()
     latency = tracker.audio_started()
-    assert latency is not None and latency.stt_ms is None and latency.total_ms > 0
+    assert latency is not None and latency.stt_ms is not None and latency.stt_ms >= 0
 
 
 def test_turn_detection_is_smart_by_default_and_the_timer_can_be_chosen(settings: Settings) -> None:
@@ -378,9 +376,12 @@ def test_turn_detection_is_smart_by_default_and_the_timer_can_be_chosen(settings
 
     from sahayak.voice.bot import turn_stop_strategy
 
-    assert isinstance(turn_stop_strategy(settings), TurnAnalyzerUserTurnStopStrategy)
-    timer = settings.model_copy(update={"voice_turn_detection": "timer"})
-    assert isinstance(turn_stop_strategy(timer), SpeechTimeoutUserTurnStopStrategy)
+    smart = turn_stop_strategy(settings)
+    assert isinstance(smart, TurnAnalyzerUserTurnStopStrategy)
+    timer = turn_stop_strategy(settings.model_copy(update={"voice_turn_detection": "timer"}))
+    assert isinstance(timer, SpeechTimeoutUserTurnStopStrategy)
+    # The turn ends from the sound alone: the words are transcribed afterwards (D74).
+    assert not smart.wait_for_transcript and not timer.wait_for_transcript
 
 
 def test_engine_takes_back_the_last_exchange_and_handles_the_whole_answer(
@@ -431,11 +432,115 @@ def test_after_an_engine_failure_continued_speech_is_not_joined_to_an_older_answ
     frames = [
         *one_turn(BotStartedSpeakingFrame(), SleepFrame(3)),  # turn 1 answered and heard long ago
         VADUserStartedSpeakingFrame(),
-        TranscriptionFrame("My second answer.", "user", "now"),
-        CandidateTurnEndedFrame(),
+        *turn_end("My second answer."),
         SleepFrame(0.05),  # the engine fails on it...
         *second_part("and more of it."),  # ...while the candidate goes on
         SleepFrame(0.3),
     ]
     asyncio.run(run_test(make_processor(engine), frames_to_send=frames))
     assert engine.continued[2] is None  # not joined to turn 1's answer
+
+
+# ---------- One speech-to-text request per answer (D74) ----------
+def audio(seconds: float) -> InputAudioRawFrame:
+    return InputAudioRawFrame(audio=b"\x01\x00" * int(16000 * seconds), sample_rate=16000, num_channels=1)
+
+
+class FakeWhisper:
+    """Stands in for the Whisper API: records each WAV it is sent, returns fixed words."""
+
+    def __init__(self, *answers: str, delays: tuple[float, ...] = ()) -> None:
+        self.answers, self.delays = list(answers), list(delays)
+        self.requests: list[bytes] = []
+
+    async def transcribe(self, wav: bytes) -> str:
+        self.requests.append(wav)
+        if self.delays:
+            await asyncio.sleep(self.delays.pop(0))
+        answer = self.answers.pop(0)
+        if answer == "FAIL":
+            raise RuntimeError("429 Too Many Requests")
+        return answer
+
+
+def audio_seconds(ogg: bytes) -> float:
+    import io
+
+    import av
+
+    with av.open(io.BytesIO(ogg)) as container:
+        stream = container.streams.audio[0]
+        return sum(frame.samples for frame in container.decode(stream)) / stream.rate
+
+
+def turns_out(frames) -> list[CandidateTurnFrame]:  # type: ignore[no-untyped-def]
+    return [f for f in frames if isinstance(f, CandidateTurnFrame)]
+
+
+def test_a_whole_answer_with_thinking_pauses_is_one_request() -> None:
+    """The first real call: every short pause started a new request, 56 in 3 minutes (D74)."""
+    whisper = FakeWhisper("So every time I speak with upset customers, I listen first.")
+    frames = [
+        audio(1.0),  # before the turn: only the last PRE_ROLL_SECONDS are kept
+        UserStartedSpeakingFrame(),
+        audio(1.0),
+        VADUserStoppedSpeakingFrame(),  # a thinking pause inside the answer...
+        VADUserStartedSpeakingFrame(),  # ...and the candidate goes on
+        audio(1.0),
+        UserStoppedSpeakingFrame(),
+        SleepFrame(0.3),
+    ]
+    down, _ = asyncio.run(run_test(TurnTranscriber(transcribe=whisper.transcribe), frames_to_send=frames))
+    assert len(whisper.requests) == 1
+    assert abs(audio_seconds(whisper.requests[0]) - 2.5) < 0.05  # 0.5 s pre-roll + the 2 s answer
+    assert [f.text for f in turns_out(down)] == ["So every time I speak with upset customers, I listen first."]
+
+
+def test_turns_come_out_in_order_even_if_a_later_one_is_quicker() -> None:
+    whisper = FakeWhisper("First answer.", "Second answer.", delays=(0.3, 0.0))
+    frames = [
+        UserStartedSpeakingFrame(), audio(0.5), UserStoppedSpeakingFrame(),
+        UserStartedSpeakingFrame(), audio(0.5), UserStoppedSpeakingFrame(),
+        SleepFrame(0.8),
+    ]
+    down, _ = asyncio.run(run_test(TurnTranscriber(transcribe=whisper.transcribe), frames_to_send=frames))
+    assert [f.text for f in turns_out(down)] == ["First answer.", "Second answer."]
+
+
+def test_a_failed_transcription_is_reported_not_lost() -> None:
+    whisper = FakeWhisper("FAIL")
+    frames = [UserStartedSpeakingFrame(), audio(0.5), UserStoppedSpeakingFrame(), SleepFrame(0.3)]
+    down, _ = asyncio.run(run_test(TurnTranscriber(transcribe=whisper.transcribe), frames_to_send=frames))
+    (turn,) = turns_out(down)
+    assert turn.failed and turn.text == ""
+
+
+def test_transcribed_words_survive_an_interruption() -> None:
+    # The candidate speaking again interrupts, which drops queued frames: never these.
+    assert CandidateTurnFrame("my answer").interruptible is False
+
+
+def test_the_candidate_hears_a_request_to_repeat_when_transcription_failed() -> None:
+    engine = FakeEngine(EngineReply("Next question.", Phase.QUESTION, finished=False, agent_turn_id=7))
+    down, _ = asyncio.run(run_test(make_processor(engine), frames_to_send=[*turn_end("", failed=True), SleepFrame(0.1)]))
+    assert engine.heard == []
+    assert spoken(down) == [SORRY_DID_NOT_HEAR]
+
+
+def test_going_on_while_the_first_part_is_still_being_transcribed_joins_both_parts() -> None:
+    """The turn ended, the candidate went on before its words even arrived: still one answer."""
+    engine = SlowEngine(EngineReply("Next question.", Phase.QUESTION, finished=False, agent_turn_id=7))
+    frames = [
+        VADUserStoppedSpeakingFrame(),
+        UserStoppedSpeakingFrame(),  # turn 1 ends; its words are still being transcribed
+        VADUserStartedSpeakingFrame(),  # the candidate goes on
+        CandidateTurnFrame("I listened to her first"),  # turn 1's words arrive
+        VADUserStoppedSpeakingFrame(),
+        UserStoppedSpeakingFrame(),
+        CandidateTurnFrame("and then I called her back."),
+        SleepFrame(0.6),
+    ]
+    down, _ = asyncio.run(run_test(make_processor(engine), frames_to_send=frames))
+    assert engine.heard == ["I listened to her first", "and then I called her back."]
+    assert engine.continued[1] is engine.reply  # the first exchange is taken back and redone
+    assert spoken(down) == ["Next question."]

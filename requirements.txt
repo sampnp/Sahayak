@@ -22,6 +22,9 @@ pyyaml==6.0.4
 
 # Voice: Pipecat (WebRTC transport, Silero VAD, Groq Whisper STT, Kokoro TTS on CPU via ONNX)
 pipecat-ai[webrtc,silero,groq,kokoro]==1.18.0
+# PyAV (FFmpeg): compresses each answer to Ogg/Opus before speech-to-text (D74). Same version the
+# WebRTC transport already installs.
+av==19.0.2
 
 # Tests
 pytest==9.2.0

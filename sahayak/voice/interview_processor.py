@@ -1,9 +1,9 @@
 """A custom Pipecat processor that runs the SAME interview engine as the text chat.
 
 It sits between speech-to-text and text-to-speech:
-- collects the candidate's transcripts during their turn,
-- when the turn ends (a CandidateTurnEndedFrame, sent when Pipecat decides they finished),
-  sends the text to the engine,
+- notes when the candidate's turn ends (Pipecat's UserStoppedSpeakingFrame),
+- when that turn's words arrive (one CandidateTurnFrame per turn, from transcriber.py, in the
+  same order as the turns), sends them to the engine,
 - pushes the engine's reply to text-to-speech,
 - if the candidate keeps talking right after their turn ended (the agent was thinking, or had
   only just started to speak), treats it as the rest of the same answer (D73),
@@ -17,17 +17,14 @@ import asyncio
 import re
 import time
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
 
 from loguru import logger
 from pipecat.frames.frames import (
     BotStartedSpeakingFrame,
-    DataFrame,
     EndWorkerFrame,
     Frame,
-    InterimTranscriptionFrame,
-    TranscriptionFrame,
     TTSSpeakFrame,
+    UserStoppedSpeakingFrame,
     VADUserStartedSpeakingFrame,
     VADUserStoppedSpeakingFrame,
 )
@@ -35,6 +32,7 @@ from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
 from sahayak.interview.engine import EngineReply
 from sahayak.voice.latency import LatencyTracker, TurnLatency
+from sahayak.voice.transcriber import CandidateTurnFrame
 
 StartFunction = Callable[[], Awaitable[EngineReply]]
 # reply_to(text, earlier): earlier is the reply to the candidate's previous words when this text
@@ -51,6 +49,8 @@ MIN_WORDS_BEFORE_COMMA = 3
 # Speech that starts before the agent's reply is heard, or within this many seconds after it
 # starts, continues the candidate's answer: people who were cut off just keep talking (D73).
 CONTINUE_WINDOW_SECONDS = 2.0
+
+SORRY_DID_NOT_HEAR = "Sorry, I didn't catch that. Could you say it again?"
 
 
 def split_sentences(text: str) -> list[str]:
@@ -74,16 +74,6 @@ def speech_chunks(text: str) -> list[str]:
     return sentences
 
 
-@dataclass
-class CandidateTurnEndedFrame(DataFrame):
-    """Our marker: "the candidate finished their turn".
-
-    Why not Pipecat's UserStoppedSpeakingFrame? That is a *system* frame, and system frames
-    skip the queue, so it could arrive before the last transcript. This is a *data* frame,
-    so it always arrives after the transcripts that were sent before it.
-    """
-
-
 class InterviewProcessor(FrameProcessor):
     def __init__(
         self,
@@ -97,14 +87,16 @@ class InterviewProcessor(FrameProcessor):
         self._reply_to = reply_to
         self._save_latency = save_latency
         self._latency = LatencyTracker()
-        self._transcript_parts: list[str] = []
         self._last_agent_turn_id: int | None = None
         self._lock = asyncio.Lock()  # one candidate turn at a time
+        # Turns are numbered 1, 2, 3... Their words arrive later, in the same order (D74).
+        self._turns_ended = 0  # turns Pipecat has ended so far
+        self._turns_heard = 0  # turns whose words have arrived so far
         # For answers that continue after the turn ended (D73):
         self._last_reply: EngineReply | None = None  # the reply to the candidate's latest words
+        self._last_reply_turn: int | None = None  # ...and the turn it replies to
         self._awaiting_reply = False  # a turn ended and its reply hasn't been heard yet
         self._reply_heard_at: float | None = None  # when that reply's audio started
-        self._turn_number = 0  # counts the candidate's turns in this call
         self._continued_turn: int | None = None  # the turn the candidate went on talking after
         self._held_reply: EngineReply | None = None  # a reply kept back while they keep talking
         self.finished = False  # the call is ending
@@ -123,40 +115,44 @@ class InterviewProcessor(FrameProcessor):
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
 
-        if isinstance(frame, TranscriptionFrame):
-            # Keep the candidate's words. Never forward them: TTS would read them aloud.
-            self._transcript_parts.append(frame.text.strip())
+        if isinstance(frame, CandidateTurnFrame):
             self._latency.transcript_received()
-            return
-        if isinstance(frame, InterimTranscriptionFrame):
-            return
+            self._turns_heard += 1
+            self._on_candidate_turn(frame, self._turns_heard)
+            return  # never forward the candidate's words: TTS would read them aloud
 
         if isinstance(frame, VADUserStartedSpeakingFrame):
             self._candidate_started_speaking()
         elif isinstance(frame, VADUserStoppedSpeakingFrame):
             self._latency.vad_stopped()
-        elif isinstance(frame, CandidateTurnEndedFrame):
-            # Pipecat decided the candidate has finished speaking.
+        elif isinstance(frame, UserStoppedSpeakingFrame):
+            # Pipecat decided the candidate has finished; their words follow once transcribed.
             self._latency.turn_ended()
-            text = " ".join(part for part in self._transcript_parts if part)
-            self._transcript_parts = []
-            continues = self._continued_turn is not None and self._continued_turn == self._turn_number
-            if text and not self.finished:
-                self._turn_number += 1
-                self._awaiting_reply, self._reply_heard_at = True, None
-                # Run in the background so audio and interruptions keep flowing meanwhile.
-                self.create_task(self._handle_turn(text, self._turn_number, continues), name="interview_turn")
-            elif continues:
-                # A false start (a cough, the agent's own voice): say the reply we kept back.
-                self._continued_turn = None
-                self.create_task(self._speak_held_reply(), name="held_reply")
-            return  # our own marker: nothing further down needs it
+            self._turns_ended += 1
+            self._awaiting_reply, self._reply_heard_at = True, None
         elif isinstance(frame, BotStartedSpeakingFrame):
             if self._awaiting_reply and self._held_reply is None and self._reply_heard_at is None:
                 self._reply_heard_at = time.monotonic()
             await self._record_latency()
 
         await self.push_frame(frame, direction)
+
+    def _on_candidate_turn(self, frame: CandidateTurnFrame, number: int) -> None:
+        """The words of turn `number` have arrived."""
+        if self.finished:
+            return
+        continues = self._continued_turn == number - 1
+        if frame.text:
+            # Run in the background so audio and interruptions keep flowing meanwhile.
+            self.create_task(self._handle_turn(frame.text, number, continues), name="interview_turn")
+        elif continues:
+            # No words after the turn ended (a cough, the agent's own voice): say the reply kept back.
+            self.create_task(self._speak_held_reply(number), name="held_reply")
+        else:
+            if number == self._turns_ended:  # no newer turn is waiting for its reply
+                self._awaiting_reply = False
+            if frame.failed:  # the words are lost: ask for them again rather than say nothing
+                self.create_task(self._say(SORRY_DID_NOT_HEAR), name="sorry")
 
     def _candidate_started_speaking(self) -> None:
         """New speech. Right after a turn ended, it is the rest of the same answer (D73)."""
@@ -166,13 +162,15 @@ class InterviewProcessor(FrameProcessor):
             return
         heard_at = self._reply_heard_at
         if heard_at is None or time.monotonic() - heard_at <= CONTINUE_WINDOW_SECONDS:
-            self._continued_turn = self._turn_number  # Pipecat also stops the agent's voice
+            self._continued_turn = self._turns_ended  # Pipecat also stops the agent's voice
         self._awaiting_reply = False
 
     async def _handle_turn(self, text: str, number: int, continues: bool = False) -> None:
         async with self._lock:
             # Under the lock, so the reply to the earlier words is known by now.
-            earlier = self._last_reply if continues and self._last_reply and not self._last_reply.finished else None
+            last = self._last_reply
+            joinable = continues and self._last_reply_turn == number - 1 and last is not None and not last.finished
+            earlier = last if joinable else None
             if earlier is not None:
                 logger.info("The candidate kept talking: handling both parts as one answer")
                 self._held_reply = None  # replaced by the reply to the whole answer
@@ -182,14 +180,12 @@ class InterviewProcessor(FrameProcessor):
                 logger.exception("Interview engine failed during a voice turn")
                 # Nothing was saved for these words, so there is no exchange to continue: the
                 # older reply must not be taken back if the candidate goes on talking.
-                self._last_reply = None
-                await self.push_frame(
-                    TTSSpeakFrame("Sorry, I had a problem there. Could you say that again?", append_to_context=False)
-                )
+                self._last_reply, self._last_reply_turn = None, None
+                await self._say("Sorry, I had a problem there. Could you say that again?")
                 return
             self._latency.reply_ready()
             self._last_agent_turn_id = reply.agent_turn_id
-            self._last_reply = reply
+            self._last_reply, self._last_reply_turn = reply, number
             if self._continued_turn == number and not reply.finished:
                 self._held_reply = reply  # they are already talking again: wait to hear the rest
                 return
@@ -198,12 +194,18 @@ class InterviewProcessor(FrameProcessor):
                 self.completed_interview = True
                 await self._end_call()
 
-    async def _speak_held_reply(self) -> None:
+    async def _speak_held_reply(self, number: int) -> None:
         async with self._lock:
             reply, self._held_reply = self._held_reply, None
+            if self._last_reply_turn == number - 1:
+                self._last_reply_turn = number  # it still answers the candidate's latest words
             if reply is not None and not self.finished:
-                self._awaiting_reply, self._reply_heard_at = True, None
+                if number == self._turns_ended:
+                    self._awaiting_reply, self._reply_heard_at = True, None
                 await self._speak(reply.text)
+
+    async def _say(self, text: str) -> None:
+        await self.push_frame(TTSSpeakFrame(text, append_to_context=False))
 
     async def _speak(self, text: str) -> None:
         # Kokoro renders a whole text before playing it, so one frame per chunk means the

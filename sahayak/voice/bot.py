@@ -1,6 +1,7 @@
 """The voice pipeline for one candidate, built with Pipecat.
 
-    browser mic -> VAD (Silero) -> speech-to-text (Groq Whisper) -> user turn detection
+    browser mic -> VAD (Silero) -> user turn detection (Smart Turn)
+      -> speech-to-text of the whole turn (Groq Whisper, one request per answer, D74)
       -> InterviewProcessor (our interview engine) -> text-to-speech (Kokoro, local CPU)
       -> browser speaker -> recorder
 
@@ -21,9 +22,7 @@ from pipecat.pipeline.runner import PipelineRunner
 from pipecat.pipeline.task import PipelineParams, PipelineTask
 from pipecat.processors.audio.audio_buffer_processor import AudioBufferProcessor
 from pipecat.processors.audio.vad_processor import VADProcessor
-from pipecat.services.groq.stt import GroqSTTService
 from pipecat.services.kokoro.tts import KokoroTTSService
-from pipecat.transcriptions.language import Language
 from pipecat.transports.base_transport import TransportParams
 from pipecat.transports.smallwebrtc.connection import SmallWebRTCConnection
 from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
@@ -45,10 +44,11 @@ from sahayak.llm import get_llm
 from sahayak.models import Candidate, Turn
 from sahayak.retrieval import get_embedder
 from sahayak.scoring.service import score_candidate_in_background
-from sahayak.voice.interview_processor import CandidateTurnEndedFrame, InterviewProcessor
+from sahayak.voice.interview_processor import InterviewProcessor
 from sahayak.voice.latency import TurnLatency
 from sahayak.voice.recording import append_wav
-from sahayak.voice.speech import stt_config_for
+from sahayak.voice.speech import stt_config_for, whisper_transcriber
+from sahayak.voice.transcriber import TurnTranscriber
 
 ALREADY_FINISHED = "This interview is already finished. Thank you, a recruiter will get back to you."
 
@@ -126,11 +126,16 @@ def turn_stop_strategy(settings: Settings) -> BaseUserTurnStopStrategy:
     finished. "...and that solved it." ends the turn quickly; "so I... like..." doesn't, and the
     agent waits up to VOICE_MAX_PAUSE_SECONDS of silence.
     timer: a fixed VOICE_END_OF_TURN_SECONDS of silence (D32).
+
+    Both decide from the sound alone (wait_for_transcript=False): the words are transcribed
+    after the turn ends, in one request (D74).
     """
     if settings.voice_turn_detection == "timer":
-        return SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=settings.voice_end_of_turn_seconds)
+        return SpeechTimeoutUserTurnStopStrategy(
+            user_speech_timeout=settings.voice_end_of_turn_seconds, wait_for_transcript=False
+        )
     analyzer = LocalSmartTurnAnalyzerV3(params=SmartTurnParams(stop_secs=settings.voice_max_pause_seconds))
-    return TurnAnalyzerUserTurnStopStrategy(turn_analyzer=analyzer)
+    return TurnAnalyzerUserTurnStopStrategy(turn_analyzer=analyzer, wait_for_transcript=False)
 
 
 # ---------- The pipeline ----------
@@ -143,19 +148,13 @@ async def run_voice_interview(connection: SmallWebRTCConnection, candidate_id: i
         params=TransportParams(audio_in_enabled=True, audio_out_enabled=True),
     )
     vad = VADProcessor(vad_analyzer=SileroVADAnalyzer(params=VADParams(stop_secs=settings.vad_stop_seconds)))
-    stt = GroqSTTService(
-        api_key=settings.stt_api_key.get_secret_value() if settings.stt_api_key else "",
-        base_url=stt_config.base_url,
-        settings=GroqSTTService.Settings(
-            model=stt_config.model,
-            language=Language(stt_config.language) if stt_config.language else None,
-        ),
-    )
     # Start of turn: the VAD hears speech (this also interrupts the agent if it is talking).
     # End of turn: see turn_stop_strategy (thinking pauses must not cut people off).
     user_turns = UserTurnProcessor(
         user_turn_strategies=UserTurnStrategies(start=[VADUserTurnStartStrategy()], stop=[turn_stop_strategy(settings)])
     )
+    # After the turn ends, the whole answer goes to Whisper in one request (D74).
+    stt = TurnTranscriber(transcribe=whisper_transcriber(stt_config, settings))
     interview = InterviewProcessor(
         start_interview=lambda: asyncio.to_thread(_start_sync, candidate_id),
         reply_to=lambda text, earlier: asyncio.to_thread(_reply_sync, candidate_id, text, earlier),
@@ -172,13 +171,8 @@ async def run_voice_interview(connection: SmallWebRTCConnection, candidate_id: i
     )
     recorder = AudioBufferProcessor()  # mono mix of candidate and agent audio
 
-    pipeline = Pipeline([transport.input(), vad, stt, user_turns, interview, tts, transport.output(), recorder])
+    pipeline = Pipeline([transport.input(), vad, user_turns, stt, interview, tts, transport.output(), recorder])
     task = PipelineTask(pipeline, params=PipelineParams(enable_metrics=True))
-
-    @user_turns.event_handler("on_user_turn_stopped")
-    async def on_user_turn_stopped(processor, _strategy) -> None:  # type: ignore[no-untyped-def]
-        # Sent as a data frame so it arrives after this turn's transcripts (see CandidateTurnEndedFrame).
-        await processor.push_frame(CandidateTurnEndedFrame())
 
     @transport.event_handler("on_client_connected")
     async def on_client_connected(_transport, _client) -> None:  # type: ignore[no-untyped-def]

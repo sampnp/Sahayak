@@ -58,6 +58,9 @@ class Settings(BaseSettings):
     stt_base_url: str = "https://api.groq.com/openai/v1"
     stt_model: str = "whisper-large-v3-turbo"
     stt_language: str = "en"  # English mode: tell Whisper the language (faster, more accurate)
+    # One request per candidate answer (D74). A candidate is waiting, so fail fast like live LLM calls.
+    stt_timeout_seconds: float = 15.0
+    stt_max_retries: int = 2
     # Bilingual mode (Hindi/English/Hinglish). Point these at your own fine-tuned model later;
     # no code changes needed. An empty language lets the model detect it.
     stt_model_bilingual: str = "whisper-large-v3-turbo"

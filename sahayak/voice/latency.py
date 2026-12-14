@@ -3,19 +3,20 @@
 Timeline of one turn (all times from time.perf_counter(), a precise clock for durations):
 
     candidate stops talking -> VAD "stopped" (t_vad_stop)
-        -> transcript arrives (t_transcript)            STT time    = t_transcript - t_vad_stop
-        -> end-of-turn wait ends (t_turn_end)
-        -> engine finished the reply (t_reply)          LLM time    = t_reply - t_turn_end
+        -> end-of-turn decision (t_turn_end)            (Smart Turn, or the longest thinking pause)
+        -> the whole answer is transcribed (t_transcript)  STT time = t_transcript - t_turn_end
+        -> engine finished the reply (t_reply)          LLM time    = t_reply - t_transcript
         -> first agent audio plays (t_audio)            TTS time    = t_audio - t_reply
-    Total = t_audio - t_vad_stop. It also includes the patient-listening wait,
-    which runs at the same time as speech-to-text.
+    Total = t_audio - t_vad_stop. It also includes the end-of-turn wait (total - STT - LLM - TTS).
+    Speech-to-text runs once per turn, after the turn ends (D74).
 
 It starts at the VAD's "stopped", which comes VAD_STOP_SECONDS after the candidate really went
 quiet, and ends when audio leaves the server.
 
-Once the turn has ended, later VAD and transcript events are ignored until the next turn: if the
-candidate starts talking again while the agent is thinking, those belong to the next turn, not
-this one (the first real call showed negative and too-small numbers without this, D73). The voice page measures the full wait the
+Once the turn has ended, later VAD stops are ignored until the next turn: if the candidate starts
+talking again while the agent is thinking, that belongs to the next turn, not this one (the first
+real call showed negative and too-small numbers without this, D73). The transcript only counts
+after the turn ended: one from an earlier turn arriving late is not this turn's. The voice page measures the full wait the
 candidate feels, in the browser (D67, Turn.latency_browser_ms).
 """
 
@@ -25,7 +26,7 @@ from dataclasses import dataclass
 
 @dataclass
 class TurnLatency:
-    stt_ms: float | None  # None when it can't be told (the last speech gave no transcript)
+    stt_ms: float | None  # None only in rows saved before D74, when it couldn't always be told
     llm_ms: float
     tts_ms: float
     total_ms: float
@@ -54,7 +55,7 @@ class LatencyTracker:
             self.t_vad_stop = time.perf_counter()
 
     def transcript_received(self) -> None:
-        if not self.turn_closed:
+        if self.turn_closed and self.t_transcript is None:
             self.t_transcript = time.perf_counter()
 
     def turn_ended(self) -> None:
@@ -71,10 +72,8 @@ class LatencyTracker:
             return None  # e.g. the greeting, which doesn't follow a candidate turn
         t_vad_stop, t_transcript, t_turn_end, t_reply = marks  # type: ignore[misc]
         result = TurnLatency(
-            # The last bit of speech may give no transcript (a cough, a breath): then the newest
-            # transcript is older than the VAD stop and the speech-to-text time is unknown.
-            stt_ms=(t_transcript - t_vad_stop) * 1000 if t_transcript >= t_vad_stop else None,
-            llm_ms=(t_reply - t_turn_end) * 1000,
+            stt_ms=(t_transcript - t_turn_end) * 1000,
+            llm_ms=(t_reply - t_transcript) * 1000,
             tts_ms=(now - t_reply) * 1000,
             total_ms=(now - t_vad_stop) * 1000,
         )
