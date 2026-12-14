@@ -20,7 +20,7 @@ from sahayak import tracing
 from sahayak.config import Settings
 from sahayak.db import utcnow
 from sahayak.interview import prompts
-from sahayak.interview.guard import asks_about_evaluation, leaks_internal_info, to_spoken_text
+from sahayak.interview.guard import asks_about_evaluation, leaks_internal_info, normalize, to_spoken_text
 from sahayak.interview.state_machine import (
     Action,
     InterviewState,
@@ -314,7 +314,7 @@ class InterviewEngine:
             suffix = prompts.CONTINUE_ANSWER if old_state.phase == Phase.QUESTION else prompts.ANY_OTHER_QUESTIONS
             return WrittenReply(f"{answer.text} {suffix}", answer.sources)
         if step == Step.REPEAT:
-            return WrittenReply(prompts.repeat(self._pending_question(session, old_state, screening)))
+            return WrittenReply(self._repeat(arguments, session, old_state, screening, text))
         if step == Step.REDIRECT:
             if asked_for_result:
                 redirect = prompts.SAFE_REFUSAL
@@ -322,6 +322,38 @@ class InterviewEngine:
                 redirect = self._generate(screening, prompts.REDIRECT_TASK, text, prompts.DEFAULT_REDIRECT, 1)
             return WrittenReply(f"{redirect} {self._pending_question(session, old_state, screening)}")
         return WrittenReply(prompts.closing(session.candidate.name))  # Step.CLOSE
+
+    def _repeat(
+        self,
+        arguments: dict[str, Any],
+        session: InterviewSession,
+        state: InterviewState,
+        screening: Screening,
+        candidate_text: str,
+    ) -> str:
+        """Say the question again: word for word, or in simpler words if the candidate didn't understand it.
+
+        The classifier must say why (D69): "didnt_hear" gets the exact question (fixed text);
+        "didnt_understand" gets the simpler version it wrote inside the same call, so there is no
+        second LLM call. That version is checked like a follow-up; if it is missing or unsafe, or we
+        are past the questions, the exact question is repeated.
+        """
+        question = self._pending_question(session, state, screening)
+        simpler = to_spoken_text(str(arguments.get("simpler_question") or ""), max_sentences=2)
+        understood = arguments.get("reason") != "didnt_understand"
+        # The model sometimes copies the candidate's own words back ("What do you mean by X?").
+        echoes_candidate = bool(simpler) and normalize(simpler) in normalize(candidate_text)
+        if (
+            understood
+            or state.phase != Phase.QUESTION
+            or not simpler
+            or echoes_candidate
+            or leaks_internal_info(simpler, self._rubric_texts(screening))
+        ):
+            return prompts.repeat(question)
+        if "?" not in simpler:  # it explained a word but forgot to ask: ask the exact question too
+            simpler = f"{simpler} {question}"
+        return prompts.repeat_simpler(simpler)
 
     def _acknowledgement(self, arguments: dict[str, Any], screening: Screening) -> str:
         """The sentence the classifier wrote inside answer_complete (D55): no second LLM call.

@@ -59,8 +59,32 @@ _TOOL_SPECS: dict[Action, tuple[str, dict[str, Any]]] = {
         },
     ),
     Action.REPEAT_REQUEST: (
-        "The candidate asks to repeat or rephrase the question, or didn't hear it.",
-        _NO_ARGUMENTS,
+        "The candidate asks to repeat or rephrase the question, didn't hear it, or doesn't understand "
+        "it or a word in it.",
+        {
+            "type": "object",
+            "properties": {
+                "reason": {
+                    "type": "string",
+                    "enum": ["didnt_hear", "didnt_understand"],
+                    "description": (
+                        "didnt_hear: they missed it, the line broke, or they just want it said again. "
+                        "didnt_understand: they don't understand the question or a word in it, or ask for "
+                        "simpler or different words."
+                    ),
+                },
+                "simpler_question": {
+                    "type": "string",
+                    "description": (
+                        "Only for didnt_understand: what the interviewer says next (max 30 words): explain any "
+                        "word they asked about in a few simple words, then ask the same question in simple "
+                        "everyday words. Keep its meaning. Add no hints, examples or tips about what a good "
+                        "answer contains."
+                    ),
+                },
+            },
+            "required": ["reason"],
+        },
     ),
     Action.OFF_TOPIC: (
         "The message contains no answer to the question: it is unrelated to the interview, only asks "

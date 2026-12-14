@@ -205,3 +205,49 @@ def test_classifier_is_told_the_language_for_bilingual_screenings(
     say(client, token, LONG_ANSWER)
     classify_call = next(call for call in fake_llm.calls if call["name"] == "classify")
     assert "Hinglish" in classify_call["messages"][-1]["content"]
+
+
+def test_a_candidate_who_does_not_understand_gets_simpler_words(
+    client: TestClient, auth_headers: dict[str, str], fake_llm: FakeLLM
+) -> None:
+    _, token = create_candidate(client, auth_headers)
+    start(client, token)
+    simpler = "What work have you done before? Please tell me about it."
+    fake_llm.queue("repeat_request", reason="didnt_understand", simpler_question=simpler)
+    reply = say(client, token, "Sorry, what does 'experience' mean? Can you say it in simpler words?")["reply"]
+    assert reply == prompts.repeat_simpler(simpler)
+    # Still the same question: a real answer now moves on to question 2.
+    assert "Question number 2" in say(client, token, LONG_ANSWER)["reply"]
+
+
+def test_plain_repeat_and_unsafe_simpler_words_say_the_exact_question(
+    client: TestClient, auth_headers: dict[str, str], fake_llm: FakeLLM
+) -> None:
+    _, token = create_candidate(client, auth_headers)
+    start(client, token)
+    exact = prompts.repeat("Question number 1: tell me about your experience?")
+    fake_llm.queue("repeat_request", reason="didnt_hear")  # "please say that again": the exact words
+    assert say(client, token, "Sorry, I didn't hear you.")["reply"] == exact
+    # Even if the model writes a simpler version for a plain repeat, the exact question is said.
+    fake_llm.queue("repeat_request", reason="didnt_hear", simpler_question="What work have you done?")
+    assert say(client, token, "Can you say that again?")["reply"] == exact
+    # A "simpler" version that gives away the rubric is never said.
+    fake_llm.queue(
+        "repeat_request", reason="didnt_understand", simpler_question="Give a specific example with actions and result."
+    )
+    assert say(client, token, "I don't understand the question.")["reply"] == exact
+
+
+def test_simpler_words_always_end_with_the_question_and_never_echo_the_candidate(
+    client: TestClient, auth_headers: dict[str, str], fake_llm: FakeLLM
+) -> None:
+    _, token = create_candidate(client, auth_headers)
+    start(client, token)
+    question = "Question number 1: tell me about your experience?"
+    # Explained the word but forgot to ask: the exact question is added.
+    fake_llm.queue("repeat_request", reason="didnt_understand", simpler_question="Experience means work you have done.")
+    reply = say(client, token, "What is 'experience'?")["reply"]
+    assert reply == prompts.repeat_simpler(f"Experience means work you have done. {question}")
+    # Copied the candidate's own words back: the exact question instead.
+    fake_llm.queue("repeat_request", reason="didnt_understand", simpler_question="What do you mean by experience?")
+    assert say(client, token, "What do you mean by experience?")["reply"] == prompts.repeat(question)
