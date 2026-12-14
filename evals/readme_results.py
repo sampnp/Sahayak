@@ -57,6 +57,11 @@ def results_markdown() -> str:
             "[details](evals/results/human_agreement.md)): exact agreement "
             f"{h['exact']:.0%}, within one point {h['within_one']:.0%}, quadratic weighted kappa {kappa}.",
         ]
+        if "baseline_exact" in h:
+            lines[-1] += (
+                f" For comparison, a judge that always gave {h['baseline_score']} would agree exactly "
+                f"{h['baseline_exact']:.0%} of the time (most of these simulated answers are strong)."
+            )
     else:
         lines += ["", "**AI judge vs a human:** waiting for human labels (`python -m evals.human_agreement`)."]
     return "\n".join(lines)

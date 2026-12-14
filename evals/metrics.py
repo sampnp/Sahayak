@@ -15,6 +15,18 @@ def within_one(a: list[int], b: list[int]) -> float:
     return float(np.mean(np.abs(np.array(a) - np.array(b)) <= 1))
 
 
+def constant_baseline(human: list[int]) -> tuple[int, float, float]:
+    """A fake judge that always gives the human's most common score.
+
+    When most answers get the same score, agreement looks high even for a judge that never reads
+    the answers. Real agreement only means something if it beats this.
+    Returns (that score, its exact agreement, its within-one agreement).
+    """
+    most_common = max(SCORES, key=human.count)
+    constant = [most_common] * len(human)
+    return most_common, exact_agreement(constant, human), within_one(constant, human)
+
+
 def confusion_matrix(a: list[int], b: list[int], scores: list[int] = SCORES) -> np.ndarray:
     """Counts: row = score in a, column = score in b."""
     matrix = np.zeros((len(scores), len(scores)))

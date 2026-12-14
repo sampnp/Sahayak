@@ -223,3 +223,18 @@ def test_report_keeps_held_out_results_out_of_the_main_numbers() -> None:
     assert "| **Held-out** (1 of 7) | 1 | 1/1 (100%) | 1 |" in report
     assert "| normal_nervous | held-out |" in report
     assert "not run yet" in held_out_line([], 7)
+
+
+def test_constant_baseline_shows_how_much_agreement_a_lazy_judge_gets() -> None:
+    from evals.metrics import constant_baseline
+
+    # 3 of 4 human scores are 5, so "always 5" already agrees 75% of the time.
+    assert constant_baseline([5, 5, 5, 2]) == (5, 0.75, 0.75)
+
+
+def test_human_report_shows_the_baseline_and_score_spread() -> None:
+    from evals.human_agreement import build_report
+
+    report = build_report([("a", 1, 5, 5), ("a", 2, 5, 5), ("b", 1, 4, 2)])
+    assert "a judge that always gives 5 | exact 67%" in report
+    assert "Human scores: 1: 0, 2: 1, 3: 0, 4: 0, 5: 2" in report

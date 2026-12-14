@@ -24,7 +24,14 @@ from pathlib import Path
 from typing import Any
 
 from evals.common import EVALS_DIR, RESULTS_DIR, load_runs, transcript_for_judge
-from evals.metrics import SCORES, confusion_matrix, exact_agreement, weighted_kappa, within_one
+from evals.metrics import (
+    SCORES,
+    confusion_matrix,
+    constant_baseline,
+    exact_agreement,
+    weighted_kappa,
+    within_one,
+)
 
 LABELS_PATH = EVALS_DIR / "human_labels.csv"
 REPORT_PATH = RESULTS_DIR / "human_agreement.md"
@@ -91,6 +98,8 @@ def build_report(pairs: list[tuple[str, int, int, int]]) -> str:
     human = [pair[3] for pair in pairs]
     kappa = weighted_kappa(ai, human)
     matrix = confusion_matrix(ai, human)
+    base_score, base_exact, base_within = constant_baseline(human)
+    spread = ", ".join(f"{s}: {human.count(s)}" for s in SCORES)
     lines = [
         "# AI judge vs human scores",
         "",
@@ -104,8 +113,13 @@ def build_report(pairs: list[tuple[str, int, int, int]]) -> str:
         f"| Weighted Cohen's kappa (quadratic) | {'n/a' if kappa != kappa else f'{kappa:.2f}'} |",
         f"| Average AI score | {sum(ai) / len(ai):.2f} |",
         f"| Average human score | {sum(human) / len(human):.2f} |",
+        f"| Baseline: a judge that always gives {base_score} | exact {base_exact:.0%}, within one {base_within:.0%} |",
         "",
         "Kappa: 1 = perfect, 0 = no better than chance. Above 0.6 is usually called substantial agreement.",
+        "",
+        f"Human scores: {spread}. These answers come from simulated (AI-played) candidates and most of them are "
+        "strong, so agreement is only meaningful where it beats the baseline above. Kappa is also less "
+        "reliable when almost every answer gets the same score.",
         "",
         "## Confusion matrix (rows = AI score, columns = human score)",
         "",
@@ -131,11 +145,14 @@ def compare() -> str:
     REPORT_PATH.write_text(build_report(pairs), encoding="utf-8")
     ai, human = [pair[2] for pair in pairs], [pair[3] for pair in pairs]
     kappa = weighted_kappa(ai, human)
+    base_score, base_exact, _ = constant_baseline(human)
     summary = {
         "answers": len(pairs),
         "exact": exact_agreement(ai, human),
         "within_one": within_one(ai, human),
         "kappa": None if math.isnan(kappa) else kappa,
+        "baseline_score": base_score,
+        "baseline_exact": base_exact,
     }
     SUMMARY_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     from evals.readme_results import update_readme
