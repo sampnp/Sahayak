@@ -89,7 +89,7 @@ flowchart LR
 
 **Evidence quotes:** 204/204 (100%) of the quotes in saved reports are the candidate's exact words; on its first try the judge got 4/90 (4%) wrong, all caught by the code check; after one retry, 0 still wrong and removed.
 
-**AI judge vs a human:** waiting for human labels (`python -m evals.human_agreement`).
+**AI judge vs a human** (66 answers scored blind; [details](evals/results/human_agreement.md)): exact agreement 70%, within one point 94%, quadratic weighted kappa 0.73. For comparison, a judge that always gave 5 would agree exactly 68% of the time (most of these simulated answers are strong).
 <!-- RESULTS:END -->
 
 **Voice latency** (real browser test, 13 turns, end of the candidate's speech → first audio of the reply):
