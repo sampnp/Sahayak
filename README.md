@@ -101,7 +101,7 @@ flowchart LR
 | Text-to-speech to first audio (Kokoro, CPU) | 844 ms | 2272 ms |
 | **Total** (includes the 1 s "patient listening" pause) | **3405 ms** | **4050 ms** |
 
-That test was before two speed-ups, each measured on its own: a normal answer now needs one LLM call instead of two (engine 1160 → 787 ms median, [D55](docs/DECISIONS.md)), and a long first sentence is split at a comma so audio starts sooner (first audio 1.3–1.8 s → 0.5–1.2 s on long first sentences, [D56](docs/DECISIONS.md)). Since D67 the voice page also measures the full wait in the candidate's browser (microphone quiet → reply audible); `python -m scripts.latency_report` shows it next to the server steps. In a scripted check with a synthetic voice it was 0.56–0.83 s more than the server's total; a new real browser test is still to do.
+That test was before two speed-ups, each measured on its own: a normal answer now needs one LLM call instead of two (engine 1160 → 787 ms median, [D55](docs/DECISIONS.md)), and a long first sentence is split at a comma so audio starts sooner (first audio 1.3–1.8 s → 0.5–1.2 s on long first sentences, [D56](docs/DECISIONS.md)). Since D67 the voice page also measures the full wait in the candidate's browser (microphone quiet → reply audible); `python -m scripts.latency_report` shows it next to the server steps. In a scripted check with a synthetic voice it was 0.56–0.83 s more than the server's total. The first real browser test (14 Dec 2026, 7 turns) measured a median of 4.4 s (p95 5.3 s). That call also showed the agent cutting a thinking candidate off mid-sentence; end-of-turn detection now uses the Smart Turn model and joins answers that continue ([D73](docs/DECISIONS.md)), and a new real call is still to do.
 
 ## Quick start (Windows)
 
@@ -147,7 +147,7 @@ The full list, with alternatives and reasons, is in **[docs/DECISIONS.md](docs/D
 
 - **Telephony:** let candidates call in by phone (Pipecat supports telephony transports).
 - **Bilingual speech model:** plug in my own fine-tuned Hinglish speech-to-text model through the existing `STT_MODEL_BILINGUAL` / `STT_BASE_URL_BILINGUAL` settings.
-- A shorter or adaptive end-of-turn wait (the largest remaining part of the voice delay), tested with real candidates so it doesn't cut people off.
+- More real voice tests of the Smart Turn end-of-turn detection (D73) with different speakers, accents and Hinglish, to tune the maximum pause.
 - Calibrate the judge with more human-labelled answers.
 
 ## Project docs

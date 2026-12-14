@@ -17,6 +17,7 @@ installed package (and, where that was empty, its licence file or project page).
 | Kokoro-82M (`kokoro-v1.0.onnx`) | Text-to-speech | Locally, on the CPU | Apache-2.0 |
 | BAAI `bge-small-en-v1.5` (Qdrant's ONNX version) | Embeddings for JD/FAQ search | Locally | MIT |
 | Silero VAD (inside Pipecat) | Detecting speech and silence | Locally | MIT |
+| Smart Turn v3.2 (inside Pipecat) | Deciding when the candidate has finished speaking (D73) | Locally | BSD-2-Clause (ships in the `pipecat-ai` package) |
 
 The Groq models are used through Groq's API, so Groq's terms of service apply to that use as well.
 

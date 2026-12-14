@@ -56,8 +56,8 @@ This guide explains every file, follows one request through the system, and ends
 | `LICENSE`, `docs/LICENSES.md` | MIT licence for our code; what each model and library allows, with the GPL note for voice | Others may legally reuse the code; we know what we depend on (D72) | Whole project |
 | `docs/DEMO_SCRIPT.md` | Shot list and lines for a 90-second demo video | Makes recording the README demo video easy | — |
 | `tests/test_seed.py`, `tests/test_tracing.py` | Seed works and is repeatable; tracing is a no-op without keys | Safety nets | Seed, tracing |
-| `sahayak/voice/bot.py` | Builds the Pipecat pipeline for one candidate and runs it; saves latency, the recording, then starts scoring | The voice "glue": audio in → text → engine → speech out | Pipecat, engine, database |
-| `sahayak/voice/interview_processor.py` | Custom Pipecat processor: collects transcripts, calls the engine at the end of the turn, speaks the reply sentence by sentence (a long first sentence split at a comma, so audio starts sooner), ends the call | Interview logic stays in one place (the engine) | Engine (via bot.py), TTS |
+| `sahayak/voice/bot.py` | Builds the Pipecat pipeline for one candidate and runs it (with Smart Turn end-of-turn detection, D73); saves latency, the recording, then starts scoring | The voice "glue": audio in → text → engine → speech out | Pipecat, engine, database |
+| `sahayak/voice/interview_processor.py` | Custom Pipecat processor: collects transcripts, calls the engine at the end of the turn, speaks the reply sentence by sentence (a long first sentence split at a comma, so audio starts sooner), joins an answer that continues after the agent started replying (D73), ends the call | Interview logic stays in one place (the engine) | Engine (via bot.py), TTS |
 | `sahayak/voice/latency.py` | Timestamps each step of a turn and computes STT / LLM / TTS / total milliseconds | Measures how fast the voice agent responds | Interview processor |
 | `sahayak/voice/speech.py` | Picks the speech-to-text model, URL and language for English or bilingual screenings | Lets a custom Hinglish model plug in via `.env` | `bot.py` |
 | `sahayak/voice/recording.py` | Writes the recorded audio to a WAV file | The recruiter can listen to the interview | `bot.py` |
@@ -142,8 +142,8 @@ Streamlit re-runs the whole page script from top to bottom every time the user c
 3. When the browser connects, the processor calls `engine.start()` and the greeting is spoken by Kokoro.
 4. The candidate talks. **Silero VAD** marks speech start/stop. If the agent was talking, the turn start causes an **interruption** and the agent goes quiet.
 5. **Groq Whisper** turns each speech segment into text (`TranscriptionFrame`).
-6. Pipecat's **turn processor** waits `VOICE_END_OF_TURN_SECONDS` of silence. If the candidate continues, it's the same turn; otherwise it sends our `CandidateTurnEndedFrame`.
-7. The **InterviewProcessor** joins the turn's transcripts and calls `engine.handle_message()` in a worker thread: exactly the same code as the text chat (classify → state machine → reply → save turns).
+6. Pipecat's **turn processor** decides when the candidate has finished. By default the **Smart Turn** model listens to how the speech ends: a finished sentence ends the turn quickly, a mid-sentence pause waits up to `VOICE_MAX_PAUSE_SECONDS` (D73). Then it sends our `CandidateTurnEndedFrame`.
+7. The **InterviewProcessor** joins the turn's transcripts and calls `engine.handle_message()` in a worker thread: exactly the same code as the text chat (classify → state machine → reply → save turns). If the candidate starts talking again before the reply is heard (or within 2 s of it starting), the reply to the first half is dropped, the engine takes that exchange back, and both halves are handled as one answer (D73).
 8. The reply is split into sentences (a long first sentence also at a comma, D56) and sent to **Kokoro TTS**; the first piece starts playing while the rest is rendered. When the first audio plays, the latency of the turn is saved. In the browser, the voice page notices the moment the agent's voice becomes audible and sends `POST /voice/<token>/latency` with how long the candidate waited since their microphone went quiet (D67).
 9. After the closing message, the call ends, the **recording** is saved, and **scoring** runs, the same as for text.
 
@@ -181,6 +181,7 @@ Streamlit re-runs the whole page script from top to bottom every time the user c
 | **Rubric** | What a 1, 3 and 5 answer looks like for each question. Written by the recruiter; never shown to the candidate. |
 | **Hallucination** | The LLM stating something that isn't true or isn't in its sources. Checked by quote verification (scoring) and the grounding eval (role answers). |
 | **VAD** (Voice Activity Detection) | Detects when someone starts and stops speaking. Silero VAD, a small local model. |
+| **Smart Turn** | A small audio model (bundled with Pipecat, runs locally) that predicts whether the candidate has finished their sentence, so the agent doesn't reply during a thinking pause (D73). |
 | **STT** (Speech-to-Text) | Turns audio into text. Groq Whisper (`whisper-large-v3-turbo`). |
 | **TTS** (Text-to-Speech) | Turns text into audio. Kokoro, a free local model running on the CPU. |
 | **WebRTC** | The browser standard for real-time audio and video between two computers. Sahayak uses Pipecat's SmallWebRTC transport: the browser sends an "offer" describing its audio, the server sends an "answer", then audio flows directly. |
@@ -241,7 +242,7 @@ Streamlit re-runs the whole page script from top to bottom every time the user c
 **Voice**
 
 13. **How does the voice agent know the candidate has finished speaking?**
-    Silero VAD detects silence after 0.2 s, but a person thinking mid-answer also pauses. So Pipecat's turn processor waits a further `VOICE_END_OF_TURN_SECONDS` (1.0 s) of silence before ending the turn; if the candidate keeps talking, it's the same turn. This "patient listening" setting trades a bit of latency for not cutting people off.
+    Silero VAD detects silence after 0.2 s, but a person thinking mid-answer also pauses. The first version simply waited a further 1.0 s of silence (D32). The first real voice test showed that wasn't enough: a fresher thinking aloud ("so I... like...") was cut off mid-sentence. Now Pipecat's **Smart Turn** model, a small audio model that runs locally, listens to the end of the speech and predicts whether the sentence is finished, from the words and the intonation. Finished → the agent replies quickly; unfinished → it waits up to 3 s of silence. And if the agent still starts replying too early and the candidate keeps talking, the two halves are joined into one answer (D73).
 
 14. **How are interruptions handled?**
     If the candidate starts speaking while the agent is talking, the VAD start-of-turn strategy interrupts the pipeline: the agent's audio stops and the new turn is processed.
