@@ -1,5 +1,6 @@
+# The packages we chose, each pinned. Install from requirements.lock instead: it also pins the
+# packages these depend on (D71). After editing this file, regenerate the lock (see its header).
 # Core app: API, database, auth, LLM, retrieval, tracing, dashboard.
-# Install: uv pip install -r requirements.txt   (or: pip install -r requirements.txt)
 fastapi==0.165.2
 uvicorn[standard]==0.56.0
 pydantic==2.14.4

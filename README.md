@@ -109,7 +109,7 @@ That test was before two speed-ups, each measured on its own: a normal answer no
 git clone https://github.com/sampnp/Sahayak.git sahayak
 cd sahayak
 uv venv --python 3.12 .venv
-uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+uv pip install --python .venv\Scripts\python.exe -r requirements.lock
 copy .env.example .env      # paste your free Groq key into LLM_API_KEY and STT_API_KEY
 .venv\Scripts\python -m scripts.check_llm
 .venv\Scripts\python -m scripts.seed_demo

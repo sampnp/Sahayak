@@ -29,7 +29,7 @@ Python 3.12, FastAPI, Pydantic v2 with pydantic-settings, SQLAlchemy 2.0 with Al
 
 ## Commands
 Run from C:\projects\sahayak. The virtual environment is .venv (Python 3.12, created with uv).
-- Install: `uv pip install --python .venv\Scripts\python.exe -r requirements.txt`
+- Install: `uv pip install --python .venv\Scripts\python.exe -r requirements.lock` (exact versions; after changing requirements.txt, regenerate the lock: see its header)
 - Check LLM key: `.venv\Scripts\python -m scripts.check_llm`
 - Tests: `.venv\Scripts\python -m pytest`
 - Run the API: `.venv\Scripts\python -m uvicorn sahayak.api.main:app --reload` (docs at http://localhost:8000/docs)

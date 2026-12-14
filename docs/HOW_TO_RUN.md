@@ -30,7 +30,7 @@ cd C:\projects
 git clone https://github.com/sampnp/Sahayak.git sahayak
 cd sahayak
 uv venv --python 3.12 .venv
-uv pip install --python .venv\Scripts\python.exe -r requirements.txt
+uv pip install --python .venv\Scripts\python.exe -r requirements.lock
 ```
 
 ### 2. Add your key

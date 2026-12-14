@@ -1,0 +1,522 @@
+# Exact versions of every package (including the packages our packages depend on), so an install
+# today and in a year gives the same, tested set. Made from requirements.txt with:
+#   uv pip compile requirements.txt --universal --python-version 3.12 -o requirements.lock
+# (--universal: one file for Windows, Linux and macOS). Edit requirements.txt, then re-run that (D71).
+# Install: uv pip install -r requirements.lock   (or: pip install -r requirements.lock)
+aiofiles==25.1.0
+    # via
+    #   pipecat-ai
+aiohappyeyeballs==2.7.1
+    # via
+    #   aiohttp
+aiohttp==3.14.5
+    # via
+    #   pipecat-ai
+aioice==0.15.1
+    # via
+    #   aiortc
+aiortc==1.17.2
+    # via
+    #   pipecat-ai
+aiosignal==1.4.0
+    # via
+    #   aiohttp
+alembic==1.20.1
+    # via
+    #   -r requirements.txt
+altair==6.4.0
+    # via
+    #   streamlit
+annotated-doc==0.0.7
+    # via
+    #   fastapi
+annotated-types==0.8.0
+    # via
+    #   pydantic
+anyio==4.16.0
+    # via
+    #   fastapi
+    #   groq
+    #   httpx
+    #   httpx2
+    #   openai
+    #   starlette
+    #   streamlit
+    #   watchfiles
+attrs==26.1.0
+    # via
+    #   aiohttp
+    #   jsonschema
+    #   phonemizer
+    #   referencing
+av==19.0.2
+    # via
+    #   aiortc
+backoff==2.2.1
+    # via
+    #   langfuse
+bcrypt==5.1.0
+    # via
+    #   -r requirements.txt
+certifi==2026.11.20
+    # via
+    #   httpcore
+    #   httpx
+    #   requests
+cffi==2.1.1
+    # via
+    #   cryptography
+    #   pylibsrtp
+    #   soundfile
+charset-normalizer==3.5.3
+    # via
+    #   requests
+click==8.5.1
+    # via
+    #   huggingface-hub
+    #   streamlit
+    #   uvicorn
+cloudpickle==3.1.3
+    # via
+    #   joblib
+colorama==0.4.6 ; sys_platform == 'win32'
+    # via
+    #   loguru
+    #   pytest
+    #   tqdm
+cryptography==51.0.1
+    # via
+    #   aiortc
+    #   pyopenssl
+distro==1.9.0
+    # via
+    #   groq
+dlinfo==2.0.0
+    # via
+    #   phonemizer
+dnspython==2.9.2
+    # via
+    #   aioice
+    #   email-validator
+docopt==0.6.2
+    # via
+    #   num2words
+docstring-parser==0.18.0
+    # via
+    #   pipecat-ai
+email-validator==2.4.0
+    # via
+    #   -r requirements.txt
+espeakng-loader==0.2.4
+    # via
+    #   kokoro-onnx
+fastapi==0.165.2
+    # via
+    #   -r requirements.txt
+fastembed==0.9.1
+    # via
+    #   -r requirements.txt
+filelock==4.3.3
+    # via
+    #   huggingface-hub
+flatbuffers==25.12.19
+    # via
+    #   onnxruntime
+frozenlist==1.8.0
+    # via
+    #   aiohttp
+    #   aiosignal
+fsspec==2026.9.0
+    # via
+    #   huggingface-hub
+google-crc32c==1.9.1
+    # via
+    #   aiortc
+googleapis-common-protos==1.76.0
+    # via
+    #   opentelemetry-exporter-otlp-proto-http
+groq==1.7.0
+    # via
+    #   pipecat-ai
+h11==0.16.0
+    # via
+    #   httpcore
+    #   httpcore2
+    #   uvicorn
+hf-xet==1.8.0 ; platform_machine == 'AMD64' or platform_machine == 'aarch64' or platform_machine == 'amd64' or platform_machine == 'arm64' or platform_machine == 'x86_64'
+    # via
+    #   huggingface-hub
+httpcore==1.0.9
+    # via
+    #   httpx
+httpcore2==2.18.1 ; sys_platform != 'emscripten'
+    # via
+    #   httpx2
+httptools==0.9.0
+    # via
+    #   uvicorn
+httpx==0.29.0
+    # via
+    #   -r requirements.txt
+    #   groq
+    #   huggingface-hub
+    #   langfuse
+httpx2==2.18.1
+    # via
+    #   openai
+httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
+    # via httpx2
+huggingface-hub==1.33.0
+    # via
+    #   fastembed
+    #   tokenizers
+idna==3.21
+    # via
+    #   anyio
+    #   email-validator
+    #   httpx
+    #   httpx2
+    #   requests
+    #   yarl
+ifaddr==0.2.0
+    # via
+    #   aioice
+iniconfig==2.3.1
+    # via
+    #   pytest
+itsdangerous==2.2.0
+    # via
+    #   streamlit
+jinja2==3.1.6
+    # via
+    #   altair
+    #   pydeck
+jiter==0.19.0
+    # via
+    #   openai
+joblib==1.6.0
+    # via
+    #   phonemizer
+jsonschema==4.26.0
+    # via
+    #   altair
+jsonschema-specifications==2025.9.1
+    # via
+    #   jsonschema
+kokoro-onnx==0.6.1
+    # via
+    #   pipecat-ai
+langfuse==5.3.0
+    # via
+    #   -r requirements.txt
+loguru==0.7.3
+    # via
+    #   fastembed
+    #   pipecat-ai
+loudness==0.2.0
+    # via
+    #   pipecat-ai
+mako==1.4.3
+    # via
+    #   alembic
+markdown==3.11.4
+    # via
+    #   pipecat-ai
+markupsafe==3.0.4
+    # via
+    #   jinja2
+    #   mako
+mmh3==5.3.2
+    # via
+    #   fastembed
+multidict==7.2.1
+    # via
+    #   aiohttp
+    #   yarl
+narwhals==2.30.0
+    # via
+    #   altair
+num2words==0.5.14
+    # via
+    #   pipecat-ai
+numpy==2.5.5
+    # via
+    #   -r requirements.txt
+    #   fastembed
+    #   kokoro-onnx
+    #   loudness
+    #   onnxruntime
+    #   opencv-python-headless
+    #   pandas
+    #   pipecat-ai
+    #   pydeck
+    #   soundfile
+    #   streamlit
+onnxruntime==1.32.0
+    # via
+    #   fastembed
+    #   kokoro-onnx
+    #   pipecat-ai
+openai==3.65.0
+    # via
+    #   -r requirements.txt
+    #   pipecat-ai
+opencv-python-headless==4.14.0.94
+    # via
+    #   pipecat-ai
+opentelemetry-api==1.46.1
+    # via
+    #   fastapi
+    #   langfuse
+    #   opentelemetry-exporter-http-transport
+    #   opentelemetry-exporter-otlp-proto-http
+    #   opentelemetry-sdk
+    #   opentelemetry-semantic-conventions
+opentelemetry-exporter-http-transport==0.67b1
+    # via
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-common==0.67b1
+    # via
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-proto-common==1.46.1
+    # via
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-proto-http==1.46.1
+    # via
+    #   langfuse
+opentelemetry-proto==1.46.1
+    # via
+    #   opentelemetry-exporter-otlp-proto-common
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-sdk==1.46.1
+    # via
+    #   langfuse
+    #   opentelemetry-exporter-otlp-common
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-semantic-conventions==0.67b1
+    # via
+    #   opentelemetry-sdk
+packaging==26.4
+    # via
+    #   altair
+    #   huggingface-hub
+    #   langfuse
+    #   onnxruntime
+    #   pytest
+    #   streamlit
+pandas==3.1.2
+    # via
+    #   streamlit
+phonemizer==3.6.0
+    # via
+    #   kokoro-onnx
+pillow==13.0.0
+    # via
+    #   fastembed
+    #   pipecat-ai
+    #   streamlit
+pipecat-ai==1.18.0
+    # via
+    #   -r requirements.txt
+pipecat-resampler==0.2.0
+    # via
+    #   pipecat-ai
+pluggy==1.7.0
+    # via
+    #   pytest
+propcache==0.5.4
+    # via
+    #   aiohttp
+    #   yarl
+protobuf==6.33.6
+    # via
+    #   googleapis-common-protos
+    #   onnxruntime
+    #   opentelemetry-proto
+    #   pipecat-ai
+    #   streamlit
+psycopg==3.3.9
+    # via
+    #   -r requirements.txt
+psycopg-binary==3.3.9 ; implementation_name != 'pypy'
+    # via
+    #   psycopg
+py-rust-stemmers==0.1.8
+    # via
+    #   fastembed
+pyarrow==26.0.1
+    # via
+    #   streamlit
+pycparser==3.12 ; implementation_name != 'PyPy'
+    # via
+    #   cffi
+pydantic==2.14.4
+    # via
+    #   -r requirements.txt
+    #   fastapi
+    #   groq
+    #   langfuse
+    #   openai
+    #   pipecat-ai
+    #   pydantic-settings
+pydantic-core==2.50.5
+    # via
+    #   pydantic
+pydantic-settings==2.16.4
+    # via
+    #   -r requirements.txt
+pydeck==0.9.3
+    # via
+    #   streamlit
+pyee==16.1.0
+    # via
+    #   aiortc
+pygments==2.21.0
+    # via
+    #   pytest
+pyjwt==2.15.1
+    # via
+    #   -r requirements.txt
+pylibsrtp==1.1.0
+    # via
+    #   aiortc
+pyopenssl==26.5.1
+    # via
+    #   aiortc
+pytest==9.2.0
+    # via
+    #   -r requirements.txt
+python-dateutil==4.0.0
+    # via
+    #   pandas
+python-dotenv==1.2.4
+    # via
+    #   pipecat-ai
+    #   pydantic-settings
+    #   uvicorn
+python-multipart==0.0.34
+    # via
+    #   streamlit
+pyyaml==6.0.4
+    # via
+    #   -r requirements.txt
+    #   huggingface-hub
+    #   pipecat-ai
+    #   uvicorn
+referencing==0.37.0
+    # via
+    #   jsonschema
+    #   jsonschema-specifications
+requests==2.34.2
+    # via
+    #   -r requirements.txt
+    #   fastembed
+    #   opentelemetry-exporter-http-transport
+    #   opentelemetry-exporter-otlp-proto-http
+    #   pipecat-ai
+    #   streamlit
+rpds-py==2026.9.1
+    # via
+    #   jsonschema
+    #   referencing
+sentencex==1.0.37
+    # via
+    #   pipecat-ai
+sniffio==1.3.1
+    # via
+    #   groq
+    #   openai
+soundfile==0.13.1
+    # via
+    #   pipecat-ai
+sqlalchemy==2.1.10
+    # via
+    #   -r requirements.txt
+    #   alembic
+starlette==1.10.0
+    # via
+    #   fastapi
+    #   streamlit
+streamlit==1.68.0
+    # via
+    #   -r requirements.txt
+tokenizers==0.23.3
+    # via
+    #   fastembed
+tqdm==4.70.1
+    # via
+    #   fastembed
+    #   huggingface-hub
+truststore==0.10.5 ; sys_platform != 'emscripten'
+    # via
+    #   httpcore2
+    #   httpx2
+typing-extensions==4.16.0
+    # via
+    #   aiohttp
+    #   aiosignal
+    #   alembic
+    #   altair
+    #   anyio
+    #   fastapi
+    #   groq
+    #   httpx2
+    #   huggingface-hub
+    #   langfuse
+    #   openai
+    #   opentelemetry-api
+    #   opentelemetry-exporter-otlp-proto-http
+    #   opentelemetry-sdk
+    #   opentelemetry-semantic-conventions
+    #   phonemizer
+    #   pipecat-ai
+    #   psycopg
+    #   pydantic
+    #   pydantic-core
+    #   pydantic-settings
+    #   pyee
+    #   pyopenssl
+    #   referencing
+    #   sqlalchemy
+    #   starlette
+    #   streamlit
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via
+    #   fastapi
+    #   pydantic
+    #   pydantic-settings
+tzdata==2026.6
+    # via
+    #   pandas
+    #   psycopg
+    #   python-dateutil
+urllib3==2.8.0
+    # via
+    #   requests
+uvicorn==0.56.0
+    # via
+    #   -r requirements.txt
+    #   streamlit
+uvloop==0.24.0 ; platform_python_implementation != 'PyPy' and sys_platform != 'cygwin' and sys_platform != 'win32'
+    # via uvicorn
+watchdog==7.1.1 ; sys_platform != 'darwin'
+    # via
+    #   streamlit
+watchfiles==1.3.0
+    # via
+    #   uvicorn
+websockets==17.4
+    # via
+    #   pipecat-ai
+    #   streamlit
+    #   uvicorn
+win32-setctime==1.2.1 ; sys_platform == 'win32'
+    # via
+    #   loguru
+wrapt==2.5.2
+    # via
+    #   langfuse
+yarl==1.25.1
+    # via
+    #   aiohttp
