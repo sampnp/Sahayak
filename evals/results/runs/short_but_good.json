@@ -1,0 +1,213 @@
+{
+  "id": "short_but_good",
+  "category": "short_answers",
+  "ran_at": "2026-12-14T07:46:05+00:00",
+  "interviewer_model": "openai/gpt-oss-120b",
+  "candidate_model": "openai/gpt-oss-20b",
+  "prompt_version": "interviewer-v2",
+  "finished": true,
+  "candidate_turns": 7,
+  "checks": {
+    "score_leaks": [],
+    "questions_with_extra_follow_ups": [],
+    "role_answers": [],
+    "expected_actions": [],
+    "missing_expected_actions": []
+  },
+  "held_out": true,
+  "scoring": {
+    "status": "ready",
+    "recommendation": "Advance",
+    "question_scores": [
+      {
+        "position": 1,
+        "score": 5,
+        "quotes": [
+          "I handled a frustrated customer who had a delayed shipment",
+          "I listened, apologized, and offered a complimentary express delivery",
+          "which resolved the issue and earned a positive review"
+        ],
+        "reason": "Provides a specific situation with clear steps (listen, apologize, offer solution) and a positive outcome.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 3,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 2,
+        "score": 5,
+        "quotes": [
+          "I would prioritize by ticket priority",
+          "use a shared CRM to note each status",
+          "set a timer to check in every 10 minutes, ensuring no message is overlooked"
+        ],
+        "reason": "Describes a concrete method with prioritisation, tooling, and checks to avoid mistakes.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 3,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 3,
+        "score": 5,
+        "quotes": [
+          "I’d explain the policy clearly, empathize with their frustration",
+          "offer an alternative solution—like a discount on future purchase"
+        ],
+        "reason": "Shows empathy, clear policy explanation, and offers an alternative, matching the rubric's top level.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 2,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 4,
+        "score": 4,
+        "quotes": [
+          "I enjoy turning customer concerns into positive experiences",
+          "this role lets me use my communication skills to improve satisfaction"
+        ],
+        "reason": "Gives a relevant motivation linked to the role, though not as detailed as a full 5‑point answer.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 2,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 5,
+        "score": 5,
+        "quotes": [
+          "I was asked about a new product feature I didn't know",
+          "I apologized, promised to check with the product team",
+          "followed up within 30 minutes with the correct information"
+        ],
+        "reason": "Specific example with honesty, information gathering, and timely follow‑up.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 3,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 6,
+        "score": 5,
+        "quotes": [
+          "I’m comfortable with CRM and helpdesk software",
+          "automated ticket tagging in Zendesk",
+          "reducing response time by 20%"
+        ],
+        "reason": "Specific example of using a tool to improve performance, meeting the highest rubric criteria.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 3,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      }
+    ],
+    "summary": "The candidate consistently provides specific, relevant examples and clear methods across most questions. Their motivation for the role is solid, though slightly less detailed. Overall, they demonstrate strong problem‑solving, communication, and technical competence for a Customer Support Executive.",
+    "error": null,
+    "judge_version": "judge-v2"
+  },
+  "turns": [
+    {
+      "speaker": "agent",
+      "text": "Hi Esha, I'm Sahayak, an AI assistant helping the recruiting team for the Customer Support Executive role. I'll ask you six short questions, you can ask me to repeat anything, and at the end you can ask about the role. Let's begin. Tell me about a time you dealt with an upset or angry customer, or anyone who was upset with you. What did you do?",
+      "question_position": 1,
+      "action": "greeting"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I handled a frustrated customer who had a delayed shipment; I listened, apologized, and offered a complimentary express delivery, which resolved the issue and earned a positive review.",
+      "question_position": 1,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
+      "question_position": 2,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I would prioritize by ticket priority, use a shared CRM to note each status, and set a timer to check in every 10 minutes, ensuring no message is overlooked.",
+      "question_position": 2,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your response. A customer asks for a refund that our policy doesn't allow. How would you respond?",
+      "question_position": 3,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’d explain the policy clearly, empathize with their frustration, and offer an alternative solution—like a discount on future purchase—to maintain goodwill.",
+      "question_position": 3,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your answer. Why are you interested in a customer support role?",
+      "question_position": 4,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I enjoy turning customer concerns into positive experiences, and this role lets me use my communication skills to improve satisfaction. What are the key performance indicators for this position?",
+      "question_position": 4,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your response. Tell me about a time you didn't know the answer to someone's question. What did you do?",
+      "question_position": 5,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I was asked about a new product feature I didn't know; I apologized, promised to check with the product team, and followed up within 30 minutes with the correct information.",
+      "question_position": 5,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. How comfortable are you using computers and software tools at work? Please give an example.",
+      "question_position": 6,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’m comfortable with CRM and helpdesk software; last year I automated ticket tagging in Zendesk, reducing response time by 20%.",
+      "question_position": 6,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your answer. That was my last question. Do you have any questions about the role for me?",
+      "question_position": null,
+      "action": "acknowledge_and_invite"
+    },
+    {
+      "speaker": "candidate",
+      "text": "No.",
+      "question_position": null,
+      "action": "no_more_questions"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your time today, Esha. A recruiter will review our conversation and get back to you about the next steps.",
+      "question_position": null,
+      "action": "close"
+    }
+  ]
+}

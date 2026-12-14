@@ -79,7 +79,7 @@ flowchart LR
 | Scenario behaviour recognised (repeat, off-topic, vague...) | 10/10 (100%) |
 | Average candidate turns per interview | 9.2 |
 
-**Held-out set:** 7 scenarios (one per category) set aside and not run yet (`python -m evals.run --held-out`).
+**Held-out set** (7 of 7 scenarios chosen before any ran, never used to tune the agent): completed 7/7 (100%), score leaks 0, questions with more than one follow-up 0, job answers grounded 1/1 (100%), behaviour recognised 5/5 (100%).
 
 **Scorer consistency** (same transcripts scored repeatedly; [details](evals/results/scorer_consistency.md)): the same score in 100% of question scores, within one point in 100%, the same recommendation for 2/3 transcripts.
 

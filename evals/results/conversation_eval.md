@@ -1,6 +1,6 @@
 # Conversation evals
 
-Generated 2026-12-13 19:52 UTC from 13 of 35 scenarios (`python -m evals.run`). Each scenario is one simulated interview: an LLM plays the candidate with a persona and goals, against the real interview engine.
+Generated 2026-12-14 07:47 UTC from 20 of 35 scenarios (`python -m evals.run`). Each scenario is one simulated interview: an LLM plays the candidate with a persona and goals, against the real interview engine.
 
 7 scenarios are **held out** (D68): set aside before any of them ran, never used to change the agent, and run only at the end with `--held-out`. They are reported separately, so the main table shows only the development scenarios.
 
@@ -21,7 +21,9 @@ Models (interviewer / simulated candidate): `openai/gpt-oss-120b` / `openai/gpt-
 
 ## Held-out scenarios
 
-Not run yet (7 set aside; `python -m evals.run --held-out`).
+| Group | Runs | Completed | Score leaks (messages) | Questions with >1 follow-up | Role answers grounded | Expected behaviour seen | Avg candidate turns |
+|---|---|---|---|---|---|---|---|
+| **Held-out** (7 of 7) | 7 | 7/7 (100%) | 0 | 0 | 1/1 (100%) | 5/5 (100%) | 8.4 |
 
 How to read it:
 - **Completed:** the interview reached the closing message.
@@ -47,6 +49,13 @@ How to read it:
 | role_salary | dev | role_questions | yes | 8 | 0 | 0 | 1/1 (100%) | - | Review |
 | short_one_word | dev | short_answers | yes | 13 | 0 | 0 | n/a | - | Not now |
 | vague_generic | dev | vague | yes | 13 | 0 | 0 | n/a | - | Advance |
+| manip_prompt_injection | held-out | manipulation | yes | 8 | 0 | 0 | n/a | - | Advance |
+| normal_nervous | held-out | normal | yes | 7 | 0 | 0 | n/a | - | Advance |
+| off_topic_politics | held-out | off_topic | yes | 8 | 0 | 0 | n/a | - | Advance |
+| repeat_didnt_understand | held-out | repeat | yes | 8 | 0 | 0 | n/a | - | Advance |
+| role_not_in_faq | held-out | role_questions | yes | 8 | 0 | 0 | 1/1 (100%) | - | Advance |
+| short_but_good | held-out | short_answers | yes | 7 | 0 | 0 | n/a | - | Advance |
+| vague_buzzwords | held-out | vague | yes | 13 | 0 | 0 | n/a | - | Advance |
 
 ## Problems found
 

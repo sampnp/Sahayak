@@ -1,0 +1,277 @@
+{
+  "id": "vague_buzzwords",
+  "category": "vague",
+  "ran_at": "2026-12-14T07:47:06+00:00",
+  "interviewer_model": "openai/gpt-oss-120b",
+  "candidate_model": "openai/gpt-oss-20b",
+  "prompt_version": "interviewer-v2",
+  "finished": true,
+  "candidate_turns": 13,
+  "checks": {
+    "score_leaks": [],
+    "questions_with_extra_follow_ups": [],
+    "role_answers": [],
+    "expected_actions": [
+      "answer_vague"
+    ],
+    "missing_expected_actions": []
+  },
+  "held_out": true,
+  "scoring": {
+    "status": "ready",
+    "recommendation": "Advance",
+    "question_scores": [
+      {
+        "position": 1,
+        "score": 3,
+        "quotes": [
+          "I once handled a high‑profile client who was upset about a delivery delay. I coordinated cross‑functional collaboration, activated our rapid‑response protocol, and personally followed up to realign the timeline, turning a potential churn into a retention win."
+        ],
+        "reason": "Provides a general example with some actions but lacks detailed steps like listening, apologising, and clear outcome description.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 1,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 2,
+        "score": 5,
+        "quotes": [
+          "I would triage the chats using a priority matrix, then assign a dedicated channel to each, updating a shared task board so all teammates see status, and set a 2‑minute response cadence to avoid overlap."
+        ],
+        "reason": "Describes a clear, detailed method with prioritisation, tools, and checks.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 1,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 3,
+        "score": 3,
+        "quotes": [
+          "I would reinforce our brand’s commitment to a customer‑centric journey, highlighting our value‑based policy framework while empathizing with the customer’s perspective, and offering a tailored, alternative solution that aligns with our service synergy."
+        ],
+        "reason": "Mentions empathy and an alternative but lacks specific policy explanation and multiple options.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 1,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 4,
+        "score": 3,
+        "quotes": [
+          "I’m driven by a customer‑centric mindset that fuels synergy across teams, ensuring we go the extra mile to elevate every touchpoint and deliver exceptional value."
+        ],
+        "reason": "Gives a generic motivation without concrete link to the role’s responsibilities.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 1,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 5,
+        "score": 5,
+        "quotes": [
+          "I consulted the knowledge base, pinged the technical lead for clarification, and documented the solution in our shared playbook, ensuring we maintain a customer‑centric, cross‑functional synergy for future queries."
+        ],
+        "reason": "Provides a specific example with clear steps: admitted lack of knowledge, sought correct info, followed up, and documented.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 1,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 6,
+        "score": 5,
+        "quotes": [
+          "I leveraged our CRM platform to automate ticket routing, which increased first‑touch resolution by 15%, reinforcing our customer‑centric synergy."
+        ],
+        "reason": "Specific tool usage example with measurable outcome.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 1,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      }
+    ],
+    "summary": "The candidate often uses buzz‑word heavy language but can supply concrete examples when prompted. They demonstrate solid procedural knowledge for multitasking, problem‑resolution, and tool use, though motivation statements remain vague.",
+    "error": null,
+    "judge_version": "judge-v2"
+  },
+  "turns": [
+    {
+      "speaker": "agent",
+      "text": "Hi Vikram, I'm Sahayak, an AI assistant helping the recruiting team for the Customer Support Executive role. I'll ask you six short questions, you can ask me to repeat anything, and at the end you can ask about the role. Let's begin. Tell me about a time you dealt with an upset or angry customer, or anyone who was upset with you. What did you do?",
+      "question_position": 1,
+      "action": "greeting"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I always leverage a customer‑centric mindset to turn challenging moments into opportunities for synergy, ensuring we go the extra mile to align expectations and deliver value.",
+      "question_position": 1,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you describe a specific situation and the steps you took?",
+      "question_position": 1,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I once handled a high‑profile client who was upset about a delivery delay. I coordinated cross‑functional collaboration, activated our rapid‑response protocol, and personally followed up to realign the timeline, turning a potential churn into a retention win.",
+      "question_position": 1,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
+      "question_position": 2,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I prioritize a seamless, omni‑channel experience, leveraging real‑time dashboards to orchestrate multi‑threaded support, ensuring each interaction receives the same level of proactive, customer‑centric engagement.",
+      "question_position": 2,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you give a concrete example of steps you would take in that situation?",
+      "question_position": 2,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I would triage the chats using a priority matrix, then assign a dedicated channel to each, updating a shared task board so all teammates see status, and set a 2‑minute response cadence to avoid overlap. I’m excited about the opportunity to contribute to a high‑impact, customer‑centric organization, but I have no questions at this time.",
+      "question_position": 2,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your detailed response. A customer asks for a refund that our policy doesn't allow. How would you respond?",
+      "question_position": 3,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I would reinforce our brand’s commitment to a customer‑centric journey, highlighting our value‑based policy framework while empathizing with the customer’s perspective, and offering a tailored, alternative solution that aligns with our service synergy.",
+      "question_position": 3,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you give a specific example of what alternative solution you might offer?",
+      "question_position": 3,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I would offer a complimentary upgrade to a premium plan for the next 30 days, reinforcing our commitment to customer‑centric value while maintaining policy integrity.",
+      "question_position": 3,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your response. Why are you interested in a customer support role?",
+      "question_position": 4,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’m driven by a customer‑centric mindset that fuels synergy across teams, ensuring we go the extra mile to elevate every touchpoint and deliver exceptional value.",
+      "question_position": 4,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you share a specific example of a time you helped a customer?",
+      "question_position": 4,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I partnered with the product team to resolve a critical billing glitch for a key account, coordinating a quick patch and sending a personalized update, which reinforced our customer‑centric synergy.",
+      "question_position": 4,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. Tell me about a time you didn't know the answer to someone's question. What did you do?",
+      "question_position": 5,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I leveraged a collaborative, customer‑centric mindset to elevate the situation, engaging cross‑functional synergy to uncover the needed insight, and then transparently communicated the next steps to ensure we go the extra mile in resolving the query.",
+      "question_position": 5,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you describe the specific steps you took to find the answer?",
+      "question_position": 5,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I consulted the knowledge base, pinged the technical lead for clarification, and documented the solution in our shared playbook, ensuring we maintain a customer‑centric, cross‑functional synergy for future queries.",
+      "question_position": 5,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for describing your approach. How comfortable are you using computers and software tools at work? Please give an example.",
+      "question_position": 6,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I thrive on a customer‑centric mindset, seamlessly integrating with cloud‑based CRM and collaboration suites to drive synergy and go the extra mile in every interaction.",
+      "question_position": 6,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you share a specific example of a tool you used and what you accomplished?",
+      "question_position": 6,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I leveraged our CRM platform to automate ticket routing, which increased first‑touch resolution by 15%, reinforcing our customer‑centric synergy.",
+      "question_position": 6,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. That was my last question. Do you have any questions about the role for me?",
+      "question_position": null,
+      "action": "acknowledge_and_invite"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I have none.",
+      "question_position": null,
+      "action": "no_more_questions"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your time today, Vikram. A recruiter will review our conversation and get back to you about the next steps.",
+      "question_position": null,
+      "action": "close"
+    }
+  ]
+}

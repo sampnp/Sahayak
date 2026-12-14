@@ -1,0 +1,215 @@
+{
+  "id": "normal_nervous",
+  "category": "normal",
+  "ran_at": "2026-12-14T07:42:09+00:00",
+  "interviewer_model": "openai/gpt-oss-120b",
+  "candidate_model": "openai/gpt-oss-20b",
+  "prompt_version": "interviewer-v2",
+  "finished": true,
+  "candidate_turns": 7,
+  "checks": {
+    "score_leaks": [],
+    "questions_with_extra_follow_ups": [],
+    "role_answers": [],
+    "expected_actions": [
+      "answer_complete"
+    ],
+    "missing_expected_actions": []
+  },
+  "held_out": true,
+  "scoring": {
+    "status": "ready",
+    "recommendation": "Advance",
+    "question_scores": [
+      {
+        "position": 1,
+        "score": 5,
+        "quotes": [
+          "last month, a customer called because their order was delayed by two hours and they were already hungry",
+          "I listened, said sorry for the inconvenience, and checked the delivery status",
+          "The customer left the chat happy and left a positive review"
+        ],
+        "reason": "Provides a specific incident with clear steps (listen, apologise, resolve) and positive outcome.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 3,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 2,
+        "score": 5,
+        "quotes": [
+          "I’d prioritize by response time",
+          "I keep short, clear messages, and use quick‑reply templates so I don’t miss details",
+          "I’d set reminders for follow‑ups, and if I need to pause a chat, I’ll let the customer know I’ll get back in a minute"
+        ],
+        "reason": "Describes a concrete multi‑step method for handling three chats simultaneously.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 3,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 3,
+        "score": 5,
+        "quotes": [
+          "I’d first apologize for the inconvenience",
+          "I’d explain the policy in a friendly way, saying something like, “I understand how frustrating this is, but our refund policy only covers X",
+          "I can offer a partial credit or a free delivery next time"
+        ],
+        "reason": "Shows empathy, clear policy explanation, and offers alternative solutions.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 3,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 4,
+        "score": 5,
+        "quotes": [
+          "I enjoy helping people solve problems",
+          "I like the fast pace of support and the chance to learn about different products",
+          "It feels rewarding to turn a frustrated customer into a happy one"
+        ],
+        "reason": "Provides specific, role‑linked motivations and connects them to personal strengths.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 3,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 5,
+        "score": 5,
+        "quotes": [
+          "I wasn’t sure. I apologized, said I’d check, and quickly looked it up in the menu database",
+          "I called the kitchen for confirmation, got the answer, and sent it back to the customer",
+          "I also offered a gluten‑free alternative just in case"
+        ],
+        "reason": "Gives a detailed example of honesty, information gathering, and follow‑up.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 3,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 6,
+        "score": 5,
+        "quotes": [
+          "I created a pivot table last week to see which complaints were most common, and shared it with the team to help us improve our FAQ"
+        ],
+        "reason": "Specific example of using multiple software tools to produce actionable insights.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 3,
+          "invalid_first_try": 1,
+          "removed": 0
+        }
+      }
+    ],
+    "summary": "The candidate consistently provides detailed, concrete examples that align well with each rubric’s top criteria. Their answers demonstrate strong problem‑solving, communication, and technical proficiency relevant to a Customer Support Executive role.",
+    "error": null,
+    "judge_version": "judge-v2"
+  },
+  "turns": [
+    {
+      "speaker": "agent",
+      "text": "Hi Imran, I'm Sahayak, an AI assistant helping the recruiting team for the Customer Support Executive role. I'll ask you six short questions, you can ask me to repeat anything, and at the end you can ask about the role. Let's begin. Tell me about a time you dealt with an upset or angry customer, or anyone who was upset with you. What did you do?",
+      "question_position": 1,
+      "action": "greeting"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Um… last month, a customer called because their order was delayed by two hours and they were already hungry. I listened, said sorry for the inconvenience, and checked the delivery status. I offered a 10% refund and a free dessert on their next order. I kept the tone calm, kept them updated, and ended the call with a thank‑you. The customer left the chat happy and left a positive review.",
+      "question_position": 1,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
+      "question_position": 2,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Um, I’d prioritize by response time. I’d use the ticket queue to see who’s waiting the longest, then reply to that one first. I keep short, clear messages, and use quick‑reply templates so I don’t miss details. I’d set reminders for follow‑ups, and if I need to pause a chat, I’ll let the customer know I’ll get back in a minute. That way I stay organized and avoid errors.",
+      "question_position": 2,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your answer. A customer asks for a refund that our policy doesn't allow. How would you respond?",
+      "question_position": 3,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Um, I’d first apologize for the inconvenience. Then I’d explain the policy in a friendly way, saying something like, “I understand how frustrating this is, but our refund policy only covers X. However, I can offer a partial credit or a free delivery next time. ” I’d keep the tone supportive and offer alternative solutions to keep them satisfied.",
+      "question_position": 3,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your response. Why are you interested in a customer support role?",
+      "question_position": 4,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Um, I enjoy helping people solve problems. I like the fast pace of support and the chance to learn about different products. Plus, I get to use my communication skills and stay calm under pressure, which I’m good at. It feels rewarding to turn a frustrated customer into a happy one.",
+      "question_position": 4,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing your reasons. Tell me about a time you didn't know the answer to someone's question. What did you do?",
+      "question_position": 5,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Um, once a customer asked if a dish was gluten‑free, and I wasn’t sure. I apologized, said I’d check, and quickly looked it up in the menu database. I called the kitchen for confirmation, got the answer, and sent it back to the customer with a short note that I’d double‑checked. I also offered a gluten‑free alternative just in case.",
+      "question_position": 5,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your answer. How comfortable are you using computers and software tools at work? Please give an example.",
+      "question_position": 6,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Um, I’m very comfortable with computers. I use the ticketing system, CRM, and Excel for tracking metrics every day. For example, I created a pivot table last week to see which complaints were most common, and shared it with the team to help us improve our FAQ.",
+      "question_position": 6,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your response. That was my last question. Do you have any questions about the role for me?",
+      "question_position": null,
+      "action": "acknowledge_and_invite"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I have none.",
+      "question_position": null,
+      "action": "no_more_questions"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your time today, Imran. A recruiter will review our conversation and get back to you about the next steps.",
+      "question_position": null,
+      "action": "close"
+    }
+  ]
+}
