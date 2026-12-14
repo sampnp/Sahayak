@@ -6,11 +6,12 @@ Two kinds of numbers (D67):
 - Server steps, measured by the voice pipeline: speech-to-text, LLM (interview engine),
   text-to-speech, and their total. The server total starts when the VAD decides the
   candidate stopped (VAD_STOP_SECONDS after they went quiet) and includes the
-  patient-listening wait (VOICE_END_OF_TURN_SECONDS).
+  end-of-turn wait (Smart Turn, or VOICE_END_OF_TURN_SECONDS with the timer, D73).
 - Browser: measured on the candidate's voice page, from the moment their microphone went
   quiet to the moment the agent's voice could be heard. It also includes the VAD wait, the
   network and the audio buffers, so it is the delay the candidate really feels.
-Each row counts its own turns: older turns have no browser number.
+Each row counts its own turns: older turns have no browser number. Zero or negative values are
+skipped: before D73 a candidate talking during the agent's reply could produce them.
 """
 
 import argparse
@@ -36,7 +37,7 @@ def latency_table() -> str:
     lines = ["| Step | Turns | Median (ms) | p95 (ms) |", "|---|---|---|---|"]
     with session_factory()() as db:
         for name, column in COLUMNS.items():
-            values = np.array(db.scalars(select(column).where(column.is_not(None))).all(), dtype=float)
+            values = np.array(db.scalars(select(column).where(column.is_not(None), column > 0)).all(), dtype=float)
             if values.size:
                 lines.append(f"| {name} | {values.size} | {np.median(values):.0f} | {np.percentile(values, 95):.0f} |")
     if len(lines) == 2:

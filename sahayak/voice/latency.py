@@ -11,7 +11,11 @@ Timeline of one turn (all times from time.perf_counter(), a precise clock for du
     which runs at the same time as speech-to-text.
 
 It starts at the VAD's "stopped", which comes VAD_STOP_SECONDS after the candidate really went
-quiet, and ends when audio leaves the server. The voice page measures the full wait the
+quiet, and ends when audio leaves the server.
+
+Once the turn has ended, later VAD and transcript events are ignored until the next turn: if the
+candidate starts talking again while the agent is thinking, those belong to the next turn, not
+this one (the first real call showed negative and too-small numbers without this, D73). The voice page measures the full wait the
 candidate feels, in the browser (D67, Turn.latency_browser_ms).
 """
 
@@ -21,7 +25,7 @@ from dataclasses import dataclass
 
 @dataclass
 class TurnLatency:
-    stt_ms: float
+    stt_ms: float | None  # None when it can't be told (the last speech gave no transcript)
     llm_ms: float
     tts_ms: float
     total_ms: float
@@ -31,6 +35,14 @@ class LatencyTracker:
     def __init__(self) -> None:
         self._reset()
 
+    def reset(self) -> None:
+        """Forget this turn's marks (the candidate started a new turn, or kept talking)."""
+        self._reset()
+
+    @property
+    def turn_closed(self) -> bool:
+        return self.t_turn_end is not None
+
     def _reset(self) -> None:
         self.t_vad_stop: float | None = None
         self.t_transcript: float | None = None
@@ -38,10 +50,12 @@ class LatencyTracker:
         self.t_reply: float | None = None
 
     def vad_stopped(self) -> None:
-        self.t_vad_stop = time.perf_counter()
+        if not self.turn_closed:
+            self.t_vad_stop = time.perf_counter()
 
     def transcript_received(self) -> None:
-        self.t_transcript = time.perf_counter()
+        if not self.turn_closed:
+            self.t_transcript = time.perf_counter()
 
     def turn_ended(self) -> None:
         self.t_turn_end = time.perf_counter()
@@ -57,7 +71,9 @@ class LatencyTracker:
             return None  # e.g. the greeting, which doesn't follow a candidate turn
         t_vad_stop, t_transcript, t_turn_end, t_reply = marks  # type: ignore[misc]
         result = TurnLatency(
-            stt_ms=(t_transcript - t_vad_stop) * 1000,
+            # The last bit of speech may give no transcript (a cough, a breath): then the newest
+            # transcript is older than the VAD stop and the speech-to-text time is unknown.
+            stt_ms=(t_transcript - t_vad_stop) * 1000 if t_transcript >= t_vad_stop else None,
             llm_ms=(t_reply - t_turn_end) * 1000,
             tts_ms=(now - t_reply) * 1000,
             total_ms=(now - t_vad_stop) * 1000,

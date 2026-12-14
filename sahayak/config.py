@@ -6,6 +6,7 @@ So the app runs with only your keys in .env.
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -65,8 +66,13 @@ class Settings(BaseSettings):
 
     # --- Voice ---
     public_api_url: str = "http://localhost:8000"  # the API address as the browser sees it
-    # Patient listening: seconds of silence (after the VAD notices the pause) before the agent
-    # replies. Total silence needed = this + VAD_STOP_SECONDS.
+    # How the agent decides the candidate has finished speaking (D73):
+    # "smart": a small local model (Smart Turn) listens to how the sentence ends. A finished
+    #   sentence gets a quick reply; a mid-sentence pause ("so I... like...") gets up to
+    #   VOICE_MAX_PAUSE_SECONDS before the agent speaks.
+    # "timer": a fixed VOICE_END_OF_TURN_SECONDS of silence (the first version, D32).
+    voice_turn_detection: Literal["smart", "timer"] = "smart"
+    voice_max_pause_seconds: float = 3.0
     voice_end_of_turn_seconds: float = 1.0
     vad_stop_seconds: float = 0.2  # how long the VAD waits before calling a pause "stopped speaking"
     tts_voice: str = "af_heart"  # a Kokoro voice

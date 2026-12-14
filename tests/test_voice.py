@@ -8,6 +8,7 @@ from pipecat.frames.frames import (
     EndWorkerFrame,
     TranscriptionFrame,
     TTSSpeakFrame,
+    VADUserStartedSpeakingFrame,
     VADUserStoppedSpeakingFrame,
 )
 from pipecat.tests.utils import SleepFrame, run_test
@@ -26,13 +27,15 @@ class FakeEngine:
     def __init__(self, reply: EngineReply) -> None:
         self.reply = reply
         self.heard: list[str] = []
+        self.continued: list[EngineReply | None] = []  # the earlier reply passed with each text
         self.latencies: list[tuple[int, TurnLatency]] = []
 
     async def start(self) -> EngineReply:
         return EngineReply("Hello, let's begin.", Phase.QUESTION, finished=False)
 
-    async def reply_to(self, text: str) -> EngineReply:
+    async def reply_to(self, text: str, earlier: EngineReply | None = None) -> EngineReply:
         self.heard.append(text)
+        self.continued.append(earlier)
         return self.reply
 
     async def save_latency(self, turn_id: int, latency: TurnLatency) -> None:
@@ -251,3 +254,188 @@ def test_latency_report_counts_server_and_browser_numbers_separately(client, aut
     table = latency_table()
     assert "| Server total (VAD stop -> first audio sent) | 2 | 2400 | 2400 |" in table
     assert "| Browser (candidate quiet -> reply heard) | 1 | 3000 | 3000 |" in table
+
+
+
+# ---------- Answers that continue after the turn ended (D73) ----------
+def spoken(frames) -> list[str]:  # type: ignore[no-untyped-def]
+    return [f.text for f in frames if isinstance(f, TTSSpeakFrame)]
+
+
+def second_part(text: str = "and then I called her back.") -> list:  # type: ignore[no-untyped-def]
+    return [
+        VADUserStartedSpeakingFrame(),
+        VADUserStoppedSpeakingFrame(),
+        TranscriptionFrame(text, "user", "now"),
+        CandidateTurnEndedFrame(),
+        SleepFrame(0.3),
+    ]
+
+
+class SlowEngine(FakeEngine):
+    """Takes a while to reply, like the real LLM, so the candidate can keep talking meanwhile."""
+
+    async def reply_to(self, text: str, earlier: EngineReply | None = None) -> EngineReply:
+        await asyncio.sleep(0.2)
+        return await super().reply_to(text, earlier)
+
+
+def test_talking_again_before_the_reply_is_heard_continues_the_same_answer() -> None:
+    engine = SlowEngine(EngineReply("Next question.", Phase.QUESTION, finished=False, agent_turn_id=7))
+    frames = [
+        VADUserStoppedSpeakingFrame(),
+        TranscriptionFrame("I listened to her first", "user", "now"),
+        CandidateTurnEndedFrame(),
+        SleepFrame(0.05),  # the engine is still thinking when the candidate goes on
+        *second_part(),
+        SleepFrame(0.4),  # two slow engine calls, one after the other
+    ]
+    down, _ = asyncio.run(run_test(make_processor(engine), frames_to_send=frames))
+    assert engine.heard == ["I listened to her first", "and then I called her back."]
+    assert engine.continued[0] is None
+    assert engine.continued[1] is engine.reply  # the first exchange is taken back and redone
+    assert spoken(down) == ["Next question."]  # the reply to the first part was never spoken
+
+
+def test_talking_again_just_after_the_reply_starts_continues_the_answer() -> None:
+    engine = FakeEngine(EngineReply("Next question.", Phase.QUESTION, finished=False, agent_turn_id=7))
+    frames = one_turn(BotStartedSpeakingFrame(), SleepFrame(0.1)) + second_part()
+    asyncio.run(run_test(make_processor(engine), frames_to_send=frames))
+    assert engine.continued[1] is engine.reply
+
+
+def test_speaking_well_after_the_reply_starts_is_a_new_answer(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from sahayak.voice import interview_processor
+
+    monkeypatch.setattr(interview_processor, "CONTINUE_WINDOW_SECONDS", 0.1)
+    engine = FakeEngine(EngineReply("Next question.", Phase.QUESTION, finished=False, agent_turn_id=7))
+    frames = one_turn(BotStartedSpeakingFrame(), SleepFrame(0.3)) + second_part("My answer to the next one.")
+    asyncio.run(run_test(make_processor(engine), frames_to_send=frames))
+    assert engine.continued == [None, None]
+
+
+def test_a_false_start_says_the_reply_that_was_kept_back() -> None:
+    """The candidate made a sound while the agent was thinking, but said nothing: the reply still comes."""
+    engine = SlowEngine(EngineReply("Next question.", Phase.QUESTION, finished=False, agent_turn_id=7))
+    frames = [
+        VADUserStoppedSpeakingFrame(),
+        TranscriptionFrame("I listened to her first.", "user", "now"),
+        CandidateTurnEndedFrame(),
+        SleepFrame(0.05),
+        VADUserStartedSpeakingFrame(),  # a cough: no transcript
+        SleepFrame(0.3),  # the reply arrives and is kept back
+        VADUserStoppedSpeakingFrame(),
+        CandidateTurnEndedFrame(),
+        SleepFrame(0.2),
+    ]
+    down, _ = asyncio.run(run_test(make_processor(engine), frames_to_send=frames))
+    assert engine.heard == ["I listened to her first."]
+    assert spoken(down) == ["Next question."]
+
+
+def test_the_closing_message_is_never_held_back() -> None:
+    engine = SlowEngine(EngineReply("Thank you, goodbye.", Phase.DONE, finished=True, agent_turn_id=7))
+    frames = [
+        VADUserStoppedSpeakingFrame(),
+        TranscriptionFrame("That's all.", "user", "now"),
+        CandidateTurnEndedFrame(),
+        SleepFrame(0.05),
+        VADUserStartedSpeakingFrame(),
+        SleepFrame(0.4),
+    ]
+    down, up = asyncio.run(run_test(make_processor(engine), frames_to_send=frames))
+    assert spoken(down) == ["Thank you, goodbye."]
+    assert any(isinstance(f, EndWorkerFrame) for f in up)
+
+
+def test_latency_ignores_speech_after_the_turn_ended() -> None:
+    tracker = LatencyTracker()
+    tracker.vad_stopped()
+    tracker.transcript_received()
+    tracker.turn_ended()
+    first_stop = tracker.t_vad_stop
+    tracker.vad_stopped()  # the candidate says something while the agent thinks
+    tracker.transcript_received()
+    assert tracker.t_vad_stop == first_stop
+    tracker.reply_ready()
+    latency = tracker.audio_started()
+    assert latency is not None and latency.stt_ms is not None and latency.stt_ms >= 0
+
+
+def test_speech_to_text_time_is_unknown_when_the_last_sound_had_no_words() -> None:
+    tracker = LatencyTracker()
+    tracker.transcript_received()
+    time.sleep(0.01)
+    tracker.vad_stopped()  # a breath after the words: VAD stops, no new transcript
+    tracker.turn_ended()
+    tracker.reply_ready()
+    latency = tracker.audio_started()
+    assert latency is not None and latency.stt_ms is None and latency.total_ms > 0
+
+
+def test_turn_detection_is_smart_by_default_and_the_timer_can_be_chosen(settings: Settings) -> None:
+    from pipecat.turns.user_stop import SpeechTimeoutUserTurnStopStrategy, TurnAnalyzerUserTurnStopStrategy
+
+    from sahayak.voice.bot import turn_stop_strategy
+
+    assert isinstance(turn_stop_strategy(settings), TurnAnalyzerUserTurnStopStrategy)
+    timer = settings.model_copy(update={"voice_turn_detection": "timer"})
+    assert isinstance(turn_stop_strategy(timer), SpeechTimeoutUserTurnStopStrategy)
+
+
+def test_engine_takes_back_the_last_exchange_and_handles_the_whole_answer(
+    client, auth_headers, settings: Settings  # type: ignore[no-untyped-def]
+) -> None:
+    """The real engine and database: the first part was taken as a full answer and the interview
+    moved on; taking it back and sending both parts leaves one answer, as if never cut off."""
+    from sahayak.db import session_factory
+    from sahayak.fakes import FakeEmbedder, FakeLLM
+    from sahayak.interview.engine import InterviewEngine
+    from sahayak.models import Candidate
+    from tests.conftest import create_candidate
+
+    candidate_id, token = create_candidate(client, auth_headers)
+    client.post(f"/interview/{token}/start", json={"accept_consent": True})
+    first_part = "I listened to the customer carefully and calmly"
+    rest = "and then I sent a replacement the same day."
+
+    with session_factory()() as db:
+        engine = InterviewEngine(db, FakeLLM(), FakeEmbedder(), settings)
+        candidate = db.get(Candidate, candidate_id)
+        earlier = engine.handle_message(candidate, first_part)
+        assert engine.current_session(candidate).question_index == 1  # moved on to question 2
+
+        assert engine.take_back(candidate, earlier) == first_part
+        reply = engine.handle_message(candidate, f"{first_part} {rest}")
+        session = engine.current_session(candidate)
+        answers = [t.text for t in session.turns if t.speaker == "candidate"]
+        assert answers == [f"{first_part} {rest}"]  # one answer, nothing duplicated
+        assert session.question_index == 1 and session.follow_up_used == 0
+        assert reply.agent_turn_id == session.turns[-1].id
+
+        # Too late: something else happened since, so that exchange can't be taken back.
+        engine.handle_message(candidate, "Another full answer about handling many customer chats.")
+        assert engine.take_back(candidate, reply) is None
+
+
+def test_after_an_engine_failure_continued_speech_is_not_joined_to_an_older_answer() -> None:
+    class FailsOnSecondTurn(SlowEngine):
+        async def reply_to(self, text: str, earlier: EngineReply | None = None) -> EngineReply:
+            if len(self.heard) == 1:
+                self.heard.append(text)
+                self.continued.append(earlier)
+                raise RuntimeError("LLM down")
+            return await super().reply_to(text, earlier)
+
+    engine = FailsOnSecondTurn(EngineReply("Next question.", Phase.QUESTION, finished=False, agent_turn_id=7))
+    frames = [
+        *one_turn(BotStartedSpeakingFrame(), SleepFrame(3)),  # turn 1 answered and heard long ago
+        VADUserStartedSpeakingFrame(),
+        TranscriptionFrame("My second answer.", "user", "now"),
+        CandidateTurnEndedFrame(),
+        SleepFrame(0.05),  # the engine fails on it...
+        *second_part("and more of it."),  # ...while the candidate goes on
+        SleepFrame(0.3),
+    ]
+    asyncio.run(run_test(make_processor(engine), frames_to_send=frames))
+    assert engine.continued[2] is None  # not joined to turn 1's answer

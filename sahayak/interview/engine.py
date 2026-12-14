@@ -66,6 +66,7 @@ class EngineReply:
     finished: bool
     agent_turn_id: int | None = None  # the saved agent turn (voice stores its latency there)
     replayed: bool = False  # True if this message was already handled: nothing new happened
+    state_before: InterviewState | None = None  # where the interview was before this message (D73)
 
 
 @dataclass
@@ -209,7 +210,33 @@ class InterviewEngine:
         except Exception:
             self.db.rollback()  # don't keep a half-processed message
             raise
-        return EngineReply(reply, new_state.phase, finished, agent_turn.id)
+        return EngineReply(reply, new_state.phase, finished, agent_turn.id, state_before=state)
+
+    def take_back(self, candidate: Candidate, earlier: EngineReply) -> str | None:
+        """Undo the last exchange: the candidate's message and the agent's reply to it (D73).
+
+        Voice uses this when the candidate kept talking after the agent had started to reply: what
+        the agent heard was only the first part of the answer. The two turns are removed and the
+        interview goes back to where it was, so the whole answer can be handled as one message.
+        Nothing is committed here: the caller handles the whole answer next, and if that fails the
+        rollback restores everything.
+        Returns the candidate's earlier words, or None if the exchange can't be taken back
+        (something else happened since, or the interview has ended).
+        """
+        session = self.current_session(candidate)
+        if session is None or earlier.finished or earlier.state_before is None or earlier.agent_turn_id is None:
+            return None
+        turns = session.turns
+        if len(turns) < 2 or turns[-1].id != earlier.agent_turn_id or turns[-2].speaker != "candidate":
+            return None
+        earlier_text = turns[-2].text
+        for turn in turns[-2:]:
+            session.turns.remove(turn)  # delete-orphan: removing a turn deletes it
+        session.state = earlier.state_before.phase
+        session.question_index = earlier.state_before.question_index
+        session.follow_up_used = earlier.state_before.follow_up_used
+        self.db.flush()
+        return earlier_text
 
     def _earlier_reply(self, candidate: Candidate, client_turn_id: str) -> EngineReply | None:
         """The reply already given to the message with this ID, or None if it's a new message."""
