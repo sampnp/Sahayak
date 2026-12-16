@@ -42,9 +42,18 @@ SaveLatencyFunction = Callable[[int, TurnLatency], Awaitable[None]]
 
 
 # Kokoro renders a whole piece of text before any of it plays, so the first piece decides how
-# long the candidate waits. A first sentence longer than this is split at a comma (D56).
-FIRST_CHUNK_MAX_WORDS = 10
-MIN_WORDS_BEFORE_COMMA = 3
+# long the candidate waits (about 0.35 s plus 0.05 s a word on this CPU). A first sentence longer
+# than FIRST_CHUNK_MAX_WORDS is split at a comma (D56, D76). A long one with no usable comma is
+# split before a joining word instead, where a speaker can pause naturally (D76).
+FIRST_CHUNK_MAX_WORDS = 6
+MIN_WORDS_BEFORE_COMMA = 2
+LONG_SENTENCE_WORDS = 10
+MIN_WORDS_FIRST_PIECE = 4
+MIN_WORDS_LAST_PIECE = 3
+JOINING_WORDS = frozenset(
+    {"to", "and", "but", "or", "so", "because", "when", "where", "while", "if", "that", "which", "who",
+     "about", "of", "with", "for", "from", "after", "before"}
+)
 
 # Speech that starts before the agent's reply is heard, or within this many seconds after it
 # starts, continues the candidate's answer: people who were cut off just keep talking (D73).
@@ -59,19 +68,32 @@ def split_sentences(text: str) -> list[str]:
 
 
 def speech_chunks(text: str) -> list[str]:
-    """The pieces sent to text-to-speech: one per sentence, and a long first sentence split at a comma.
+    """The pieces sent to text-to-speech: one per sentence, with the first sentence split in two if it is long.
 
-    Only the first sentence matters for waiting time: later pieces are rendered while earlier
-    ones play. Splitting at a comma keeps the pause where a person would pause anyway.
+    Only the first piece matters for waiting time: later pieces are rendered while earlier
+    ones play. The split goes where a person would pause anyway: at a comma, or else before a
+    joining word such as "to" or "when".
     """
     sentences = split_sentences(text)
-    if not sentences or len(sentences[0].split()) <= FIRST_CHUNK_MAX_WORDS:
+    if not sentences:
         return sentences
-    words = sentences[0].split()
+    return [*split_first_sentence(sentences[0]), *sentences[1:]]
+
+
+def split_first_sentence(sentence: str) -> list[str]:
+    words = sentence.split()
+    if len(words) <= FIRST_CHUNK_MAX_WORDS:
+        return [sentence]
     for index, word in enumerate(words[:-1]):
         if word.endswith(",") and index + 1 >= MIN_WORDS_BEFORE_COMMA:
-            return [" ".join(words[: index + 1]), " ".join(words[index + 1 :]), *sentences[1:]]
-    return sentences
+            return [" ".join(words[: index + 1]), " ".join(words[index + 1 :])]
+    if len(words) > LONG_SENTENCE_WORDS:
+        for index in range(MIN_WORDS_FIRST_PIECE, len(words) - MIN_WORDS_LAST_PIECE + 1):
+            joins = words[index].lower() in JOINING_WORDS
+            in_number_range = words[index - 1][-1].isdigit()  # "3.2 to 4.2 lakh" stays together
+            if joins and not in_number_range:
+                return [" ".join(words[:index]), " ".join(words[index:])]
+    return [sentence]
 
 
 class InterviewProcessor(FrameProcessor):

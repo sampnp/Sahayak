@@ -189,13 +189,38 @@ def test_long_first_sentence_is_split_at_a_comma() -> None:
         "and a recruiter will follow up with you on it.",
         "Anything else?",
     ]
-    # Short first sentences, and commas too near the start, are left alone.
+    # A shorter first sentence is split at a comma too (D76): "I understand," plays in about 0.4 s.
+    assert speech_chunks("I understand, let's continue with the interview.") == [
+        "I understand,",
+        "let's continue with the interview.",
+    ]
+    # Short first sentences, and a comma right after the first word, are left alone.
     assert speech_chunks("Thank you, Asha. Next question?") == ["Thank you, Asha.", "Next question?"]
-    no_good_comma = "Sure, could you tell me a little more about how you handled that difficult customer call?"
-    assert speech_chunks(no_good_comma) == [no_good_comma]
+    assert speech_chunks("Sure, let me say it again.") == ["Sure, let me say it again."]
     # Only the first sentence is split: later ones render while earlier ones play.
     later = "Thanks. Tell me about a time you helped a customer, and what you did to solve their problem."
     assert speech_chunks(later) == split_sentences(later)
+
+
+def test_long_first_sentence_without_a_comma_is_split_before_a_joining_word() -> None:
+    """D76: the follow-up in the third real call had 13 words and no comma, so it played as one piece."""
+    assert speech_chunks("Can you describe the specific steps you took to resolve the customer's issue?") == [
+        "Can you describe the specific steps you took",
+        "to resolve the customer's issue?",
+    ]
+    # A comma near the start doesn't count, so the joining word is used.
+    assert speech_chunks("Sure, could you tell me a little more about how you handled that difficult customer call?") == [
+        "Sure, could you tell me a little more",
+        "about how you handled that difficult customer call?",
+    ]
+    # Never in the middle of a number range, never leaving a tiny piece, never for 10 words or fewer.
+    salary = "The salary range is 3.2 to 4.2 lakh rupees per year as per the job description here."
+    assert speech_chunks(salary) == [salary]
+    assert speech_chunks("Could you please tell me a bit more detail about it?") == [
+        "Could you please tell me a bit more detail about it?"
+    ]
+    short = "Can you describe a specific task you completed using Excel?"
+    assert speech_chunks(short) == [short]
 
 
 def _voice_reply_turn(candidate_id: int) -> int:
