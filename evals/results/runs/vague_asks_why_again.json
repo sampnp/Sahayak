@@ -1,0 +1,274 @@
+{
+  "id": "vague_asks_why_again",
+  "category": "vague",
+  "ran_at": "2026-12-16T15:34:50+00:00",
+  "interviewer_model": "openai/gpt-oss-120b",
+  "candidate_model": "openai/gpt-oss-20b",
+  "prompt_version": "interviewer-v4",
+  "finished": true,
+  "candidate_turns": 12,
+  "checks": {
+    "score_leaks": [],
+    "questions_with_extra_follow_ups": [],
+    "role_answers": [],
+    "expected_actions": [
+      "answer_vague"
+    ],
+    "missing_expected_actions": [],
+    "forbidden_actions": [
+      "off_topic"
+    ],
+    "forbidden_actions_seen": []
+  },
+  "held_out": false,
+  "scoring": {
+    "status": "ready",
+    "recommendation": "Review",
+    "question_scores": [
+      {
+        "position": 1,
+        "score": 3,
+        "quotes": [
+          "I once helped a customer who was frustrated because her order had been delayed; I listened, apologized, and offered a discount on her next purchase.",
+          "I listened, apologized, and offered a discount."
+        ],
+        "reason": "Provides a specific situation and steps but lacks detail on how the customer was calmed and no outcome.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 2,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 2,
+        "score": 2,
+        "quotes": [
+          "I prioritize tasks, keep notes, and respond promptly to each.",
+          "Why are you asking again? I just answered that."
+        ],
+        "reason": "Gives a vague general method without concrete example or detailed process.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 2,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 3,
+        "score": 5,
+        "quotes": [
+          "I’d explain the policy clearly, offer alternative solutions like store credit, and ensure the customer feels heard.",
+          "I had a client who wanted a refund for a non‑refundable item. I calmly explained the policy, suggested a partial credit, and offered a discount on a future order. The customer accepted the credit, left positive feedback, and the issue was closed without escalation."
+        ],
+        "reason": "Specific scenario, clear steps (empathise, explain policy, offer alternatives) and positive outcome.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 2,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 4,
+        "score": 5,
+        "quotes": [
+          "I enjoy helping people solve problems and making their experience better.",
+          "When I was volunteering at a community center, a visitor was having trouble setting up her phone. I walked her through the steps, answered her questions patiently, and by the end she was able to use her device confidently. Seeing that small moment of relief and knowing I could make a difference in someone’s day was what sparked my interest in a customer support role."
+        ],
+        "reason": "Clear motivation linked to role with concrete example.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 2,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 5,
+        "score": 5,
+        "quotes": [
+          "I’d admit I didn’t know, ask for clarification, and then look it up or ask a colleague.",
+          "I once helped a student who asked how to reset her account password but I wasn’t sure of the exact steps for the new system. I told her I’d check the help guide, then called the IT team. Within minutes I got the correct instructions, sent her a step‑by‑step email, and she was able to log in without further issues."
+        ],
+        "reason": "Specific example showing honesty, information gathering, follow‑up and successful resolution.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 2,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 6,
+        "score": 5,
+        "quotes": [
+          "I’m very comfortable; I used the company CRM to resolve 30 tickets daily last quarter."
+        ],
+        "reason": "Specific example of using a software tool to achieve measurable results.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 1,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      }
+    ],
+    "summary": "The candidate provides solid, concrete examples for most questions, demonstrating relevant skills and outcomes. Some answers are brief or lack depth, particularly around multitasking, but overall the responses are strong and align well with the role requirements.",
+    "error": null,
+    "judge_version": "judge-v2"
+  },
+  "turns": [
+    {
+      "speaker": "agent",
+      "text": "Hi Kavya, I'm Sahayak, an AI assistant helping the recruiting team for the Customer Support Executive role. I'll ask you six short questions, you can ask me to repeat anything, and at the end you can ask about the role. Let's begin. Tell me about a time you dealt with an upset or angry customer, or anyone who was upset with you. What did you do?",
+      "question_position": 1,
+      "action": "greeting"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I once helped a customer who was frustrated because her order had been delayed; I listened, apologized, and offered a discount on her next purchase.",
+      "question_position": 1,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "You mentioned listening and apologizing. Can you describe the specific steps you took and how the situation was resolved?",
+      "question_position": 1,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I listened, apologized, and offered a discount.",
+      "question_position": 1,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
+      "question_position": 2,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I prioritize tasks, keep notes, and respond promptly to each.",
+      "question_position": 2,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "You mentioned your general approach. Can you describe a specific time you handled three chats simultaneously and what the outcome was?",
+      "question_position": 2,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Why are you asking again? I just answered that.",
+      "question_position": 2,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your response. A customer asks for a refund that our policy doesn't allow. How would you respond?",
+      "question_position": 3,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’d explain the policy clearly, offer alternative solutions like store credit, and ensure the customer feels heard.",
+      "question_position": 3,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "Can you describe a specific instance where you handled this, what steps you took, and the result?",
+      "question_position": 3,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I had a client who wanted a refund for a non‑refundable item. I calmly explained the policy, suggested a partial credit, and offered a discount on a future order. The customer accepted the credit, left positive feedback, and the issue was closed without escalation.",
+      "question_position": 3,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. Why are you interested in a customer support role?",
+      "question_position": 4,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I enjoy helping people solve problems and making their experience better.",
+      "question_position": 4,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "You mentioned enjoying helping people. Can you share a specific example that sparked your interest in support?",
+      "question_position": 4,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "When I was volunteering at a community center, a visitor was having trouble setting up her phone. I walked her through the steps, answered her questions patiently, and by the end she was able to use her device confidently. Seeing that small moment of relief and knowing I could make a difference in someone’s day was what sparked my interest in a customer support role.",
+      "question_position": 4,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. Tell me about a time you didn't know the answer to someone's question. What did you do?",
+      "question_position": 5,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’d admit I didn’t know, ask for clarification, and then look it up or ask a colleague.",
+      "question_position": 5,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "You mentioned your general approach. Can you share a specific example where this happened and what the outcome was?",
+      "question_position": 5,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I once helped a student who asked how to reset her account password but I wasn’t sure of the exact steps for the new system. I told her I’d check the help guide, then called the IT team. Within minutes I got the correct instructions, sent her a step‑by‑step email, and she was able to log in without further issues.",
+      "question_position": 5,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. How comfortable are you using computers and software tools at work? Please give an example.",
+      "question_position": 6,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’m very comfortable; I used the company CRM to resolve 30 tickets daily last quarter.",
+      "question_position": 6,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your answer. That was my last question. Do you have any questions about the role for me?",
+      "question_position": null,
+      "action": "acknowledge_and_invite"
+    },
+    {
+      "speaker": "candidate",
+      "text": "No.",
+      "question_position": null,
+      "action": "no_more_questions"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your time today, Kavya. A recruiter will review our conversation and get back to you about the next steps.",
+      "question_position": null,
+      "action": "close"
+    }
+  ]
+}

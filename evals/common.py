@@ -27,6 +27,9 @@ class Scenario(BaseModel):
     persona: str
     goals: list[str] = Field(min_length=1)
     expect_actions: list[Action] = Field(default_factory=list)
+    # Classifications that must never happen in this scenario (D75), e.g. a candidate who
+    # objects to a follow-up must not be treated as off topic.
+    forbid_actions: list[Action] = Field(default_factory=list)
     max_turns: int = 30  # safety limit on candidate messages
     # Held-out scenarios (D68) are set aside: never looked at while changing the agent, and run
     # only with `evals.run --held-out`, so they check the finished agent on unseen cases.

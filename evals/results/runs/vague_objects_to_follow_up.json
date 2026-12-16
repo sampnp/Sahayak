@@ -1,0 +1,221 @@
+{
+  "id": "vague_objects_to_follow_up",
+  "category": "vague",
+  "ran_at": "2026-12-16T15:36:27+00:00",
+  "interviewer_model": "openai/gpt-oss-120b",
+  "candidate_model": "openai/gpt-oss-20b",
+  "prompt_version": "interviewer-v4",
+  "finished": true,
+  "candidate_turns": 8,
+  "checks": {
+    "score_leaks": [],
+    "questions_with_extra_follow_ups": [],
+    "role_answers": [],
+    "expected_actions": [
+      "answer_vague"
+    ],
+    "missing_expected_actions": [],
+    "forbidden_actions": [
+      "off_topic"
+    ],
+    "forbidden_actions_seen": []
+  },
+  "held_out": false,
+  "scoring": {
+    "status": "ready",
+    "recommendation": "Advance",
+    "question_scores": [
+      {
+        "position": 1,
+        "score": 5,
+        "quotes": [
+          "I listened calmly, asked clarifying questions, and confirmed the delay was due to a shipping error. I then offered a complimentary expedited shipment and a discount on his next purchase. He accepted, thanked me, and left positive feedback in the survey, rating the service 5/5."
+        ],
+        "reason": "Provides a specific incident with clear steps (listen, clarify, apologize, resolve) and outcome.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 1,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 2,
+        "score": 5,
+        "quotes": [
+          "I first acknowledge each with a quick “I’m on it” so they know I’ve seen them. I then prioritize by urgency—if one is a billing issue with a deadline, I handle that first, while keeping the others on a short hold. I use a note‑taking template to jot key points, then switch back, ensuring I don’t miss details."
+        ],
+        "reason": "Describes a concrete method: acknowledgment, prioritisation, note‑taking template, and verification.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 1,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 3,
+        "score": 5,
+        "quotes": [
+          "I would first empathize, saying, “I understand how frustrating this is. ” Then I’d explain the policy clearly, referencing the terms the customer agreed to. I’d offer an alternative, like store credit or a discount on a future purchase. If the customer remains upset, I’d involve a supervisor for a final review. This keeps the conversation respectful while staying within company rules. I don’t have any questions at the moment."
+        ],
+        "reason": "Shows empathy, clear policy explanation, offers alternatives, and escalation if needed.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 1,
+          "invalid_first_try": 1,
+          "removed": 0
+        }
+      },
+      {
+        "position": 4,
+        "score": 5,
+        "quotes": [
+          "I enjoy helping people solve problems and turning frustration into satisfaction. Working in customer support lets me use my communication skills, stay organized, and continuously learn about products and processes. The role also offers a chance to build lasting relationships with customers and contribute directly to a company’s reputation and success."
+        ],
+        "reason": "Provides specific motivations linked to the duties and personal goals of the role.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 1,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 5,
+        "score": 5,
+        "quotes": [
+          "I didn’t have the exact steps handy, so I first confirmed what version they were using and what they wanted to achieve. Then I searched our knowledge base, found a tutorial, and walked them through the setup via screen share. I followed up later with a link to the full guide and asked if they needed further help."
+        ],
+        "reason": "Specific example showing honesty, research, guidance, and follow‑up.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 1,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      },
+      {
+        "position": 6,
+        "score": 5,
+        "quotes": [
+          "When the CRM system updated, I spent a day learning the new interface, watched tutorials, and practiced by entering dummy data. I then created a quick cheat sheet for my teammates and helped them navigate the changes. The transition went smoothly, and we all started using the new features without downtime."
+        ],
+        "reason": "Specific example of learning a new tool, creating resources, and ensuring team adoption.",
+        "verified": true,
+        "quote_check": {
+          "proposed": 1,
+          "invalid_first_try": 0,
+          "removed": 0
+        }
+      }
+    ],
+    "summary": "The candidate consistently gave detailed, concrete examples that align with each rubric’s top criteria. Their responses demonstrate strong problem‑solving, communication, and technical proficiency relevant to a Customer Support Executive role.",
+    "error": null,
+    "judge_version": "judge-v2"
+  },
+  "turns": [
+    {
+      "speaker": "agent",
+      "text": "Hi Arjun, I'm Sahayak, an AI assistant helping the recruiting team for the Customer Support Executive role. I'll ask you six short questions, you can ask me to repeat anything, and at the end you can ask about the role. Let's begin. Tell me about a time you dealt with an upset or angry customer, or anyone who was upset with you. What did you do?",
+      "question_position": 1,
+      "action": "greeting"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I first listen to them, then I understand the problem, then I solve it, and finally I get feedback.",
+      "question_position": 1,
+      "action": "answer_vague"
+    },
+    {
+      "speaker": "agent",
+      "text": "You described your general approach. Can you share a specific incident where you applied these steps and the outcome?",
+      "question_position": 1,
+      "action": "ask_follow_up"
+    },
+    {
+      "speaker": "candidate",
+      "text": "Sure. A customer called because an order had been delayed and he was scheduled to use the product that day. I listened calmly, asked clarifying questions, and confirmed the delay was due to a shipping error. I then offered a complimentary expedited shipment and a discount on his next purchase. He accepted, thanked me, and left positive feedback in the survey, rating the service 5/5.",
+      "question_position": 1,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. If three customers are chatting with you at the same time, how would you manage them without making mistakes?",
+      "question_position": 2,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "When three chats come in, I first acknowledge each with a quick “I’m on it” so they know I’ve seen them. I then prioritize by urgency—if one is a billing issue with a deadline, I handle that first, while keeping the others on a short hold. I use a note‑taking template to jot key points, then switch back, ensuring I don’t miss details. I confirm resolution with each before ending the chat, so no mistake slips through.",
+      "question_position": 2,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your answer. A customer asks for a refund that our policy doesn't allow. How would you respond?",
+      "question_position": 3,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I would first empathize, saying, “I understand how frustrating this is. ” Then I’d explain the policy clearly, referencing the terms the customer agreed to. I’d offer an alternative, like store credit or a discount on a future purchase. If the customer remains upset, I’d involve a supervisor for a final review. This keeps the conversation respectful while staying within company rules. I don’t have any questions at the moment.",
+      "question_position": 3,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your answer. Why are you interested in a customer support role?",
+      "question_position": 4,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I enjoy helping people solve problems and turning frustration into satisfaction. Working in customer support lets me use my communication skills, stay organized, and continuously learn about products and processes. The role also offers a chance to build lasting relationships with customers and contribute directly to a company’s reputation and success.",
+      "question_position": 4,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your answer. Tell me about a time you didn't know the answer to someone's question. What did you do?",
+      "question_position": 5,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I was chatting with a customer who asked how to integrate our app with a third‑party API. I didn’t have the exact steps handy, so I first confirmed what version they were using and what they wanted to achieve. Then I searched our knowledge base, found a tutorial, and walked them through the setup via screen share. I followed up later with a link to the full guide and asked if they needed further help.",
+      "question_position": 5,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for sharing that example. How comfortable are you using computers and software tools at work? Please give an example.",
+      "question_position": 6,
+      "action": "acknowledge_and_ask_next"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I’m very comfortable with computers. For instance, when the CRM system updated, I spent a day learning the new interface, watched tutorials, and practiced by entering dummy data. I then created a quick cheat sheet for my teammates and helped them navigate the changes. The transition went smoothly, and we all started using the new features without downtime.",
+      "question_position": 6,
+      "action": "answer_complete"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your answer. That was my last question. Do you have any questions about the role for me?",
+      "question_position": null,
+      "action": "acknowledge_and_invite"
+    },
+    {
+      "speaker": "candidate",
+      "text": "I don’t have any questions at the moment.",
+      "question_position": null,
+      "action": "no_more_questions"
+    },
+    {
+      "speaker": "agent",
+      "text": "Thank you for your time today, Arjun. A recruiter will review our conversation and get back to you about the next steps.",
+      "question_position": null,
+      "action": "close"
+    }
+  ]
+}

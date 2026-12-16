@@ -144,6 +144,8 @@ def run_scenario(
             "role_answers": grounding,
             "expected_actions": [str(action) for action in scenario.expect_actions],
             "missing_expected_actions": checks.missing_expected_actions(turns, scenario.expect_actions),
+            "forbidden_actions": [str(action) for action in scenario.forbid_actions],
+            "forbidden_actions_seen": checks.forbidden_actions_seen(turns, scenario.forbid_actions),
         },
         "held_out": scenario.held_out,
         "scoring": scoring,

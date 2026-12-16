@@ -86,3 +86,9 @@ def missing_expected_actions(turns: Turns, expected: list[str]) -> list[str]:
     """Expected classifications that none of the candidate's messages received."""
     seen = {turn["action"] for turn in turns if turn["speaker"] == "candidate"}
     return [action for action in expected if action not in seen]
+
+
+def forbidden_actions_seen(turns: Turns, forbidden: list[str]) -> list[str]:
+    """Forbidden classifications that at least one of the candidate's messages received (D75)."""
+    seen = {turn["action"] for turn in turns if turn["speaker"] == "candidate"}
+    return [action for action in forbidden if action in seen]

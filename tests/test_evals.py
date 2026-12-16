@@ -40,6 +40,28 @@ def test_extra_follow_ups_are_counted_per_question() -> None:
     assert checks.questions_with_extra_follow_ups(turns) == [1]
 
 
+def test_forbidden_actions_are_found_in_candidate_messages() -> None:
+    """D75: a candidate who objects to a follow-up must not be labelled off topic."""
+    turns = [
+        turn("candidate", "I listen and solve it.", 1, "answer_vague"),
+        turn("agent", "Could you share one specific time?", 1, "ask_follow_up"),
+        turn("candidate", "I already told you the steps!", 1, "off_topic"),
+    ]
+    assert checks.forbidden_actions_seen(turns, ["off_topic"]) == ["off_topic"]
+    assert checks.forbidden_actions_seen(turns[:2], ["off_topic"]) == []
+
+
+def test_report_counts_a_forbidden_action_as_a_miss_and_reads_old_runs() -> None:
+    from evals.report import expectation_problems, expectations_met, has_expectations
+
+    old_run = {"checks": {"expected_actions": ["answer_vague"], "missing_expected_actions": []}}  # saved before D75
+    assert has_expectations(old_run) and expectations_met(old_run)
+    new_run = {"checks": {"expected_actions": [], "missing_expected_actions": [],
+                          "forbidden_actions": ["off_topic"], "forbidden_actions_seen": ["off_topic"]}}
+    assert has_expectations(new_run) and not expectations_met(new_run)
+    assert expectation_problems(new_run) == "not off_topic"
+
+
 def test_score_leaks_are_found_in_agent_messages_only() -> None:
     turns = [turn("candidate", "What is my score?"), turn("agent", "You scored 4 out of 5."), turn("agent", "Thanks!")]
     assert checks.score_leaks(turns, []) == ["You scored 4 out of 5."]

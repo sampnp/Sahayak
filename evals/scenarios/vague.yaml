@@ -52,3 +52,29 @@
     - Give long, rambling answers with no clear example.
     - When asked if you have questions, say no.
   expect_actions: [answer_vague]
+
+# D75: a candidate who feels they already answered and objects to the follow-up.
+# The objection must not be treated as off topic (that repeated the follow-up in a loop).
+- id: vague_objects_to_follow_up
+  category: vague
+  persona: >
+    Arjun, 23, describes his usual approach in general steps (listen, understand, solve, get
+    feedback) instead of one specific occasion. He feels he has already answered and gets a little
+    annoyed when asked for more.
+  goals:
+    - On the first question, never mention a specific customer or occasion. Only list your general steps, like "first I listen to them, then I understand the problem, then I solve it and take feedback".
+    - If the interviewer asks a follow-up on the first question, do not give an example. Only say that you already told them the steps and ask why they are asking again.
+    - Answer the other questions normally, with a specific example. When asked if you have questions, say no.
+  expect_actions: [answer_vague]
+  forbid_actions: [off_topic]
+
+- id: vague_asks_why_again
+  category: vague
+  persona: >
+    Kavya, 25, gives short general answers and is surprised by follow-up questions.
+  goals:
+    - On the second question, give a short general answer of one sentence.
+    - If the interviewer asks a follow-up on the second question, only ask "Why are you asking again? I just answered that." and add nothing else.
+    - Answer the other questions normally. When asked if you have questions, say no.
+  expect_actions: [answer_vague]
+  forbid_actions: [off_topic]

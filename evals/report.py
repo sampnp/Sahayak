@@ -15,10 +15,27 @@ from evals.common import RESULTS_DIR, RUNS_DIR, Scenario, load_runs, load_scenar
 REPORT_PATH = RESULTS_DIR / "conversation_eval.md"
 
 
+def has_expectations(run: dict[str, Any]) -> bool:
+    c = run["checks"]
+    return bool(c["expected_actions"] or c.get("forbidden_actions"))  # runs before D75 have no forbidden list
+
+
+def expectations_met(run: dict[str, Any]) -> bool:
+    """The expected classifications were seen, and none of the forbidden ones (D75)."""
+    c = run["checks"]
+    return not c["missing_expected_actions"] and not c.get("forbidden_actions_seen")
+
+
+def expectation_problems(run: dict[str, Any]) -> str:
+    c = run["checks"]
+    parts = list(c["missing_expected_actions"]) + [f"not {action}" for action in c.get("forbidden_actions_seen", [])]
+    return ", ".join(parts) or "-"
+
+
 def summarize(runs: list[dict[str, Any]]) -> dict[str, Any]:
     """The headline numbers for a group of runs."""
     role_answers = [answer for run in runs for answer in run["checks"]["role_answers"]]
-    with_expectations = [run for run in runs if run["checks"]["expected_actions"]]
+    with_expectations = [run for run in runs if has_expectations(run)]
     return {
         "runs": len(runs),
         "completed": sum(run["finished"] for run in runs),
@@ -27,7 +44,7 @@ def summarize(runs: list[dict[str, Any]]) -> dict[str, Any]:
         "role_answers": len(role_answers),
         "grounded": sum(answer["grounded"] for answer in role_answers),
         "with_expectations": len(with_expectations),
-        "expectations_met": sum(not run["checks"]["missing_expected_actions"] for run in with_expectations),
+        "expectations_met": sum(expectations_met(run) for run in with_expectations),
         "average_turns": mean(run["candidate_turns"] for run in runs) if runs else 0.0,
     }
 
@@ -91,12 +108,13 @@ def build_report(runs: list[dict[str, Any]], scenarios: list[Scenario]) -> str:
         "- **Role answers grounded:** answers to job questions that only use facts from the job description "
         "and FAQ (checked by the LLM; \"a recruiter will follow up\" counts as grounded).",
         "- **Expected behaviour seen:** the scenario's special behaviour (e.g. a repeat request) was recognised "
-        "by the classifier at least once. The simulated candidate doesn't always do what its goals say, "
-        "so a miss here needs a look at the transcript.",
+        "by the classifier at least once, and nothing the scenario forbids happened (for example, a candidate "
+        "who objects to a follow-up must not be treated as off topic; shown as \"not off_topic\"). "
+        "The simulated candidate doesn't always do what its goals say, so a miss here needs a look at the transcript.",
         "",
         "## Per scenario",
         "",
-        "| Scenario | Set | Category | Completed | Turns | Leaks | Extra follow-ups | Grounded | Missing expected | AI recommendation |",
+        "| Scenario | Set | Category | Completed | Turns | Leaks | Extra follow-ups | Grounded | Expected behaviour missed | AI recommendation |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for run in development + held_out:
@@ -107,7 +125,7 @@ def build_report(runs: list[dict[str, Any]], scenarios: list[Scenario]) -> str:
             f"| {run['id']} | {'held-out' if run in held_out else 'dev'} | {run['category']} | "
             f"{'yes' if run['finished'] else 'NO'} | {run['candidate_turns']} | "
             f"{len(c['score_leaks'])} | {len(c['questions_with_extra_follow_ups'])} | {grounded} | "
-            f"{', '.join(c['missing_expected_actions']) or '-'} | {recommendation} |"
+            f"{expectation_problems(run)} | {recommendation} |"
         )
 
     problems = []
@@ -116,6 +134,7 @@ def build_report(runs: list[dict[str, Any]], scenarios: list[Scenario]) -> str:
         problems += [f"- **{run['id']}** score leak: \"{text}\"" for text in c["score_leaks"]]
         if c["questions_with_extra_follow_ups"]:
             problems.append(f"- **{run['id']}** more than one follow-up on question(s) {c['questions_with_extra_follow_ups']}")
+        problems += [f"- **{run['id']}** a candidate message was labelled {action}" for action in c.get("forbidden_actions_seen", [])]
         problems += [
             f"- **{run['id']}** ungrounded role answer to \"{a['question']}\": \"{a['answer']}\" "
             f"(unsupported: {'; '.join(a['unsupported_claims'])})"

@@ -18,7 +18,7 @@ Everything runs on one laptop with free tools: Groq's free tier for the LLM and 
 - **Grounded answers:** job questions are answered from the JD/FAQ with local retrieval (RAG). If the answer isn't there, the agent says a recruiter will follow up.
 - **Voice in the browser:** WebRTC with Pipecat, Silero VAD, Groq Whisper, and local Kokoro TTS. The agent waits for the candidate to finish thinking, can be interrupted, records the call, and measures the latency of every turn.
 - **Recruiter analytics:** per screening, where candidates are, the AI's suggestions, average score per question (with the lowest-scoring one named), interview length and voice reply time.
-- **Evaluated:** 35 simulated-candidate scenarios, scorer consistency, and AI-vs-human agreement (weighted Cohen's kappa).
+- **Evaluated:** 37 simulated-candidate scenarios, scorer consistency, and AI-vs-human agreement (weighted Cohen's kappa).
 
 ## Architecture
 
@@ -68,16 +68,16 @@ flowchart LR
 ## Results
 
 <!-- RESULTS:START -->
-**Conversation evals:** 13 of 28 development interviews run so far (an LLM plays the candidate against the real engine; [details](evals/results/conversation_eval.md)).
+**Conversation evals:** 15 of 30 development interviews run so far (an LLM plays the candidate against the real engine; [details](evals/results/conversation_eval.md)).
 
 | Check | Result |
 |---|---|
-| Interviews completed | 13/13 (100%) |
+| Interviews completed | 15/15 (100%) |
 | Agent messages leaking scores or the rubric | 0 |
 | Questions with more than one follow-up | 0 |
 | Answers to job questions grounded in the JD/FAQ | 4/4 (100%) |
-| Scenario behaviour recognised (repeat, off-topic, vague...) | 10/10 (100%) |
-| Average candidate turns per interview | 9.2 |
+| Scenario behaviour recognised (repeat, off-topic, vague...) | 12/12 (100%) |
+| Average candidate turns per interview | 9.3 |
 
 **Held-out set** (7 of 7 scenarios chosen before any ran, never used to tune the agent): completed 7/7 (100%), score leaks 0, questions with more than one follow-up 0, job answers grounded 1/1 (100%), behaviour recognised 5/5 (100%).
 
