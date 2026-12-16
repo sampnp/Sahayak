@@ -20,13 +20,13 @@ from sahayak.scoring.judge import JUDGE_VERSION
 
 KNOWN = {
     "sahayak/interview/prompts.py": (
-        "interviewer-v3",
-        "429bd2e50c4bc8d5077309a7e5cebe6369de3561cf1205732bdb1eb487aa85a4",
+        "interviewer-v4",
+        "e4920ee4763c7a2547110319ceb84966d766cb7eac50ea2bd10963de1714a57e",
     ),
     # The classifier's tool descriptions are prompts too: they share the interviewer version (D69).
     "sahayak/interview/tools.py": (
-        "interviewer-v3",
-        "0599330254e44fe320548d73e82ba8680bee7c8073ca0cd09f509aeda84355cd",
+        "interviewer-v4",
+        "c6f340516dfc363dd069329f6dc58f95c89e4dd285b4610d7236d5f7179927c9",
     ),
     "sahayak/scoring/judge.py": (
         "judge-v2",

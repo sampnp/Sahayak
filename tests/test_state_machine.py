@@ -3,6 +3,7 @@
 import pytest
 
 from sahayak.interview.state_machine import (
+    MAX_REDIRECTS,
     Action,
     InterviewState,
     Phase,
@@ -58,7 +59,36 @@ def test_side_actions_keep_the_current_question(action: Action, step: Step) -> N
     state = InterviewState(Phase.QUESTION, question_index=2, follow_up_used=True)
     transition = next_step(state, action, question_count=5)
     assert transition.step == step
-    assert transition.state == state
+    assert (transition.state.phase, transition.state.question_index) == (Phase.QUESTION, 2)
+    assert transition.state.follow_up_used
+
+
+def test_off_topic_moves_on_after_the_redirect_limit() -> None:
+    """D75: a candidate who keeps going off topic is not asked the same question forever."""
+    state = InterviewState(Phase.QUESTION, question_index=1, follow_up_used=True)
+    for count in range(1, MAX_REDIRECTS + 1):
+        transition = next_step(state, Action.OFF_TOPIC, question_count=5)
+        assert transition.step == Step.REDIRECT
+        state = transition.state
+        assert state.redirects == count
+    transition = next_step(state, Action.OFF_TOPIC, question_count=5)
+    assert transition.step == Step.ACKNOWLEDGE_AND_ASK_NEXT
+    assert transition.action == Action.OFF_TOPIC  # the reply says "let's move on", not "thank you"
+    assert transition.state == InterviewState(Phase.QUESTION, question_index=2)  # the count starts again
+
+
+def test_repeat_requests_do_not_count_as_redirects() -> None:
+    state = InterviewState(Phase.QUESTION, redirects=MAX_REDIRECTS)
+    assert next_step(state, Action.REPEAT_REQUEST, question_count=5).step == Step.REPEAT
+
+
+def test_redirect_limit_on_the_last_question_and_after_it() -> None:
+    last = InterviewState(Phase.QUESTION, question_index=4, redirects=MAX_REDIRECTS)
+    assert next_step(last, Action.OFF_TOPIC, 5).step == Step.ACKNOWLEDGE_AND_INVITE_QUESTIONS
+    candidate_questions = InterviewState(Phase.CANDIDATE_QUESTIONS, question_index=4, redirects=MAX_REDIRECTS)
+    transition = next_step(candidate_questions, Action.OFF_TOPIC, 5)
+    assert transition.step == Step.CLOSE
+    assert transition.state.phase == Phase.DONE
 
 
 def test_action_not_allowed_in_phase_uses_a_safe_fallback() -> None:

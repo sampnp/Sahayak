@@ -14,7 +14,8 @@ _NO_ARGUMENTS: dict[str, Any] = {"type": "object", "properties": {}}
 _TOOL_SPECS: dict[Action, tuple[str, dict[str, Any]]] = {
     Action.ANSWER_COMPLETE: (
         "The candidate answered the current question well enough to move on "
-        "(even if the answer is weak, or they honestly say they don't know). "
+        "(even if the answer is weak, or they honestly say they don't know), or says they already "
+        "answered it. "
         "Also write the sentence the interviewer says before moving on.",
         {
             "type": "object",
@@ -32,13 +33,19 @@ _TOOL_SPECS: dict[Action, tuple[str, dict[str, Any]]] = {
     ),
     Action.ANSWER_VAGUE: (
         "The candidate tried to answer, but the answer is too vague, very short or incomplete. "
-        "Write one short follow-up question.",
+        "Write one short follow-up question that asks only for what is missing.",
         {
             "type": "object",
             "properties": {
                 "follow_up_question": {
                     "type": "string",
-                    "description": "One short, friendly follow-up question (max 20 words).",
+                    "description": (
+                        "One short, friendly follow-up (max 25 words) that asks only for what the answer is "
+                        "missing, never for something the candidate already described. A complete answer has "
+                        "a specific situation (for 'tell me about a time' questions: one real occasion, not what "
+                        "they usually do), what the candidate did, and how it ended. You may first say neutrally "
+                        "what they already gave (for example 'You described your usual approach.')."
+                    ),
                 }
             },
             "required": ["follow_up_question"],

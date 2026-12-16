@@ -2,6 +2,9 @@
 
 consent -> greeting -> question 1..N (max one follow-up each) -> candidate's questions -> closing -> done
 
+Off-topic messages are limited too (D75): after MAX_REDIRECTS polite redirects on the same question,
+the next off-topic message moves the interview on instead of asking the same thing again.
+
 The LLM only labels the candidate's message with an Action. `next_step` checks that the
 action is allowed in the current phase and returns the new state plus what to say next.
 This module has no database and no LLM, so it is easy to test.
@@ -9,6 +12,9 @@ This module has no database and no LLM, so it is easy to test.
 
 from dataclasses import dataclass, replace
 from enum import StrEnum
+
+# Times the agent brings the candidate back to the same question before it moves on (D75).
+MAX_REDIRECTS = 2
 
 
 class Phase(StrEnum):
@@ -64,6 +70,7 @@ class InterviewState:
     phase: Phase
     question_index: int = 0  # 0-based index of the current question
     follow_up_used: bool = False  # already asked the one follow-up for this question?
+    redirects: int = 0  # times the agent already redirected the candidate on this question (D75)
 
 
 @dataclass(frozen=True)
@@ -112,7 +119,15 @@ def _question_phase(state: InterviewState, action: Action, question_count: int) 
         return Transition(state, Step.ANSWER_ROLE_QUESTION, action)
     if action == Action.REPEAT_REQUEST:
         return Transition(state, Step.REPEAT, action)
-    return Transition(state, Step.REDIRECT, action)  # off-topic
+    if state.redirects >= MAX_REDIRECTS:
+        # Off-topic again after the redirect limit: move on rather than repeat the question forever.
+        return _move_on(state, question_count, action)
+    return _redirect(state, action)
+
+
+def _redirect(state: InterviewState, action: Action) -> Transition:
+    """Bring the candidate back to the current question, and count it."""
+    return Transition(replace(state, redirects=state.redirects + 1), Step.REDIRECT, action)
 
 
 def _move_on(state: InterviewState, question_count: int, action: Action) -> Transition:
@@ -131,7 +146,10 @@ def _candidate_questions_phase(state: InterviewState, action: Action) -> Transit
         return Transition(state, Step.ANSWER_ROLE_QUESTION, action)
     if action == Action.REPEAT_REQUEST:
         return Transition(state, Step.REPEAT, action)
-    return Transition(state, Step.REDIRECT, action)  # off-topic
+    if state.redirects >= MAX_REDIRECTS:
+        # Still off-topic after the redirect limit: close politely instead of looping.
+        return Transition(replace(state, phase=Phase.DONE), Step.CLOSE, action)
+    return _redirect(state, action)
 
 
 def force_close(state: InterviewState) -> Transition:

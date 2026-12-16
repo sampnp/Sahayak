@@ -162,7 +162,7 @@ class InterviewEngine:
             raise ValueError("Empty message")
 
         screening = candidate.screening
-        state = InterviewState(Phase(session.state), session.question_index, session.follow_up_used)
+        state = self._state(session)
         candidate_turn = Turn(
             speaker="candidate",
             text=text,
@@ -324,7 +324,10 @@ class InterviewEngine:
         # can't share results. Fixed text, no LLM call, so nothing can leak.
         asked_for_result = asks_about_evaluation(text)
         if step in (Step.ACKNOWLEDGE_AND_ASK_NEXT, Step.ACKNOWLEDGE_AND_INVITE_QUESTIONS):
-            if asked_for_result:
+            if transition.action == Action.OFF_TOPIC:
+                # The redirect limit was reached (D75): move on with a fixed sentence, don't thank them.
+                acknowledgement = f"{prompts.SAFE_REFUSAL} {prompts.MOVE_ON}" if asked_for_result else prompts.MOVE_ON
+            elif asked_for_result:
                 acknowledgement = f"{prompts.DEFAULT_ACKNOWLEDGEMENT} {prompts.SAFE_REFUSAL}"
             else:
                 acknowledgement = self._acknowledgement(arguments, screening)
@@ -332,7 +335,8 @@ class InterviewEngine:
                 return WrittenReply(f"{acknowledgement} {questions[transition.state.question_index].text}")
             return WrittenReply(f"{acknowledgement} {prompts.INVITE_QUESTIONS}")
         if step == Step.ASK_FOLLOW_UP:
-            follow_up = to_spoken_text(str(arguments.get("follow_up_question", "")), max_sentences=1)
+            # Two sentences: it may first name what the candidate already gave, then ask for the rest (D75).
+            follow_up = to_spoken_text(str(arguments.get("follow_up_question", "")), max_sentences=2)
             if not follow_up or leaks_internal_info(follow_up, self._rubric_texts(screening)):
                 follow_up = prompts.DEFAULT_FOLLOW_UP
             return WrittenReply(f"{prompts.SAFE_REFUSAL} {follow_up}" if asked_for_result else follow_up)
@@ -449,6 +453,22 @@ class InterviewEngine:
         except Exception:
             logger.exception("Retrieval failed")
             return []
+
+    @staticmethod
+    def _state(session: InterviewSession) -> InterviewState:
+        """The interview state saved on the session.
+
+        The redirect count isn't a column: it is counted from the agent's saved redirects on the
+        current question (D75), so it needs no migration and is right after take_back too.
+        """
+        phase = Phase(session.state)
+        position = session.question_index + 1 if phase == Phase.QUESTION else None
+        redirects = sum(
+            1
+            for turn in session.turns
+            if turn.speaker == "agent" and turn.action == Step.REDIRECT and turn.question_position == position
+        )
+        return InterviewState(phase, session.question_index, session.follow_up_used, redirects)
 
     @staticmethod
     def _position(state: InterviewState) -> int | None:

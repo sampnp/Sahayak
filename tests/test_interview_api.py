@@ -82,6 +82,36 @@ def test_repeat_and_off_topic_stay_on_the_same_question(
     assert "Question number 2" in say(client, token, LONG_ANSWER)["reply"]
 
 
+def test_off_topic_loop_moves_on_after_two_redirects(
+    client: TestClient, auth_headers: dict[str, str], fake_llm: FakeLLM
+) -> None:
+    """D75: the redirect limit is counted from the saved turns, per question."""
+    _, token = create_candidate(client, auth_headers)
+    start(client, token)
+    fake_llm.queue("answer_vague", follow_up_question="Could you share one specific time?")
+    say(client, token, "Yes.")
+    for _ in range(2):  # FakeLLM: "cricket" is off-topic
+        assert say(client, token, "Let's talk about cricket instead.")["reply"].endswith("Could you share one specific time?")
+    # A repeat request doesn't count as a redirect: the follow-up is said again.
+    assert say(client, token, "Sorry, can you repeat that?")["reply"] == "Sure. Could you share one specific time?"
+    reply = say(client, token, "Cricket is more fun.")["reply"]
+    assert reply.startswith(prompts.MOVE_ON)
+    assert "Question number 2" in reply
+    # A new question starts with a fresh count.
+    assert "Question number 2" in say(client, token, "Cricket again!")["reply"]
+
+
+def test_a_two_sentence_follow_up_is_kept_whole(
+    client: TestClient, auth_headers: dict[str, str], fake_llm: FakeLLM
+) -> None:
+    """D75: the follow-up may first say what the candidate already gave, then ask for the rest."""
+    _, token = create_candidate(client, auth_headers)
+    start(client, token)
+    follow_up = "You described your usual approach. Could you share one specific time and how it ended?"
+    fake_llm.queue("answer_vague", follow_up_question=follow_up)
+    assert say(client, token, "I listen first and then solve it.")["reply"] == follow_up
+
+
 def test_role_question_is_answered_from_the_faq(client: TestClient, auth_headers: dict[str, str]) -> None:
     _, token = create_candidate(client, auth_headers)
     start(client, token)
