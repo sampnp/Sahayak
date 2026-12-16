@@ -519,3 +519,23 @@ Each entry: what was chosen, the alternatives, and why.
   - A limit of one redirect: stops loops sooner, but a candidate who wanders off once and then asks something else unrelated would lose the question.
 - **Limits:** the model still sometimes asks for "steps" when an answer was short (in one eval it asked for "the specific steps you took and how the situation was resolved" after a one-sentence answer that named three actions). The outline makes it much rarer, not impossible. A third off-topic message now skips the question, so a candidate who goes off-topic three times has no answer for it; the recruiter sees why in the transcript.
 
+## D76. Faster first audio: split more first sentences, also where there is no comma
+- **Found by:** the third real voice call (D75). The first reply reached the candidate's browser 8.3 s after they went quiet. The saved timings, the server log and the recording broke it down:
+  - **3.0 s end-of-turn wait.** The answer ended "...get back to the feedback and yes". Smart Turn, run again on the recording, gave it under 1% chance of being finished, even 3 s after the last word, so the agent waited the full `VOICE_MAX_PAUSE_SECONDS`. When Smart Turn says finished, this wait is close to zero (0.08 s on the call's last reply).
+  - 1.5 s speech-to-text (a 20 s answer), 1.5 s for the one LLM call (already at low reasoning effort), about 0.7 s outside the server (the VAD's 0.2 s, network, browser playback).
+  - **1.6 s text-to-speech before the first sound.** Kokoro renders a whole piece before any of it plays (D56). The follow-up "Can you describe the specific steps you took to resolve the customer's issue?" has 13 words and no comma, so D56's comma split didn't apply. The redirect "I understand, let's continue with the interview." has a comma but only 7 words, under D56's 10-word limit.
+- **What (`speech_chunks()` in voice/interview_processor.py):**
+  - a first sentence longer than **6** words (was 10) is split at its first comma that has at least **2** words before it (was 3), so "I understand," plays first;
+  - a first sentence longer than 10 words with no usable comma is split **before a joining word** ("to", "and", "when", "about", "of", "with"...), keeping at least 4 words in the first piece and 3 in the second, and never inside a number range ("3.2 to 4.2 lakh").
+  - Later sentences are still not split: they render while the earlier ones play.
+- **Measured on this CPU with Kokoro (median of 3):**
+  - the 12 distinct agent replies saved in the app database: median first audio **1122 → 674 ms**, worst 1570 → 1228 ms; the D75 follow-up 1371 → 672 ms, the redirect 701 → 318 ms;
+  - the 199 agent replies in the saved eval runs: replies whose first piece is over 10 words **24 → 1**; the first piece is split in 39 of them;
+  - the pause where two pieces meet is 0.14–0.22 s, no longer than the pauses already inside the unsplit speech, and the total speaking time is about the same. Before/after recordings were made for listening, because intonation can't be checked by a number.
+- **Alternatives:**
+  - A faster TTS model (for example Piper): bigger gain, but a different voice and a new model to install and license-check; not needed for this.
+  - Splitting every sentence into short pieces: more joins, each a chance of odd intonation, for no gain after the first piece.
+  - Splitting at any word after N words: faster still, but can break "a specific | example", where no speaker would pause.
+- **Not changed:** the 3 s maximum end-of-turn wait. It was set in D73 to stop cutting off thinking candidates; lowering it to 2 s would save up to 1 s on unfinished-sounding endings, and the project owner can try it with `VOICE_MAX_PAUSE_SECONDS=2` in `.env` before the default changes.
+- **Limits:** a first sentence of 7–10 words with no comma still plays as one piece (about 0.6–0.8 s). Kokoro's speed varies with what else the CPU is doing: during the call, the same sentences took 1.1 to 1.5 times as long as in these measurements.
+
