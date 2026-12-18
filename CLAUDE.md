@@ -39,6 +39,7 @@ Run from C:\projects\sahayak. The virtual environment is .venv (Python 3.12, cre
 - Sample candidates for Analytics (from saved evals): `.venv\Scripts\python -m scripts.seed_samples` (`--remove` to delete)
 - Voice model (optional, also auto-downloads): `.venv\Scripts\python -m scripts.download_voice_models`
 - Voice latency report: `.venv\Scripts\python -m scripts.latency_report`
+- Reliability of real interviews (repetition, interruptions, judge output validity): `.venv\Scripts\python -m scripts.reliability_report`
 - Evals (simulated interviews, resumable): `.venv\Scripts\python -m evals.run --limit 5`; held-out set only at the very end: `... evals.run --held-out`
 - Scorer consistency: `.venv\Scripts\python -m evals.consistency`
 - Retrieval and evidence evals: `.venv\Scripts\python -m evals.rag_eval retrieval` (free), `... answers`, `... quotes`

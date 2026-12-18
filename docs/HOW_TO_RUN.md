@@ -94,7 +94,9 @@ Dashboard: http://localhost:8501
 
 - The first voice call downloads the Kokoro text-to-speech model (about 340 MB) into `data\models\kokoro`. To do it in advance: `.venv\Scripts\python -m scripts.download_voice_models`
 - The browser asks for microphone access. It's allowed on `http://localhost` without HTTPS.
-- After some voice interviews: `.venv\Scripts\python -m scripts.latency_report` prints the median and p95 response time.
+- After some voice interviews: `.venv\Scripts\python -m scripts.latency_report` prints the median and p95 response time,
+  and `.venv\Scripts\python -m scripts.reliability_report` how often the agent repeated a question unasked, ended an
+  answer too early, and how often the judge's report was valid on the first try (D77).
 
 ---
 
@@ -162,7 +164,7 @@ FAIL for each check (D70).
 7. Optional: say **Block** to the microphone prompt once (then allow it again in the address bar): the page should
    say it couldn't use the microphone, not break. Try Edge as well as Chrome.
 8. Afterwards, `.venv\Scripts\python -m scripts.latency_report` shows the delays, including the one your browser
-   measured (D67).
+   measured (D67), and `.venv\Scripts\python -m scripts.reliability_report` shows repeated questions and cut-offs (D77).
 
 ## Troubleshooting
 
