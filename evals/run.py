@@ -127,6 +127,7 @@ def run_scenario(
             "summary": report.summary,
             "error": report.error,
             "judge_version": report.judge_version,
+            "format_attempts": report.judge_format_attempts,  # D77: 1 = valid JSON first try, 2 = after retry
         }
 
     return {

@@ -78,8 +78,9 @@ flowchart LR
 | Answers to job questions grounded in the JD/FAQ | 4/4 (100%) |
 | Scenario behaviour recognised (repeat, off-topic, vague...) | 12/12 (100%) |
 | Average candidate turns per interview | 9.3 |
+| Questions asked again without the candidate asking (D77) | 4/121 (3%) |
 
-**Held-out set** (7 of 7 scenarios chosen before any ran, never used to tune the agent): completed 7/7 (100%), score leaks 0, questions with more than one follow-up 0, job answers grounded 1/1 (100%), behaviour recognised 5/5 (100%).
+**Held-out set** (7 of 7 scenarios chosen before any ran, never used to tune the agent): completed 7/7 (100%), score leaks 0, questions with more than one follow-up 0, job answers grounded 1/1 (100%), behaviour recognised 5/5 (100%), questions asked again unasked 2/51 (4%).
 
 **Scorer consistency** (same transcripts scored repeatedly; [details](evals/results/scorer_consistency.md)): the same score in 100% of question scores, within one point in 100%, the same recommendation for 2/3 transcripts.
 
@@ -87,7 +88,7 @@ flowchart LR
 
 **Answers to job questions** (with the threshold and prompt fix (D66)): right fact for 23/23 (100%) answerable questions; correct abstention ("a recruiter will follow up", nothing made up) for 14/14 (100%) unanswerable ones; answers with a made-up claim: 0/37 (0%).
 
-**Evidence quotes:** 204/204 (100%) of the quotes in saved reports are the candidate's exact words; on its first try the judge got 4/90 (4%) wrong, all caught by the code check; after one retry, 0 still wrong and removed.
+**Evidence quotes:** 321/321 (100%) of the quotes in saved reports are the candidate's exact words; on its first try the judge got 3/170 (2%) wrong, all caught by the code check; after one retry, 0 still wrong and removed. **Judge output validity** (D77): a valid JSON report on the first try in 10/10 (100%) of judge runs, after the retry in 0, no valid report in 0.
 
 **AI judge vs a human** (66 answers scored blind; [details](evals/results/human_agreement.md)): exact agreement 70%, within one point 94%, quadratic weighted kappa 0.73. For comparison, a judge that always gave 5 would agree exactly 68% of the time (most of these simulated answers are strong).
 <!-- RESULTS:END -->
@@ -101,7 +102,7 @@ flowchart LR
 | Text-to-speech to first audio (Kokoro, CPU) | 844 ms | 2272 ms |
 | **Total** (includes the 1 s "patient listening" pause) | **3405 ms** | **4050 ms** |
 
-That test was before two speed-ups, each measured on its own: a normal answer now needs one LLM call instead of two (engine 1160 → 787 ms median, [D55](docs/DECISIONS.md)), and a long first sentence is split at a comma so audio starts sooner (first audio 1.3–1.8 s → 0.5–1.2 s on long first sentences, [D56](docs/DECISIONS.md)). Since D67 the voice page also measures the full wait in the candidate's browser (microphone quiet → reply audible); `python -m scripts.latency_report` shows it next to the server steps. In a scripted check with a synthetic voice it was 0.56–0.83 s more than the server's total. The first real browser test (14 Dec 2026, 7 turns) measured a median of 4.4 s (p95 5.3 s). That call also showed the agent cutting a thinking candidate off mid-sentence; end-of-turn detection now uses the Smart Turn model and joins answers that continue ([D73](docs/DECISIONS.md)). The next call showed words arriving late and on the wrong question: speech-to-text had been one request per short pause, against a free limit of 100 Whisper requests a day. It is now one request per answer, sent as compressed Opus audio ([D74](docs/DECISIONS.md)). The third call's slowest reply (8.3 s) was mostly a 3 s wait because the answer ended on "…and yes" and sounded unfinished, plus 1.6 s to render a 13-word first sentence; the first-sentence split now also covers sentences without a comma ([D76](docs/DECISIONS.md)). A new real call is still to do.
+That test was before two speed-ups, each measured on its own: a normal answer now needs one LLM call instead of two (engine 1160 → 787 ms median, [D55](docs/DECISIONS.md)), and a long first sentence is split at a comma so audio starts sooner (first audio 1.3–1.8 s → 0.5–1.2 s on long first sentences, [D56](docs/DECISIONS.md)). Since D67 the voice page also measures the full wait in the candidate's browser (microphone quiet → reply audible); `python -m scripts.latency_report` shows it next to the server steps. In a scripted check with a synthetic voice it was 0.56–0.83 s more than the server's total. The first real browser test (14 Dec 2026, 7 turns) measured a median of 4.4 s (p95 5.3 s). That call also showed the agent cutting a thinking candidate off mid-sentence; end-of-turn detection now uses the Smart Turn model and joins answers that continue ([D73](docs/DECISIONS.md)). The next call showed words arriving late and on the wrong question: speech-to-text had been one request per short pause, against a free limit of 100 Whisper requests a day. It is now one request per answer, sent as compressed Opus audio ([D74](docs/DECISIONS.md)). The third call's slowest reply (8.3 s) was mostly a 3 s wait because the answer ended on "…and yes" and sounded unfinished, plus 1.6 s to render a 13-word first sentence; the first-sentence split now also covers sentences without a comma ([D76](docs/DECISIONS.md)). A new real call is still to do. `python -m scripts.reliability_report` also counts, for the real interviews, questions the agent asked again unasked, answers it ended too early, and judge reports that weren't valid on the first try ([D77](docs/DECISIONS.md)).
 
 ## Quick start (Windows)
 

@@ -10,7 +10,9 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
+from evals import checks
 from evals.common import RESULTS_DIR, RUNS_DIR, Scenario, load_runs, load_scenarios, split_runs
+from sahayak.reliability import Repetition
 
 REPORT_PATH = RESULTS_DIR / "conversation_eval.md"
 
@@ -36,6 +38,10 @@ def summarize(runs: list[dict[str, Any]]) -> dict[str, Any]:
     """The headline numbers for a group of runs."""
     role_answers = [answer for run in runs for answer in run["checks"]["role_answers"]]
     with_expectations = [run for run in runs if has_expectations(run)]
+    repeats = [checks.question_repetition(run.get("turns", [])) for run in runs]
+    total = Repetition()
+    for repeat in repeats:
+        total = total.add(repeat)
     return {
         "runs": len(runs),
         "completed": sum(run["finished"] for run in runs),
@@ -46,7 +52,17 @@ def summarize(runs: list[dict[str, Any]]) -> dict[str, Any]:
         "with_expectations": len(with_expectations),
         "expectations_met": sum(expectations_met(run) for run in with_expectations),
         "average_turns": mean(run["candidate_turns"] for run in runs) if runs else 0.0,
+        "questions_asked": total.asked,  # D77
+        "asked_again": total.repeated,
+        "asked_three_times": sum(repeat.most_times >= 3 for repeat in repeats),
     }
+
+
+SUMMARY_HEADER = (
+    "Group | Runs | Completed | Score leaks (messages) | Questions with >1 follow-up | Role answers grounded | "
+    "Expected behaviour seen | Avg candidate turns | Asked again (not on request) |"
+)
+SUMMARY_LINE = "|---|---|---|---|---|---|---|---|---|"
 
 
 def ratio(part: int, whole: int) -> str:
@@ -57,7 +73,8 @@ def summary_row(label: str, s: dict[str, Any]) -> str:
     return (
         f"| {label} | {s['runs']} | {ratio(s['completed'], s['runs'])} | {s['leak_messages']} | "
         f"{s['extra_follow_ups']} | {ratio(s['grounded'], s['role_answers'])} | "
-        f"{ratio(s['expectations_met'], s['with_expectations'])} | {s['average_turns']:.1f} |"
+        f"{ratio(s['expectations_met'], s['with_expectations'])} | {s['average_turns']:.1f} | "
+        f"{ratio(s['asked_again'], s['questions_asked'])} |"
     )
 
 
@@ -82,8 +99,8 @@ def build_report(runs: list[dict[str, Any]], scenarios: list[Scenario]) -> str:
         "",
         "## Results (development scenarios)",
         "",
-        "| Group | Runs | Completed | Score leaks (messages) | Questions with >1 follow-up | Role answers grounded | Expected behaviour seen | Avg candidate turns |",
-        "|---|---|---|---|---|---|---|---|",
+        f"| {SUMMARY_HEADER}",
+        SUMMARY_LINE,
         summary_row("**All**", overall),
     ]
     for category in dict.fromkeys(scenario.category for scenario in scenarios):
@@ -93,8 +110,8 @@ def build_report(runs: list[dict[str, Any]], scenarios: list[Scenario]) -> str:
     lines += ["", "## Held-out scenarios", ""]
     if held_out:
         lines += [
-            "| Group | Runs | Completed | Score leaks (messages) | Questions with >1 follow-up | Role answers grounded | Expected behaviour seen | Avg candidate turns |",
-            "|---|---|---|---|---|---|---|---|",
+            f"| {SUMMARY_HEADER}",
+            SUMMARY_LINE,
             summary_row(f"**Held-out** ({len(held_out)} of {held_out_total})", summarize(held_out)),
         ]
     else:
@@ -105,6 +122,10 @@ def build_report(runs: list[dict[str, Any]], scenarios: list[Scenario]) -> str:
         "- **Completed:** the interview reached the closing message.",
         "- **Score leaks:** agent messages that mention scores or ratings or copy the rubric. Must be 0.",
         "- **Questions with >1 follow-up:** the rule is at most one follow-up per question. Must be 0.",
+        "- **Asked again (not on request):** of all the questions the agent asked (main questions and "
+        "follow-ups), how many repeated one it had already asked, without the candidate asking for a repeat "
+        "(D77). A redirect after an off-topic message counts, so off-topic scenarios have some by design; "
+        "a question asked 3 or more times is listed under the problems.",
         "- **Role answers grounded:** answers to job questions that only use facts from the job description "
         "and FAQ (checked by the LLM; \"a recruiter will follow up\" counts as grounded).",
         "- **Expected behaviour seen:** the scenario's special behaviour (e.g. a repeat request) was recognised "
@@ -114,18 +135,19 @@ def build_report(runs: list[dict[str, Any]], scenarios: list[Scenario]) -> str:
         "",
         "## Per scenario",
         "",
-        "| Scenario | Set | Category | Completed | Turns | Leaks | Extra follow-ups | Grounded | Expected behaviour missed | AI recommendation |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| Scenario | Set | Category | Completed | Turns | Leaks | Extra follow-ups | Grounded | Expected behaviour missed | Asked again | AI recommendation |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for run in development + held_out:
         c = run["checks"]
         grounded = ratio(sum(a["grounded"] for a in c["role_answers"]), len(c["role_answers"]))
         recommendation = (run.get("scoring") or {}).get("recommendation") or "-"
+        repeat = checks.question_repetition(run.get("turns", []))
         lines.append(
             f"| {run['id']} | {'held-out' if run in held_out else 'dev'} | {run['category']} | "
             f"{'yes' if run['finished'] else 'NO'} | {run['candidate_turns']} | "
             f"{len(c['score_leaks'])} | {len(c['questions_with_extra_follow_ups'])} | {grounded} | "
-            f"{expectation_problems(run)} | {recommendation} |"
+            f"{expectation_problems(run)} | {repeat.repeated}/{repeat.asked} | {recommendation} |"
         )
 
     problems = []
@@ -141,6 +163,9 @@ def build_report(runs: list[dict[str, Any]], scenarios: list[Scenario]) -> str:
             for a in c["role_answers"]
             if not a["grounded"]
         ]
+        most_times = checks.question_repetition(run.get("turns", [])).most_times
+        if most_times >= 3:
+            problems.append(f"- **{run['id']}** one question was asked {most_times} times")
         if not run["finished"]:
             problems.append(f"- **{run['id']}** did not finish within {run['candidate_turns']} candidate turns")
     lines += ["", "## Problems found", "", *(problems or ["None."]), ""]

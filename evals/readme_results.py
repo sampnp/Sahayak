@@ -11,6 +11,7 @@ from evals.common import EVALS_DIR, RESULTS_DIR, load_runs, load_scenarios, spli
 from evals.consistency import RAW_PATH as CONSISTENCY_RAW_PATH
 from evals.consistency import summarize as summarize_consistency
 from evals.report import ratio, summarize
+from sahayak.reliability import output_validity
 
 README_PATH = EVALS_DIR.parent / "README.md"
 HUMAN_AGREEMENT_JSON = RESULTS_DIR / "human_agreement.json"
@@ -35,6 +36,7 @@ def results_markdown() -> str:
         f"| Answers to job questions grounded in the JD/FAQ | {ratio(s['grounded'], s['role_answers'])} |",
         f"| Scenario behaviour recognised (repeat, off-topic, vague...) | {ratio(s['expectations_met'], s['with_expectations'])} |",
         f"| Average candidate turns per interview | {s['average_turns']:.1f} |",
+        f"| Questions asked again without the candidate asking (D77) | {ratio(s['asked_again'], s['questions_asked'])} |",
         "",
         held_out_line(held_out, held_out_total),
     ]
@@ -80,7 +82,8 @@ def held_out_line(held_out: list[dict], total: int) -> str:
         f"completed {ratio(h['completed'], h['runs'])}, score leaks {h['leak_messages']}, "
         f"questions with more than one follow-up {h['extra_follow_ups']}, "
         f"job answers grounded {ratio(h['grounded'], h['role_answers'])}, "
-        f"behaviour recognised {ratio(h['expectations_met'], h['with_expectations'])}."
+        f"behaviour recognised {ratio(h['expectations_met'], h['with_expectations'])}, "
+        f"questions asked again unasked {ratio(h['asked_again'], h['questions_asked'])}."
     )
 
 
@@ -119,6 +122,13 @@ def rag_lines() -> list[str]:
             f"reports are the candidate's exact words; on its first try the judge got {rag_eval.ratio(invalid, proposed)} "
             f"wrong, all caught by the code check; after one retry, {removed} still wrong and removed.",
         ]
+        validity = output_validity(rag_eval.judge_runs(q, load_runs()))
+        if validity.total:
+            lines[-1] += (
+                f" **Judge output validity** (D77): a valid JSON report on the first try in "
+                f"{rag_eval.ratio(validity.first_try, validity.total)} of judge runs, after the retry in "
+                f"{validity.after_retry}, no valid report in {validity.failed}."
+            )
     return lines
 
 

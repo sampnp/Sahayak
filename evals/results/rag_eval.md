@@ -160,12 +160,15 @@ Run 2026-12-13T17:55:32+00:00, model `openai/gpt-oss-120b`, prompts `interviewer
 | Is there a notice period if I resign? | unanswerable | correct | A recruiter will follow up on that. |
 | Is there a gym or sports facility at the office? | unanswerable | correct | A recruiter will follow up on that. |
 
-## Evidence quotes
+## Judge output: valid report and evidence quotes
 
 | Metric | Value |
 |---|---|
-| Quotes in saved reports found word for word in the candidate's answers | 204/204 (100%) |
-| Judge's first-try quotes that were NOT the candidate's words | 4/90 (4%) |
-| Still wrong after the retry, so removed (never shown as evidence) | 0/90 (0%) |
+| Valid JSON report on the judge's first try (D77) | 10/10 (100%) |
+| Valid only after the one retry | 0/10 (0%) |
+| No valid report even after the retry (scoring failed) | 0/10 (0%) |
+| Quotes in saved reports found word for word in the candidate's answers | 321/321 (100%) |
+| Judge's first-try quotes that were NOT the candidate's words | 3/170 (2%) |
+| Still wrong after the retry, so removed (never shown as evidence) | 0/170 (0%) |
 
-First-try numbers come from re-scoring 5 saved transcripts on 2026-12-13T18:00:06+00:00. A removed quote marks that score unverified, and the suggestion becomes Review.
+First-try numbers come from re-scoring 10 saved transcripts on 2026-12-18T18:48:56+00:00. A removed quote marks that score unverified, and the suggestion becomes Review. Valid JSON means it parses and has exactly one score from 1 to 5, a reason and at most 3 quotes for every question (checked by Pydantic); it is counted over the re-scorings and the scored eval interviews since D77.

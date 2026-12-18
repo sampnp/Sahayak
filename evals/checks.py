@@ -11,6 +11,8 @@ from sahayak.interview import prompts
 from sahayak.interview.guard import leaks_internal_info
 from sahayak.interview.state_machine import Step
 from sahayak.llm import LLM, Message
+from sahayak.reliability import Repetition, repetition
+from scripts.seed_demo import QUESTIONS
 
 Turns = list[dict[str, Any]]  # each: speaker, text, question_position, action
 
@@ -36,6 +38,15 @@ def questions_with_extra_follow_ups(turns: Turns) -> list[int]:
         if turn["speaker"] == "agent" and turn["action"] == Step.ASK_FOLLOW_UP:
             counts[turn["question_position"]] = counts.get(turn["question_position"], 0) + 1
     return sorted(position for position, count in counts.items() if count > 1)
+
+
+def question_repetition(turns: Turns) -> Repetition:
+    """Questions the agent asked again without the candidate asking for it (D77).
+
+    Computed from the saved turns, so it works for every saved run, old ones too. Eval runs
+    always use the demo screening, so its question texts are known.
+    """
+    return repetition(turns, [text for text, *_ in QUESTIONS])
 
 
 def role_answers(turns: Turns) -> list[dict[str, str]]:

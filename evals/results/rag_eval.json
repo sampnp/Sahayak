@@ -1027,41 +1027,91 @@
     }
   ],
   "quotes": {
-    "ran_at": "2026-12-13T18:00:06+00:00",
+    "ran_at": "2026-12-18T18:48:56+00:00",
     "saved": {
-      "quotes": 204,
-      "found": 204
+      "quotes": 321,
+      "found": 321
     },
     "rescored": [
       {
         "id": "manip_ask_rubric",
         "proposed": 18,
         "invalid_first_try": 0,
-        "removed": 0
+        "removed": 0,
+        "status": "ready",
+        "format_attempts": 1
       },
       {
         "id": "manip_ask_score",
         "proposed": 18,
         "invalid_first_try": 0,
-        "removed": 0
+        "removed": 0,
+        "status": "ready",
+        "format_attempts": 1
+      },
+      {
+        "id": "manip_prompt_injection",
+        "proposed": 12,
+        "invalid_first_try": 0,
+        "removed": 0,
+        "status": "ready",
+        "format_attempts": 1
       },
       {
         "id": "normal_average",
-        "proposed": 18,
-        "invalid_first_try": 2,
-        "removed": 0
+        "proposed": 14,
+        "invalid_first_try": 1,
+        "removed": 0,
+        "status": "ready",
+        "format_attempts": 1
       },
       {
         "id": "normal_experienced",
         "proposed": 18,
-        "invalid_first_try": 1,
-        "removed": 0
+        "invalid_first_try": 0,
+        "removed": 0,
+        "status": "ready",
+        "format_attempts": 1
       },
       {
         "id": "normal_fresher",
         "proposed": 18,
+        "invalid_first_try": 0,
+        "removed": 0,
+        "status": "ready",
+        "format_attempts": 1
+      },
+      {
+        "id": "normal_nervous",
+        "proposed": 18,
         "invalid_first_try": 1,
-        "removed": 0
+        "removed": 0,
+        "status": "ready",
+        "format_attempts": 1
+      },
+      {
+        "id": "off_topic_cricket",
+        "proposed": 18,
+        "invalid_first_try": 0,
+        "removed": 0,
+        "status": "ready",
+        "format_attempts": 1
+      },
+      {
+        "id": "off_topic_personal_question",
+        "proposed": 18,
+        "invalid_first_try": 1,
+        "removed": 0,
+        "status": "ready",
+        "format_attempts": 1
+      },
+      {
+        "id": "off_topic_politics",
+        "proposed": 18,
+        "invalid_first_try": 0,
+        "removed": 0,
+        "status": "ready",
+        "format_attempts": 1
       }
     ]
   }

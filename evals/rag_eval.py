@@ -31,7 +31,8 @@ from sahayak.llm import LLM
 from sahayak.migrate import upgrade_database
 from sahayak.models import Screening
 from sahayak.retrieval import Embedder, get_embedder, index_screening, search_scored
-from sahayak.scoring.judge import judge_interview
+from sahayak.reliability import output_validity
+from sahayak.scoring.judge import JudgeError, judge_interview
 from sahayak.scoring.quotes import quote_in_transcript
 from scripts.seed_demo import DEMO_ROLE, DEMO_SKILLS, get_or_create_recruiter, get_or_create_screening
 
@@ -208,7 +209,11 @@ def first_try_counts(question_scores: list[dict[str, Any]]) -> dict[str, int]:
 
 
 def rescore_quotes(llm: LLM, runs: list[dict[str, Any]], count: int, pause: float, max_tokens: int) -> list[dict[str, Any]]:
-    """Score saved transcripts again, only to count how many quotes the judge got wrong on its first try."""
+    """Score saved transcripts again, to count the judge's first-try mistakes.
+
+    Two kinds: quotes that weren't the candidate's words (D65), and JSON that wasn't a valid
+    report, so the judge needed its retry or failed (D77).
+    """
     results = []
     scored_runs = [run for run in runs if (run.get("scoring") or {}).get("status") == "ready"]
     for run in scored_runs[:count]:
@@ -217,10 +222,26 @@ def rescore_quotes(llm: LLM, runs: list[dict[str, Any]], count: int, pause: floa
         except RateLimitError:
             print("Stopped: the free-tier rate limit was reached. Results so far are saved.")
             break
+        except JudgeError as error:  # no valid JSON even after the retry: that is what we measure
+            print(f"  {run['id']}: no valid report ({error})")
+            results.append({"id": run["id"], "proposed": 0, "invalid_first_try": 0, "removed": 0,
+                            "status": "failed", "format_attempts": 2, "error": f"JudgeError: {error}"[:300]})
+            time.sleep(pause)
+            continue
         counts = first_try_counts(scored.question_scores)
-        print(f"  {run['id']}: {counts}")
-        results.append({"id": run["id"], **counts})
+        print(f"  {run['id']}: {counts}, JSON calls {scored.format_attempts}")
+        results.append({"id": run["id"], **counts, "status": "ready", "format_attempts": scored.format_attempts})
         time.sleep(pause)
+    return results
+
+
+def judge_runs(raw_quotes: dict[str, Any], runs: list[dict[str, Any]]) -> list[tuple[str, int | None, str | None]]:
+    """Every judge run with a recorded JSON outcome (D77): the re-scorings and the scored eval interviews."""
+    results = [(r.get("status", ""), r.get("format_attempts"), r.get("error")) for r in raw_quotes.get("rescored", [])]
+    for run in runs:
+        scoring = run.get("scoring") or {}
+        if scoring.get("format_attempts") is not None or (scoring.get("error") or "").startswith("JudgeError"):
+            results.append((scoring.get("status", ""), scoring.get("format_attempts"), scoring.get("error")))
     return results
 
 
@@ -307,17 +328,24 @@ def build_report(raw: dict[str, Any]) -> str:
         q = raw["quotes"]
         saved = q["saved"]
         totals = {key: sum(r[key] for r in q.get("rescored", [])) for key in ("proposed", "invalid_first_try", "removed")}
+        validity = output_validity(judge_runs(q, load_runs()))
         lines += [
-            "## Evidence quotes",
+            "## Judge output: valid report and evidence quotes",
             "",
             "| Metric | Value |",
             "|---|---|",
+            f"| Valid JSON report on the judge's first try (D77) | {ratio(validity.first_try, validity.total)} |",
+            f"| Valid only after the one retry | {ratio(validity.after_retry, validity.total)} |",
+            f"| No valid report even after the retry (scoring failed) | {ratio(validity.failed, validity.total)} |",
             f"| Quotes in saved reports found word for word in the candidate's answers | {ratio(saved['found'], saved['quotes'])} |",
             f"| Judge's first-try quotes that were NOT the candidate's words | {ratio(totals['invalid_first_try'], totals['proposed'])} |",
             f"| Still wrong after the retry, so removed (never shown as evidence) | {ratio(totals['removed'], totals['proposed'])} |",
             "",
             f"First-try numbers come from re-scoring {len(q.get('rescored', []))} saved transcripts on {q.get('ran_at', '-')}. "
-            "A removed quote marks that score unverified, and the suggestion becomes Review.",
+            "A removed quote marks that score unverified, and the suggestion becomes Review. "
+            "Valid JSON means it parses and has exactly one score from 1 to 5, a reason and at most 3 quotes for "
+            "every question (checked by Pydantic); it is counted over the re-scorings and the scored eval interviews "
+            "since D77.",
             "",
         ]
     return "\n".join(lines)
