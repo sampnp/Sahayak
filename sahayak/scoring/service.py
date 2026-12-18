@@ -49,6 +49,7 @@ def score_candidate(db: Session, candidate: Candidate, llm: LLM, settings: Setti
     report = candidate.report or Report(candidate=candidate)
     report.status = "pending"
     report.error = None
+    report.judge_format_attempts = None  # set again below; a failed re-score must not keep the old value
     db.add(report)
     db.commit()
     try:
@@ -73,6 +74,7 @@ def score_candidate(db: Session, candidate: Candidate, llm: LLM, settings: Setti
     report.recommendation = scored.recommendation
     report.judge_version = JUDGE_VERSION
     report.model = settings.llm_model
+    report.judge_format_attempts = scored.format_attempts
     report.status = "ready"
     candidate.move_to(CandidateStatus.SCORED)
     db.commit()

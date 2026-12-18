@@ -78,6 +78,7 @@ def test_valid_judgement_is_verified() -> None:
     result = judge_interview(llm, "Support", [], make_questions())
     assert [entry["verified"] for entry in result.question_scores] == [True, True]
     assert result.recommendation == "Advance"
+    assert result.format_attempts == 1  # valid JSON on the first try (D77)
     assert all(call["temperature"] == 0 for call in llm.calls)
 
 
@@ -88,6 +89,7 @@ def test_invalid_output_is_retried_once() -> None:
     result = judge_interview(llm, "Support", [], make_questions())
     assert len(llm.calls) == 2
     assert result.question_scores[0]["score"] == 4
+    assert result.format_attempts == 2  # valid only after the retry (D77)
 
 
 def test_invalid_output_twice_raises() -> None:

@@ -218,6 +218,11 @@ class Turn(Base):
     # Voice only, measured in the candidate's browser (D67): from the moment their microphone
     # went quiet to the moment the agent's voice was audible. What the candidate really waits.
     latency_browser_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # Voice candidate turns only (D77): how many times the agent ended this answer too early (the
+    # candidate kept talking and the parts were joined, D73), and in how many of those the agent's
+    # voice had already started. 0 = measured, no cut-off; None = text, or before D77.
+    cut_offs: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cut_offs_heard: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     session: Mapped[InterviewSession] = relationship(back_populates="turns")
 
@@ -240,6 +245,9 @@ class Report(Base):
     # Which judge (JUDGE_VERSION) and model wrote this report (D63).
     judge_version: Mapped[str | None] = mapped_column(String(40), nullable=True)
     model: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # LLM calls the judge needed for valid JSON (D77): 1 = valid first time, 2 = only after the
+    # retry. A judge that failed both times leaves the report "failed" with a JudgeError.
+    judge_format_attempts: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 

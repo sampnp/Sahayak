@@ -16,7 +16,7 @@ from pipecat.frames.frames import (
 from pipecat.tests.utils import SleepFrame, run_test
 
 from sahayak.config import Settings
-from sahayak.interview.engine import EngineReply
+from sahayak.interview.engine import CutOffs, EngineReply
 from sahayak.interview.state_machine import Phase
 from sahayak.voice.interview_processor import SORRY_DID_NOT_HEAR, InterviewProcessor, speech_chunks, split_sentences
 from sahayak.voice.latency import LatencyTracker, TurnLatency
@@ -31,14 +31,16 @@ class FakeEngine:
         self.reply = reply
         self.heard: list[str] = []
         self.continued: list[EngineReply | None] = []  # the earlier reply passed with each text
+        self.cut_offs: list[CutOffs] = []  # the cut-off counts passed with each text (D77)
         self.latencies: list[tuple[int, TurnLatency]] = []
 
     async def start(self) -> EngineReply:
         return EngineReply("Hello, let's begin.", Phase.QUESTION, finished=False)
 
-    async def reply_to(self, text: str, earlier: EngineReply | None = None) -> EngineReply:
+    async def reply_to(self, text: str, earlier: EngineReply | None = None, cut_offs: CutOffs = CutOffs()) -> EngineReply:
         self.heard.append(text)
         self.continued.append(earlier)
+        self.cut_offs.append(cut_offs)
         return self.reply
 
     async def save_latency(self, turn_id: int, latency: TurnLatency) -> None:
@@ -304,9 +306,9 @@ def second_part(text: str = "and then I called her back.") -> list:  # type: ign
 class SlowEngine(FakeEngine):
     """Takes a while to reply, like the real LLM, so the candidate can keep talking meanwhile."""
 
-    async def reply_to(self, text: str, earlier: EngineReply | None = None) -> EngineReply:
+    async def reply_to(self, text: str, earlier: EngineReply | None = None, cut_offs: CutOffs = CutOffs()) -> EngineReply:
         await asyncio.sleep(0.2)
-        return await super().reply_to(text, earlier)
+        return await super().reply_to(text, earlier, cut_offs)
 
 
 def test_talking_again_before_the_reply_is_heard_continues_the_same_answer() -> None:
@@ -322,6 +324,8 @@ def test_talking_again_before_the_reply_is_heard_continues_the_same_answer() -> 
     assert engine.continued[0] is None
     assert engine.continued[1] is engine.reply  # the first exchange is taken back and redone
     assert spoken(down) == ["Next question."]  # the reply to the first part was never spoken
+    # D77: counted as a cut-off the candidate didn't hear (the agent hadn't started talking).
+    assert engine.cut_offs == [CutOffs(), CutOffs(total=1, heard=0)]
 
 
 def test_talking_again_just_after_the_reply_starts_continues_the_answer() -> None:
@@ -329,6 +333,21 @@ def test_talking_again_just_after_the_reply_starts_continues_the_answer() -> Non
     frames = one_turn(BotStartedSpeakingFrame(), SleepFrame(0.1)) + second_part()
     asyncio.run(run_test(make_processor(engine), frames_to_send=frames))
     assert engine.continued[1] is engine.reply
+    assert engine.cut_offs[1] == CutOffs(total=1, heard=1)  # the agent's voice had started: heard (D77)
+
+
+def test_cut_offs_add_up_over_an_answer_given_in_three_parts() -> None:
+    engine = SlowEngine(EngineReply("Next question.", Phase.QUESTION, finished=False, agent_turn_id=7))
+    frames = [
+        *turn_end("I listened to her first"),
+        SleepFrame(0.05),
+        *second_part(),
+        SleepFrame(0.05),
+        *second_part("and she was happy in the end."),
+        SleepFrame(0.8),
+    ]
+    asyncio.run(run_test(make_processor(engine), frames_to_send=frames))
+    assert engine.cut_offs[-1] == CutOffs(total=2, heard=0)
 
 
 def test_speaking_well_after_the_reply_starts_is_a_new_answer(monkeypatch) -> None:  # type: ignore[no-untyped-def]
@@ -339,6 +358,7 @@ def test_speaking_well_after_the_reply_starts_is_a_new_answer(monkeypatch) -> No
     frames = one_turn(BotStartedSpeakingFrame(), SleepFrame(0.3)) + second_part("My answer to the next one.")
     asyncio.run(run_test(make_processor(engine), frames_to_send=frames))
     assert engine.continued == [None, None]
+    assert engine.cut_offs == [CutOffs(), CutOffs()]  # a new answer, not a cut-off
 
 
 def test_a_false_start_says_the_reply_that_was_kept_back() -> None:
@@ -409,6 +429,25 @@ def test_turn_detection_is_smart_by_default_and_the_timer_can_be_chosen(settings
     assert not smart.wait_for_transcript and not timer.wait_for_transcript
 
 
+def test_engine_saves_cut_offs_on_the_candidate_turn(client, auth_headers, settings: Settings) -> None:  # type: ignore[no-untyped-def]
+    """D77: voice answers carry their cut-off counts; text answers have none (not measured)."""
+    from sahayak.db import session_factory
+    from sahayak.fakes import FakeEmbedder, FakeLLM
+    from sahayak.interview.engine import InterviewEngine
+    from sahayak.models import Candidate
+    from tests.conftest import create_candidate
+
+    candidate_id, token = create_candidate(client, auth_headers)
+    client.post(f"/interview/{token}/start", json={"accept_consent": True})
+    with session_factory()() as db:
+        engine = InterviewEngine(db, FakeLLM(), FakeEmbedder(), settings)
+        candidate = db.get(Candidate, candidate_id)
+        engine.handle_message(candidate, "A typed answer about handling customers calmly.")
+        engine.handle_message(candidate, "A spoken answer about many chats at once.", cut_offs=CutOffs(total=2, heard=1))
+        answers = [turn for turn in engine.current_session(candidate).turns if turn.speaker == "candidate"]
+        assert [(t.cut_offs, t.cut_offs_heard) for t in answers] == [(None, None), (2, 1)]
+
+
 def test_engine_takes_back_the_last_exchange_and_handles_the_whole_answer(
     client, auth_headers, settings: Settings  # type: ignore[no-untyped-def]
 ) -> None:
@@ -446,12 +485,12 @@ def test_engine_takes_back_the_last_exchange_and_handles_the_whole_answer(
 
 def test_after_an_engine_failure_continued_speech_is_not_joined_to_an_older_answer() -> None:
     class FailsOnSecondTurn(SlowEngine):
-        async def reply_to(self, text: str, earlier: EngineReply | None = None) -> EngineReply:
+        async def reply_to(self, text: str, earlier: EngineReply | None = None, cut_offs: CutOffs = CutOffs()) -> EngineReply:
             if len(self.heard) == 1:
                 self.heard.append(text)
                 self.continued.append(earlier)
                 raise RuntimeError("LLM down")
-            return await super().reply_to(text, earlier)
+            return await super().reply_to(text, earlier, cut_offs)
 
     engine = FailsOnSecondTurn(EngineReply("Next question.", Phase.QUESTION, finished=False, agent_turn_id=7))
     frames = [

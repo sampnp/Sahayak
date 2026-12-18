@@ -22,7 +22,8 @@ from sahayak.scoring.quotes import quote_in_transcript
 # Saved with every report: the prompt, the retry rules and the recommendation rule in this file.
 # Change it whenever this file changes: tests/test_prompt_versions.py fails until you do (D63).
 # v2 (D65): same prompt and rules; each question score also counts its quotes (quote_check).
-JUDGE_VERSION = "judge-v2"
+# v3 (D77): same prompt and rules; also records how many calls it took to get valid JSON.
+JUDGE_VERSION = "judge-v3"
 
 
 class JudgeError(RuntimeError):
@@ -62,6 +63,7 @@ class ScoredInterview:
     question_scores: list[dict[str, Any]]  # position, score, quotes, reason, verified
     summary: str
     recommendation: str
+    format_attempts: int = 1  # 1 = valid JSON first time, 2 = only after the retry (D77)
 
 
 JUDGE_SYSTEM = """You are a fair and careful hiring evaluator for a first-round screening interview.
@@ -152,7 +154,9 @@ def judge_interview(
 
     # 1 + 2: score, and retry once if the output is invalid.
     raw, judgement, error = ask(messages, "score")
+    format_attempts = 1
     if judgement is None:
+        format_attempts = 2
         retry = [*messages, {"role": "assistant", "content": raw}, {"role": "user", "content": f"{error}\nReturn only valid JSON."}]
         raw, judgement, error = ask(retry, "score_retry_format")
         if judgement is None:
@@ -196,4 +200,4 @@ def judge_interview(
         )
     all_verified = all(entry["verified"] for entry in question_scores)
     recommendation = recommend([entry["score"] for entry in question_scores], all_verified)
-    return ScoredInterview(question_scores, judgement.summary.strip(), recommendation)
+    return ScoredInterview(question_scores, judgement.summary.strip(), recommendation, format_attempts)

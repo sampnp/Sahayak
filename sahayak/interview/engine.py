@@ -69,6 +69,19 @@ class EngineReply:
     state_before: InterviewState | None = None  # where the interview was before this message (D73)
 
 
+@dataclass(frozen=True)
+class CutOffs:
+    """Voice only (D77): how many times the agent ended one answer too early.
+
+    The candidate kept talking after the agent decided they had finished, so the parts were
+    joined into one answer (D73). heard: how many of those times the agent's voice had already
+    started, so the candidate heard it talk over them.
+    """
+
+    total: int = 0
+    heard: int = 0
+
+
 @dataclass
 class RoleAnswer:
     """An answer to a question about the job, and what it was based on (D66)."""
@@ -141,11 +154,14 @@ class InterviewEngine:
         self.db.commit()
         return EngineReply(text, state.phase, finished=False)
 
-    def handle_message(self, candidate: Candidate, text: str, client_turn_id: str | None = None) -> EngineReply:
+    def handle_message(
+        self, candidate: Candidate, text: str, client_turn_id: str | None = None, cut_offs: CutOffs | None = None
+    ) -> EngineReply:
         """Process one candidate message and return the agent's reply. Saves both turns.
 
         client_turn_id makes it safe to send a message again: if a message with this ID was
         already handled, the same reply comes back and nothing changes (no LLM call, no new turns).
+        cut_offs: voice only, saved on the candidate's turn for the interruption metric (D77).
         """
         self._check_not_cancelled(candidate)
         if client_turn_id:
@@ -169,6 +185,8 @@ class InterviewEngine:
             question_position=self._position(state),
             client_turn_id=client_turn_id,
             started_at=utcnow(),
+            cut_offs=cut_offs.total if cut_offs else None,
+            cut_offs_heard=cut_offs.heard if cut_offs else None,
         )
         session.turns.append(candidate_turn)
 

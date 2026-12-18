@@ -30,14 +30,15 @@ from pipecat.frames.frames import (
 )
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 
-from sahayak.interview.engine import EngineReply
+from sahayak.interview.engine import CutOffs, EngineReply
 from sahayak.voice.latency import LatencyTracker, TurnLatency
 from sahayak.voice.transcriber import CandidateTurnFrame
 
 StartFunction = Callable[[], Awaitable[EngineReply]]
-# reply_to(text, earlier): earlier is the reply to the candidate's previous words when this text
-# continues them; the engine then takes that exchange back and handles the whole answer at once.
-ReplyFunction = Callable[[str, EngineReply | None], Awaitable[EngineReply]]
+# reply_to(text, earlier, cut_offs): earlier is the reply to the candidate's previous words when
+# this text continues them; the engine then takes that exchange back and handles the whole answer
+# at once. cut_offs counts how often the agent ended this answer too early (D77).
+ReplyFunction = Callable[[str, EngineReply | None, CutOffs], Awaitable[EngineReply]]
 SaveLatencyFunction = Callable[[int, TurnLatency], Awaitable[None]]
 
 
@@ -120,6 +121,9 @@ class InterviewProcessor(FrameProcessor):
         self._awaiting_reply = False  # a turn ended and its reply hasn't been heard yet
         self._reply_heard_at: float | None = None  # when that reply's audio started
         self._continued_turn: int | None = None  # the turn the candidate went on talking after
+        # For the interruption metric (D77): per continued turn, had the agent's voice started?
+        self._continued_heard: dict[int, bool] = {}
+        self._last_cut_offs = CutOffs()  # the cut-offs of the candidate's latest answer so far
         self._held_reply: EngineReply | None = None  # a reply kept back while they keep talking
         self.finished = False  # the call is ending
         self.completed_interview = False  # the interview reached its end during this call
@@ -185,6 +189,7 @@ class InterviewProcessor(FrameProcessor):
         heard_at = self._reply_heard_at
         if heard_at is None or time.monotonic() - heard_at <= CONTINUE_WINDOW_SECONDS:
             self._continued_turn = self._turns_ended  # Pipecat also stops the agent's voice
+            self._continued_heard[self._turns_ended] = heard_at is not None
         self._awaiting_reply = False
 
     async def _handle_turn(self, text: str, number: int, continues: bool = False) -> None:
@@ -193,11 +198,15 @@ class InterviewProcessor(FrameProcessor):
             last = self._last_reply
             joinable = continues and self._last_reply_turn == number - 1 and last is not None and not last.finished
             earlier = last if joinable else None
+            heard = self._continued_heard.pop(number - 1, False)
+            cut_offs = CutOffs()
             if earlier is not None:
                 logger.info("The candidate kept talking: handling both parts as one answer")
                 self._held_reply = None  # replaced by the reply to the whole answer
+                # The agent ended this answer too early once more (D77).
+                cut_offs = CutOffs(self._last_cut_offs.total + 1, self._last_cut_offs.heard + (1 if heard else 0))
             try:
-                reply = await self._reply_to(text, earlier)
+                reply = await self._reply_to(text, earlier, cut_offs)
             except Exception:
                 logger.exception("Interview engine failed during a voice turn")
                 # Nothing was saved for these words, so there is no exchange to continue: the
@@ -208,6 +217,7 @@ class InterviewProcessor(FrameProcessor):
             self._latency.reply_ready()
             self._last_agent_turn_id = reply.agent_turn_id
             self._last_reply, self._last_reply_turn = reply, number
+            self._last_cut_offs = cut_offs
             if self._continued_turn == number and not reply.finished:
                 self._held_reply = reply  # they are already talking again: wait to hear the rest
                 return

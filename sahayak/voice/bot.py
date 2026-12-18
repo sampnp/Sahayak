@@ -38,7 +38,13 @@ from pipecat.turns.user_turn_strategies import UserTurnStrategies
 from sahayak.config import Settings, get_settings
 from sahayak.db import session_factory
 from sahayak.interview import prompts
-from sahayak.interview.engine import EngineReply, InterviewCancelledError, InterviewEngine, InterviewFinishedError
+from sahayak.interview.engine import (
+    CutOffs,
+    EngineReply,
+    InterviewCancelledError,
+    InterviewEngine,
+    InterviewFinishedError,
+)
 from sahayak.interview.state_machine import Phase
 from sahayak.llm import get_llm
 from sahayak.models import Candidate, Turn
@@ -68,11 +74,14 @@ def _start_sync(candidate_id: int) -> EngineReply:
             return EngineReply(prompts.INTERVIEW_CANCELLED, Phase.DONE, finished=True)
 
 
-def _reply_sync(candidate_id: int, text: str, earlier: EngineReply | None = None) -> EngineReply:
+def _reply_sync(
+    candidate_id: int, text: str, earlier: EngineReply | None = None, cut_offs: CutOffs | None = None
+) -> EngineReply:
     """The engine's reply to the candidate's words.
 
     earlier: the reply to their previous words, when these words continue that answer (D73).
     That exchange is taken back and the whole answer is handled as one message.
+    cut_offs: how often the agent ended this answer too early, saved for the metrics (D77).
     """
     with session_factory()() as db:
         candidate = db.get(Candidate, candidate_id)
@@ -84,7 +93,7 @@ def _reply_sync(candidate_id: int, text: str, earlier: EngineReply | None = None
                 earlier_text = engine.take_back(candidate, earlier)
                 if earlier_text:
                     text = f"{earlier_text} {text}"
-            return engine.handle_message(candidate, text)
+            return engine.handle_message(candidate, text, cut_offs=cut_offs)
         except InterviewFinishedError:
             return EngineReply(ALREADY_FINISHED, Phase.DONE, finished=True)
         except InterviewCancelledError:  # cancelled while the call was running
@@ -157,7 +166,7 @@ async def run_voice_interview(connection: SmallWebRTCConnection, candidate_id: i
     stt = TurnTranscriber(transcribe=whisper_transcriber(stt_config, settings))
     interview = InterviewProcessor(
         start_interview=lambda: asyncio.to_thread(_start_sync, candidate_id),
-        reply_to=lambda text, earlier: asyncio.to_thread(_reply_sync, candidate_id, text, earlier),
+        reply_to=lambda text, earlier, cut_offs: asyncio.to_thread(_reply_sync, candidate_id, text, earlier, cut_offs),
         save_latency=lambda turn_id, latency: asyncio.to_thread(_save_latency_sync, turn_id, latency),
     )
     model_dir = settings.data_dir / "models" / "kokoro"

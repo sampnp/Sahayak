@@ -29,8 +29,8 @@ KNOWN = {
         "c6f340516dfc363dd069329f6dc58f95c89e4dd285b4610d7236d5f7179927c9",
     ),
     "sahayak/scoring/judge.py": (
-        "judge-v2",
-        "b981de78451c184c9f660fa80f6263d61b2fc2ee1066fa3b5fa559c43098aa89",
+        "judge-v3",
+        "2b36e3bd5432a9ed083957d7846c90c0dfbab9b452dd5293f35d9179c7222750",
     ),
 }
 
